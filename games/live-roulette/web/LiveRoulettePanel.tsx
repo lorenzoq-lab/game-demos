@@ -118,6 +118,7 @@ export function LiveRoulettePanel({
     [library]
   );
   const stage = useRef<RouletteStageHandle>(null);
+  const root = useRef<HTMLElement>(null);
   const [muted, setMuted] = useStoredChoice(MUTED_KEY, ["off", "on"], "off");
   const [chipView, setChipView] = useStoredChoice<ChipView>(
     VIEW_KEY,
@@ -172,6 +173,7 @@ export function LiveRoulettePanel({
     selectChip: setChip,
   };
   useKeyboardShortcuts(
+    root,
     seated ? round.phase : null,
     actions,
     view.chipValues,
@@ -198,6 +200,7 @@ export function LiveRoulettePanel({
 
   return (
     <section
+      ref={root}
       className="relative mx-auto aspect-video w-full max-w-6xl overflow-hidden rounded-lg bg-(color:--game-ink) font-body text-(color:--game-ivory)"
       style={{ containerType: "size" }}
       data-testid="live-roulette.panel"
@@ -251,6 +254,7 @@ export function LiveRoulettePanel({
       {!seated ? (
         <SeatGate
           view={view}
+          error={error}
           t={t}
           onSit={(seat) => send({ type: "sit", seat })}
         />
@@ -347,10 +351,12 @@ export function LiveRoulettePanel({
 /** Before sitting down: the brand, and a seat if there is one. */
 function SeatGate({
   view,
+  error,
   t,
   onSit,
 }: {
   view: RouletteView;
+  error: string | null;
   t: T;
   onSit: (seat: number) => void;
 }) {
@@ -373,6 +379,15 @@ function SeatGate({
         >
           {t("live-roulette.seat.take")}
         </Button>
+      )}
+      {error && (
+        <p
+          role="alert"
+          className="text-sm text-danger"
+          data-testid="live-roulette.error"
+        >
+          {error}
+        </p>
       )}
     </div>
   );
@@ -726,8 +741,13 @@ function useRound(
   const play = useCallback(
     async (spin: Spin) => {
       setPhase("spinning");
-      if (stageRef.current) await stageRef.current.spin(spin.result);
-      else await sleep(NO_DEALER_SPIN_MS);
+      try {
+        if (stageRef.current) await stageRef.current.spin(spin.result);
+        else await sleep(NO_DEALER_SPIN_MS);
+      } catch (err) {
+        // The footage failed: the server's result stands, so pay it anyway.
+        console.error("Dealer spin:", err);
+      }
       await act({ type: "settle" });
       setReview({
         bets: spin.bets,
@@ -739,9 +759,10 @@ function useRound(
       // The dealer clears the table behind the close-up, unless the player
       // bets again first.
       await Promise.race([
-        stageRef.current
+        (stageRef.current
           ? stageRef.current.clearTable()
-          : sleep(RESULT_HOLD_MS),
+          : sleep(RESULT_HOLD_MS)
+        ).catch(() => sleep(RESULT_HOLD_MS)),
         new Promise<void>((done) => {
           skip.current = done;
         }),
@@ -749,7 +770,9 @@ function useRound(
       skip.current = null;
       setPhase("betting");
       stageRef.current?.openBetting(spin.returned > 0);
-      void stageRef.current?.closeWheel();
+      void stageRef.current?.closeWheel().catch((err: unknown) => {
+        console.error("Dealer close-up:", err);
+      });
     },
     [act, stageRef]
   );
@@ -879,6 +902,7 @@ function useStoredChoice<V extends string>(
  * table B opens the board. On the result, Enter bets again.
  */
 function useKeyboardShortcuts(
+  root: RefObject<HTMLElement | null>,
   phase: Phase | null,
   actions: {
     undo: () => void;
@@ -897,16 +921,15 @@ function useKeyboardShortcuts(
   useEffect(() => {
     if (phase === null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const act = latest.current;
-      if (phase === "result" && e.key === "Enter") {
-        e.preventDefault();
-        act.betAgain();
-      }
-      if (phase !== "betting") return;
-      // Enter and Backspace belong to a control reached by keyboard, and
-      // typing in a field is not a shortcut.
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented)
+        return;
+      // Keys pressed with focus elsewhere on the page (the site's header, a
+      // dialog) are theirs: only the panel and the bare page take shortcuts.
       const target = e.target as Element | null;
+      const page = !target || target === document.body;
+      if (!page && !root.current?.contains(target)) return;
+      // Typing in a field is not a shortcut, and Enter and Backspace belong
+      // to a control reached by keyboard.
       if (target?.closest("input, textarea, select, [contenteditable]")) return;
       const control = target?.closest("a, button, [role='button']");
       if (
@@ -914,6 +937,12 @@ function useKeyboardShortcuts(
         (e.key === "Enter" || e.key === "Backspace")
       )
         return;
+      const act = latest.current;
+      if (phase === "result" && e.key === "Enter") {
+        e.preventDefault();
+        act.betAgain();
+      }
+      if (phase !== "betting") return;
       const chip = chipValues[Number(e.key) - 1];
       if (e.key === "Enter") {
         e.preventDefault();
@@ -931,5 +960,5 @@ function useKeyboardShortcuts(
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase, chipValues, toggleBoard]);
+  }, [root, phase, chipValues, toggleBoard]);
 }

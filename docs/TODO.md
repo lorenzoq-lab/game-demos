@@ -37,6 +37,8 @@ removed as work is done.
    - `npm run assets:build` with no slug builds every game and stops at the first missing key, so a clone without
      live-roulette's sources pulled can build only `hello`. CI will need to pull them (read-only) before building.
    - Try it on a phone and with touch, in Safari (the wheel close-ups are WebM only), and with two players at a table.
+   - A `settle` lost on the way leaves the spin unpaid until a reload (or `tick`'s timeout) and the next spin refused:
+     ask again while the views still show it unpaid, as sprint-royale does (section 16 of ARCHITECTURE.md).
    - Propose the `panel` kind and the game colour slots to VCW (phase 6).
 5. **Further games:** one PR each, following an intake checklist: stack, rules, `GameDef`, panel, metadata, tables,
    asset keys, tests. **sprint-royale** (from slots-demo) is moved over ([ARCHITECTURE.md](ARCHITECTURE.md), section

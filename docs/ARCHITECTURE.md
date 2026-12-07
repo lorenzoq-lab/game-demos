@@ -445,6 +445,9 @@ id, package and path don't collide with it.
   and the wheel close-up, the payout at the ball's landing, rebet, the board view, the keyboard shortcuts, leaving
   with chips down, and the burgundy skin; no console errors and no media misses. Not tried: a phone or touch screen,
   Safari, and two players at one table.
+- **When the footage fails:** a spin whose dealer clip or close-up fails is still settled, and its result shown,
+  and betting opens again. The keyboard shortcuts take keys pressed in the panel or on the bare page only, never in
+  a field or on a control elsewhere. A refused seat shows its reason in the seat gate.
 
 ## 14. Risks
 

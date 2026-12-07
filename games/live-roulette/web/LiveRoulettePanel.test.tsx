@@ -44,7 +44,8 @@ const assets = {
 async function renderPanel(
   v: RouletteView,
   act = vi.fn(async () => {}),
-  balance = 1000
+  balance = 1000,
+  error: string | null = null
 ) {
   const result = render(
     <LiveRoulettePanel
@@ -54,7 +55,7 @@ async function renderPanel(
       balance={balance}
       serverNow={() => 0}
       act={act}
-      error={null}
+      error={error}
       t={t}
       assets={assets}
     />
@@ -82,6 +83,21 @@ describe("LiveRoulettePanel", () => {
     await renderPanel(view({ yourSeat: -1, freeSeat: -1 }));
     expect(screen.queryByTestId("live-roulette.sit")).toBeNull();
     expect(screen.getByText("live-roulette.seat.full")).toBeTruthy();
+  });
+
+  it("shows why a seat was refused, and offers it again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { act } = await renderPanel(
+      view({ yourSeat: -1, freeSeat: 2 }),
+      undefined,
+      undefined,
+      "You're seated at another table"
+    );
+    expect(screen.getByTestId("live-roulette.error").textContent).toBe(
+      "You're seated at another table"
+    );
+    fireEvent.click(screen.getByTestId("live-roulette.sit"));
+    expect(act).toHaveBeenCalledWith({ type: "sit", seat: 2 });
   });
 
   it("puts the chosen chip on a spot and takes it back with a right-click", async () => {

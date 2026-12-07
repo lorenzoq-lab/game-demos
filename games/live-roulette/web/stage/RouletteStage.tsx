@@ -303,9 +303,10 @@ export function RouletteStage({
         loaded = waitFor(el, "canplaythrough", 8000);
       }
       await new Promise<void>((released) => {
+        // Released however the clip ends, failed included: the spin goes on.
         void dealer
           .play(["bets-closed"], { ballRelease: released })
-          .then(released);
+          .then(released, released);
       });
       // Closed mid-spin.
       if (!url || reel.current !== dealer) return;
