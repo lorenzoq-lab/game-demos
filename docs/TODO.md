@@ -38,8 +38,15 @@ removed as work is done.
      live-roulette's sources pulled can build only `hello`. CI will need to pull them (read-only) before building.
    - Try it on a phone and with touch, in Safari (the wheel close-ups are WebM only), and with two players at a table.
    - Propose the `panel` kind and the game colour slots to VCW (phase 6).
-5. **Further games:** one PR each, chosen after live-roulette is in, following an intake checklist: stack, rules,
-   `GameDef`, panel, metadata, tables, asset keys, tests.
+5. **Further games:** one PR each, following an intake checklist: stack, rules, `GameDef`, panel, metadata, tables,
+   asset keys, tests. **sprint-royale** (from slots-demo) is moved over ([ARCHITECTURE.md](ARCHITECTURE.md), section
+   16), verified by `npm run check` and in the browser on a desktop, in development and in a production build. Left:
+   - Play a live Free Spins round in the browser (the controller test and the preview cover it; a live Sprint Finish
+     has run), and try a phone, Safari and two players at one table.
+   - Add MP3 copies of the sound cues for browsers without Ogg (slots-demo had them; they would be new keys and a
+     second source per cue, which the skin's sounds don't express yet).
+   - Trackside Chat is a mock: a real one needs a chat backend, which is a VCW question.
+   - `npm run assets:pull -- sprint-royale` on another machine, once `src.dvc` is committed.
 6. **Integration into VCW:** per game, once VCW's plugin kinds and asset step A3 are ready. Agree the asset key
    namespace; submit the SDK additions (the panel props and kind) and propose several skins per game, with art and
    sound, against VCW's one interface-only table skin.
@@ -48,7 +55,7 @@ removed as work is done.
 
 ## Deferred and open
 
-- Which games follow live-roulette: decided after phase 4.
+- Which games follow sprint-royale.
 - Fonts per skin: skins pick among the fonts the site loads (`next/font`); a skin's own font files come with assets.
 - Skin previews: `?skin=` works on any table page; a picker in the page, if wanted, is not built.
 - Extra shared APIs (leaderboards, analytics): when a game needs them.

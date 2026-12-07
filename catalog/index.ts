@@ -12,6 +12,11 @@ import { liveRouletteAssets } from "@casino/game-live-roulette/assets";
 import { en_US as liveRouletteWording } from "@casino/game-live-roulette/i18n";
 import { liveRouletteMeta } from "@casino/game-live-roulette/meta";
 import { liveRouletteSkins } from "@casino/game-live-roulette/skins";
+import { sprintRoyalePlugin } from "@casino/game-sprint-royale";
+import { sprintRoyaleAssets } from "@casino/game-sprint-royale/assets";
+import { en_US as sprintRoyaleWording } from "@casino/game-sprint-royale/i18n";
+import { sprintRoyaleMeta } from "@casino/game-sprint-royale/meta";
+import { sprintRoyaleSkins } from "@casino/game-sprint-royale/skins";
 import type { GameEntry } from "@game-demos/shared/game";
 
 export const games: readonly GameEntry[] = [
@@ -28,5 +33,12 @@ export const games: readonly GameEntry[] = [
     skins: liveRouletteSkins,
     dictionary: liveRouletteWording,
     assets: liveRouletteAssets,
+  },
+  {
+    plugin: sprintRoyalePlugin,
+    meta: sprintRoyaleMeta,
+    skins: sprintRoyaleSkins,
+    dictionary: sprintRoyaleWording,
+    assets: sprintRoyaleAssets,
   },
 ];

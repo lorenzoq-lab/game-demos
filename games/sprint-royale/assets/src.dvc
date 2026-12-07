@@ -1,0 +1,6 @@
+outs:
+- md5: 8663b22ad4d2d6abbc65bbbfa8ad8a12.dir
+  size: 48154142
+  nfiles: 200
+  hash: md5
+  path: src

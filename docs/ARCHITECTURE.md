@@ -1,8 +1,9 @@
 # game-demos: architecture
 
 Written on 2026-12-07. **Status:** phases 1 (repository setup), 2 (skeleton, with skins) and 3 (assets, sections 8 and 9)
-are built; the artist setup in section 9 is written but has never run. live-roulette (section 13) is still plan. `packages/sdk/src` was re-synced to VCW after VCW's Prettier commit
-(`d349922`, formatting only). What is still to do, and in what order, is in [TODO.md](TODO.md).
+are built, and the artist setup in section 9 has run on one machine. live-roulette (section 13) and sprint-royale
+(section 16) are moved over. `packages/sdk/src` was re-synced to VCW after VCW's Prettier commit (`d349922`, formatting
+only). What is still to do, and in what order, is in [TODO.md](TODO.md).
 
 ## 1. Purpose
 
@@ -190,7 +191,7 @@ VCW's loose-file format, a folder per game. The rules are in `packages/shared/sr
   version, game or format. `npm run assets:report` shows each pin, whether it is built here, and its sizes.
 - **Compression:** brotli at level 11 at build time for compressible types (SVG, JSON, text, glTF), kept as a `.br`
   file beside the original and uploaded with `Content-Encoding: br`. Already-compressed files (mp4, mp3, jpg, png,
-  webp, woff2) are kept as they are, since an encoded video can't be seeked.
+  webp, woff, woff2) are kept as they are, since an encoded video can't be seeked.
 - **Local serving:** with `NEXT_PUBLIC_MEDIA_URL=/media` (the default) the service serves `dist/media` itself
   (`services/game/src/modules/media/media.ts`): only the manifest and the keys it lists, never a path built from the
   URL; the brotli copy where the browser takes it, gzip made on the fly where it doesn't (plain HTTP on the LAN, where
@@ -289,7 +290,9 @@ reconnect --auto-confirm` for the person's own sign-in, also when the connection
   folder but not trash them, as a shared drive's Contributor can't. Push and pull need only to add and read files;
   removing objects from the store (`dvc gc --cloud`, or by hand) needs a manager. The first real sources followed the
   same day: live-roulette's `assets:add` and `assets:push` (93 objects, about 216 MB), after which `assets:status`
-  reported the cache and the drive in sync. Not run yet: `assets:pull` of real sources on another machine, the
+  reported the cache and the drive in sync. Then sprint-royale's (200 files, 47 MB): the first `assets:push` failed on
+  2 files with a Windows socket error (`WinError 10038`), and running it again pushed those 2; `assets:status` then
+  reported them in sync. A failed push is safe to repeat: DVC sends only what the drive lacks. Not run yet: `assets:pull` of real sources on another machine, the
   pre-push check with tracked sources (it runs once the `.dvc` files are committed), and setup on macOS or Linux.
 
 ## 10. Stack: always vs. when a game needs it
@@ -467,3 +470,52 @@ interface, its wording and sounds, and the game's art. It never changes rules, l
   VCW's.
 - **VCW:** VCW's table skin is one per plugin and changes the interface only. Several skins per game, and art in a
   skin, go beyond it; they are proposed to VCW with the `panel` kind (phase 6).
+
+## 16. sprint-royale (second game)
+
+Moved over from slots-demo in phase 5, at `/sprint-royale/`: a sports-themed video slot (five reels, three rows, three
+fixed paylines) with Wild, Scatter (Free Spins, with retriggers) and Bonus (the Sprint Finish pick), Lina and Hanea
+beside the cabinet, and a mock chat. Two tables, `sprint-royale-1` and `sprint-royale-2`, of six machines each. The
+game logic and the look are slots-demo's; what changed is where things run.
+
+| From slots-demo                                              | Becomes                                                                                                                          |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Browser engine (`slot-engine.ts`, `bonus-engine.ts`, config) | `rules/slots.ts` (draws, wins, the bonus board) and `rules/engine.ts` (seats, spins, Free Spins, the bonus queue), with Vitest   |
+| A controller that drew and paid in the browser               | `web/controller.ts`: sends intents, animates the spin the server drew, and sends `settle` when the reels land                    |
+| Dollars and cents                                            | Whole chips, 1 chip = 1 cent: bets from 100, starting at 200, steps 100 to 10,000, and no decimal point anywhere                 |
+| `next/image`, `next/font`, `useSearchParams`                 | Plain `<img>` from art slots, fonts loaded with `FontFace` from asset keys, `window.location` (the game package imports no Next) |
+| Files under `public/assets/sprint-royale/`                   | 200 asset keys (`assets/keys.ts`): 170 art slots and 16 sound cues in the default skin, the atlases and fonts read by key        |
+| Colours in Tailwind classes and CSS                          | 103 colour slots in the default skin, used as `var(--game-<slot>)`; the stylesheet is scoped to the panel's root                 |
+| English strings in the components                            | `t()`, with every string under `sprint-royale.*` in `i18n/en_US.ts`                                                              |
+
+- **The server deals:** `spin` takes the Total Bet (`chipsCommitted`) and draws the grid; a qualifying spin's Sprint
+  Finish board is shuffled on the server too. Nothing is paid until the panel's reels land and it sends `settle` (`chipsPaid`). A spin nobody settles is
+  paid by `tick` after 30 s, and a panel that opens on an unpaid spin settles it unseen. Free Spins cost nothing and
+  run with the triggering bet locked. The Sprint Finish board stays on the server: `pick` (the flag's index as the
+  `spot`) reveals one reward, already paid; `continue` closes a finished board. `leave` pays everything still owed
+  (an unsettled spin, the Free Spins left, unpicked flags), so the service can always stand up an absent player.
+- **No refund on unmount, no retry paths:** slots-demo refunded a spin abandoned mid-air and had "Retry Bonus" and
+  "Retry Free Spins" for a browser engine that could fail. With the server holding the spin, neither is needed.
+- **The panel sits down by itself:** there is no seat screen; the panel takes the free seat as it opens, and says so
+  when a table is full.
+- **Audio is Ogg only:** the sound cues are slots-demo's `.ogg` files; its MP3 and WAV fallbacks are not keys, so a
+  browser that can't decode Ogg (older Safari) plays no sound and the game goes on (`docs/TODO.md`).
+- **Characters:** the sprite-sheet animation as in slots-demo (the sheets are art slots, their atlas JSON is read by
+  key with `bytes()`); the expression preloads it used for a second static pose are dropped, being unused by its own
+  playback.
+- **Chat:** Trackside Chat is slots-demo's local mock, kept as a mock (owner's choice): nothing is sent anywhere, and
+  its wording says so. A real chat would replace `web/chat/mock.ts` with a transport.
+- **Development previews:** `?state=<id>` (and the DEV button) shows each overlay, and `?chat=<scenario>` each chat
+  state, in development builds only; they change what is drawn, never the table.
+- **Settings:** the Settings button does nothing, as in slots-demo.
+- **Sources:** `assets/src/` (slots-demo's public files: 200 files, 47 MB) in `src.dvc`, pushed to the drive (section
+  9). `woff` was added to the asset types for the chat's Open Sans.
+- **What has run:** `npm run check` (the slot maths, the engine, the keys, the panel in jsdom, and the panel's
+  controller against the real engine through a paid spin, a whole Free Spins feature and a Sprint Finish), and the
+  browser at 1024×768 on a desktop. In development: the table, a paid spin and its settle, five autoplay spins in
+  Turbo with the balance matching the host's, each overlay through the preview, the Paytable and Game Information,
+  Autoplay, the chat with its fonts, and sound ready; no console errors and no media misses. In a production build
+  (`npm run build`, `npm start`): the same styles, no DEV button, `?state=` and `?chat=` ignored, and a live Sprint
+  Finish from autoplay (three picks, the balance matching the host's, Continue back to the base game). Not tried: a
+  live Free Spins round in the browser (the controller test plays one), a phone, Safari, and a second player at the
+  table.

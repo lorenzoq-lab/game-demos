@@ -94,6 +94,7 @@ const TYPES: Readonly<Record<string, string>> = {
   webm: "video/webm",
   json: "application/json",
   glb: "model/gltf-binary",
+  woff: "font/woff",
   woff2: "font/woff2",
   txt: "text/plain",
 };

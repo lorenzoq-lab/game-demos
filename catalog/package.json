@@ -13,6 +13,7 @@
     "@casino/sdk": "*",
     "@game-demos/shared": "*",
     "@casino/game-hello": "*",
-    "@casino/game-live-roulette": "*"
+    "@casino/game-live-roulette": "*",
+    "@casino/game-sprint-royale": "*"
   }
 }
