@@ -30,6 +30,8 @@
     "deps:audit": "npm audit --audit-level=moderate",
     "validate:env": "tsx tools/validate-env.ts",
     "seams:check": "tsx tools/check-seams.ts",
+    "guards:check": "node tools/guards-check.ts",
+    "scope:check": "node tools/scope-check.ts",
     "assets:build": "tsx tools/assets-build.ts",
     "assets:report": "tsx tools/assets-report.ts",
     "assets:upload": "tsx tools/assets-upload.ts",

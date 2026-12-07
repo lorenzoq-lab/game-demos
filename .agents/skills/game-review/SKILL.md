@@ -1,0 +1,51 @@
+---
+name: game-review
+description: Review a change in game-demos (the working tree, a commit or a branch) against the agents' rules, covering the game scope, the separate PR for framework changes, weakened checks, the game's logic and look, and the docs, without changing anything. Use before handing off or committing, when asked to review an agent's work, or before opening a PR.
+---
+
+# Review a change
+
+Read-only: report what you find and change nothing. The rules are `AGENTS.md` and `docs/DEVELOPMENT.md`.
+
+## 1. What is being reviewed
+
+- **The working tree** (the default): `git status --short` and `git diff`, untracked files included.
+- **A commit or a branch:** `git show <commit>` or `git diff main...<branch>`. Apply the same steps to its paths.
+- **The scope:** the games the change was for, from the user or the work's hand-off. If nobody says, ask.
+
+## 2. The checks that run
+
+1. `npm run scope:check -- <slugs | none> --approved <paths and package:names the user approved>`, for the working
+   tree. Every path outside the scope or the approvals is a finding.
+2. `npm run check`, which includes `guards:check`: suppressions with no reason, skipped or focused tests, randomness or
+   the clock read in an engine, and skills out of step.
+
+Quote both results.
+
+## 3. What only reading finds
+
+For each point, name the file and line, or say it is clean:
+
+1. **Scope:** a shared file under review (`catalog/`, the docs, the lockfile) changes only the scope's own lines.
+2. **The split:** framework, sweeping and dependency changes are apart from the game work, each able to pass the
+   checks alone, and ready as its own PR or commit, first (`docs/DEVELOPMENT.md`, section 3). Look for game code inside
+   a framework change, and framework changes hidden in game commits.
+3. **Approval:** each framework change and package was approved by the user, by name, before it was made.
+4. **Logic and look:** a visual change leaves `rules/` alone; a rules change was asked for, with figures before and
+   after; a port keeps both, and each deviation is written down (`docs/DEVELOPMENT.md`, section 5).
+5. **Server decides:** the panel sends intents and draws the view; no outcome, payout or balance is worked out in
+   `web/`.
+6. **Weakened checks:** reasons given for new suppressions hold up; assertions that changed match a requested change
+   of behaviour; no test was deleted to pass.
+7. **The game's rules:** colours in skins, wording through `t()`, files by asset key, keys tested, `data-testid`
+   values dotted, a summary comment at the top of each new file.
+8. **Docs kept true:** the game's section in `docs/ARCHITECTURE.md` (what changed, deviations, "What has run") and
+   `docs/TODO.md` match the change, with finished items removed; nothing claimed as run that wasn't.
+9. **Never:** `packages/sdk/src` edited, secrets read or printed, `.dvc` files written by hand, `assets:upload`,
+   `setup` or `bootstrap.ps1` run, a push.
+
+## 4. The report
+
+- A verdict first: ready, or ready after the listed fixes, or not ready.
+- The findings, most serious first, each with its file and line, why it matters, and the fix.
+- What you didn't check, and why.

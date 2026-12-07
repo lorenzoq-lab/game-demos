@@ -1,0 +1,64 @@
+---
+name: game-new
+description: Add a game to game-demos, either written fresh or ported from an existing prototype, as a plugin in VCW's shape with its rules, GameDef, panel, metadata, tables, skins, wording, asset keys and tests. Use when the user asks to add, create, port or move over a game.
+---
+
+# Add a game
+
+Rules: `AGENTS.md` and `docs/DEVELOPMENT.md`. The contract: `docs/ARCHITECTURE.md` sections 4 and 5. Worked examples:
+`hello` (the smallest), `live-roulette` (section 13) and `sprint-royale` (section 16).
+
+## 1. Before writing anything
+
+1. The scope must name the new slug (`new: <slug>` in `game-scope`). The slug is lowercase-kebab, unique, and not
+   reserved: never `api`, `world`, `media` or anything starting with `_`.
+2. For a port, read the whole source project: its rules and maths, its UI, its assets, its tests. Write down what it
+   does that this repository doesn't allow (client-side outcomes, real money, decimal chips, its own sockets, files
+   outside asset keys, colours outside skins) and ask the user how to settle each one that changes what a player sees.
+   Ports keep the logic and the look; everything else is a deviation.
+3. Look for framework needs: a new media type, a new `PanelProps` field, a new route under the game, a library. Each
+   is a `game-change-request`, approved before the work that depends on it, and its own PR (or commit) that lands
+   before the game's.
+4. Write the plan: the folders below, what comes from the source, and the open questions.
+
+## 2. The game folder
+
+Build it in this order. Each part has tests before the next starts.
+
+1. `package.json` (`@casino/game-<slug>`, exact versions, only the workspace packages already used by the other games)
+   and `tsconfig.json`, copied from the closest game.
+2. `rules/`: a pure engine (state, actions, apply, view), with Vitest tests of the maths and of every action. Chips
+   move only through `chipsCommitted` and `chipsPaid` events. Randomness comes from the RNG passed in. A test RNG that
+   plays a script makes features testable.
+3. `server/def.ts`: the `GameDef` (`create`, `parse`, `apply`, `tick`, `view`, `seatOf`, `players`, `deadline`, `ref`,
+   `summary`). `parse` checks every field of an action and refuses what doesn't fit, since any client can send
+   anything; only `type`, `seat`, `amount` and `spot` reach it. Copy the shape of another game's `parse`.
+4. `index.ts`: the plugin `{ id, kind, def }`.
+5. `i18n/en_US.ts`: every string, keys starting `<slug>.`.
+6. `skins/`: `default.ts`, plus `skins.ts` with the list and its art, sound and colour slots. All colours go here.
+7. `assets/keys.ts` and `assets/assets.ts`, with a keys test (`game-assets`).
+8. `web/`: the panel on `PanelProps`, with a jsdom test that it sits, renders and sends the right actions.
+9. `meta.ts` (title and summary keys, mode, order, fixed tables with ids starting with the slug) and `thumbnail.svg`.
+
+## 3. Wiring it in
+
+These are the scope's allowed edits outside the game folder (`docs/DEVELOPMENT.md` section 2):
+
+1. `catalog/index.ts`: the game's imports and entry. `catalog/cards.ts`: its thumbnail. `catalog/package.json`: its
+   workspace dependency.
+2. `apps/web/src/app/<slug>/`: `page.tsx`, `t/[tableId]/page.tsx` and `<Game>Table.tsx`, copied from another game's
+   route folder with the names changed.
+3. `npm install` to link the workspace; the lockfile should gain only the workspace lines.
+
+## 4. Assets
+
+Sources go in DVC, never git (`game-assets`): copy them into `games/<slug>/assets/src/`, then ask the user before
+`assets:add` and `assets:push`, which write to the team drive.
+
+## 5. Checking and writing down
+
+1. `npm run check` passes; `npm run seams:check` and `npm run validate:env` are part of it.
+2. `game-verify`: the hub card, joining, a full round, each feature, in development and in a production build.
+3. Add a section for the game to `docs/ARCHITECTURE.md`, like sections 13 and 16: what it is, what changed from the
+   source and why, the deviations, the sources, what has run and what hasn't. Add its follow-ups to `docs/TODO.md`.
+4. Run the end of `game-scope` and hand off. Don't commit unless asked.

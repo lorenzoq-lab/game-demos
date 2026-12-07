@@ -88,11 +88,14 @@ games/<slug>/                 package @casino/game-<slug>
                               src/, generated/ and build/ (gitignored, except hello's src/)
   dvc.yaml                    processing steps into assets/build/, where a game has them
   assets.lock.json            the pinned asset version
-tools/                        check, typecheck, test, seams:check, validate:env, sdk:diff; assets-build, -report,
+tools/                        check, typecheck, test, seams:check, guards-check, scope-check, validate:env, sdk:diff;
+                              assets-build, -report,
                               -upload (tsx); setup.ts, assets.ts, bootstrap.ps1, tools.lock.json, assets.drive.example.json
                               (plain Node, built-in modules only)
 dist/media/                   gitignored: built asset versions, served at /media locally
-docs/                         ARCHITECTURE.md, TODO.md, reports/
+docs/                         ARCHITECTURE.md, TODO.md, DEVELOPMENT.md (how agents develop games), reports/
+.agents/skills/               the agents' shared skills, one SKILL.md each (open Agent Skills format)
+.claude/skills/               a stub per skill, pointing at .agents/skills/, for Claude Code
 .tools/                       gitignored: pinned Node (if needed), uv, Python, DVC, rclone, rclone.conf
 ```
 
@@ -340,8 +343,14 @@ How the skeleton is put together (phase 2):
   explicit imports and dotted `data-testid` values. This is VCW's split: its SDK and game tests import Vitest, and
   games move there unchanged.
 - `npm test` runs Vitest, then Jest. `npm run check` runs Prettier, ESLint, type checks (the plain-Node scripts
-  with `erasableSyntaxOnly` too), both runners, `seams:check`, `validate:env` and `sdk:diff`. It passes with no
+  with `erasableSyntaxOnly` too), both runners, `seams:check`, `guards:check`, `validate:env` and `sdk:diff`. It passes with no
   `dist/media`, no DVC and no drive.
+- **The agents' guardrails** (`docs/DEVELOPMENT.md`): `guards:check` (in `check` and the pre-commit hook; plain Node)
+  fails on a suppression without a reason, `@ts-ignore`, a focused or skipped test, randomness or the clock read in a
+  game's `rules/` or `server/`, and skills out of step with their stubs and tables. `scope:check -- <slugs|none>`
+  sorts the working tree's changes against an agent's game scope and compares external packages with `HEAD`; it stays
+  out of `check` and the hooks, since only the session knows its scope. Their rules are pure functions in
+  `tools/lib/guards.ts` and `tools/lib/scope.ts`, tested with made-up games.
 - Framework tests: slug, reserved-path and table-id rules; metadata, skins (contrast in light and dark) and route files; the hub lists only enabled, listed
   games, in order; uploads stay within the game's prefix and never touch bucket settings; the asset manifest matches the
   pin; `/media` serves only listed keys; the browser's reader refuses other versions and counts misses; the setup's
@@ -357,9 +366,15 @@ How the skeleton is put together (phase 2):
 - Standard script names (`validate:env`, `deps:check`, `deps:audit`, `check`, `doctor`, `new:game`) and a documented,
   unique dev port.
 - A summary comment at the top of each file, named exports, no barrel files.
-- `docs/` holds `ARCHITECTURE.md` (how and why), `TODO.md` (what is left) and `reports/`, as in VCW.
+- `docs/` holds `ARCHITECTURE.md` (how and why), `TODO.md` (what is left) and `reports/`, as in VCW, and
+  `DEVELOPMENT.md`: how AI agents develop games (the game scope, the changes that need the owner's yes, the loop and
+  the hand-off), carried out by the skills in `.agents/skills/`. Those are in the open Agent Skills format so that any
+  agent can use them; Claude Code reads them through stubs in `.claude/skills/`, since this machine can't make
+  symlinks.
 - **Guardrails:** agents write and stage changes and commit only when asked; they never read `.env` files and never run
-  commands that change AWS or Terraform; they never run `bootstrap.ps1`, `setup` or `assets:upload`.
+  commands that change AWS or Terraform; they never run `bootstrap.ps1`, `setup` or `assets:upload`. They modify only
+  the games the user put in scope, propose framework, sweeping and dependency changes before making them, and put each
+  in its own PR (its own commit while work is on `main`), apart from the game work (`docs/DEVELOPMENT.md`).
 
 Deviations from tech-core:
 

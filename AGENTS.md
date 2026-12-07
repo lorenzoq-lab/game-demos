@@ -2,8 +2,53 @@
 
 One service that holds browser game prototypes, each at its own path, written against one framework. It is the staging
 area for virtual-casino-world (`D:/Projects/virtual-casino-world`, VCW): games are built here in VCW's plugin shape and
-moved there later. How it is built and why is in `docs/ARCHITECTURE.md`; what is left to do is in `docs/TODO.md`. This
-file holds the standing rules: each says why in a few words.
+moved there later. How it is built and why is in `docs/ARCHITECTURE.md`; what is left to do is in `docs/TODO.md`; how
+agents develop games is in `docs/DEVELOPMENT.md`. This file holds the standing rules: each says why in a few words.
+
+---
+
+## Before anything: the game scope
+
+These hold for every AI agent, whatever model or tool runs it, and add to tech-core's guardrails: tech-core never
+supersedes them. The procedure is in `docs/DEVELOPMENT.md`.
+
+- **Learn the game scope from the user first:** the slugs of the games you may modify in this session (`new: <slug>`
+  for a new game, or none for framework or docs work). Read the rules first if you like; if the request doesn't name
+  the games, ask before any plan, edit or file-changing command, and state the scope back. It never widens by inference. (Games are separate plugins; one task must not drift into
+  another.)
+- **Modify only the scope's paths** (`docs/DEVELOPMENT.md`, section 2): the games' folders, their route folders, their
+  own catalog lines and their own sections of the docs. Read anything; edit nothing else. (Everything else is shared.)
+- **Framework, sweeping and dependency changes need the user's yes first**, one change at a time, proposed with the
+  `game-change-request` skill: anything outside the scope's paths, a change to the contract, skins, routing, assets
+  pipeline or tooling, the same change across games, and adding, removing or upgrading any package. Installing the
+  pinned lockfile is not a change. (They reach every game and VCW: the owner decides them.)
+- **An architectural or framework change goes in its own PR**, apart from the game work, even when the game needs it:
+  dependency changes too. It lands first and passes the checks on its own; the game's PR follows. While work is on
+  `main` with no remote, that means its own commit, before the game's. (It is reviewed for every game and VCW, and can
+  be reverted or sent to VCW alone.)
+- **A game's logic changes only when the user asks** for that game; a port keeps its logic and look. (Prototypes are
+  judged on both.)
+- **Never weaken a check to pass it:** no unexplained suppressions, skipped tests, loosened assertions, check
+  exceptions or `--no-verify` (`guards:check` catches some). (The checks are the guardrails.)
+- **End every hand-off with the scope check:** `npm run scope:check` with the scope's games and approvals
+  (`docs/DEVELOPMENT.md`, section 8). (The user sees what was touched.)
+
+### Skills
+
+Step-by-step procedures, in the open Agent Skills format, under `.agents/skills/<name>/SKILL.md`. Agents reported to
+discover skills there (Codex, Cursor; not yet tried here) use them directly; any other agent reads the file named here when the task matches. Claude Code finds
+them through stubs in `.claude/skills/` that point at the same files.
+
+| Skill                 | Read it when                                                           |
+| --------------------- | ---------------------------------------------------------------------- |
+| `game-scope`          | Starting any task, the scope changes, and before handing off           |
+| `game-change`         | Changing a game in scope: rules, panel, skins, wording, tables, tests  |
+| `game-new`            | Adding a game, new or ported from a prototype                          |
+| `game-assets`         | Adding or changing a game's files, skin art and sounds, or DVC sources |
+| `game-verify`         | Playing a game in the browser after a change                           |
+| `game-change-request` | Something needs the framework, another game or a package change        |
+| `game-skin`           | Adding or changing a game's skin                                       |
+| `game-review`         | Reviewing a change before handing off, committing or opening a PR      |
 
 ---
 
@@ -51,7 +96,8 @@ packages/    sdk: the plugin contract (VCW's copy, plus additions); shared: the 
 catalog/     the one list of games
 games/       one folder per game, named by its slug
 tools/       checks, launchers and the asset tooling, run as TypeScript by Node 24
-docs/        ARCHITECTURE.md, TODO.md
+docs/        ARCHITECTURE.md, TODO.md, DEVELOPMENT.md
+.agents/     skills: the agents' shared procedures (stubs for Claude Code in .claude/skills/)
 ```
 
 ## Environments
@@ -70,6 +116,8 @@ npm run check        format, lint, type checks, tests, seams:check, validate:env
 npm test             Vitest, then Jest for services/game
 npm run seams:check  no game named in framework code, no colours outside tokens, every game's route files
 npm run validate:env the settings in .env (see .env.example), against the catalog
+npm run guards:check  suppressions with reasons, no skipped tests, pure engines, skills in step (in check)
+npm run scope:check -- <slugs|none> [--approved <path|package:name>…]  changed files against an agent's scope
 npm run sdk:diff     compares packages/sdk with VCW's committed copy
 npm run assets:build builds each game's asset keys into dist/media and moves its pin (commit assets.lock.json)
 npm run assets:report each game's pin, whether it is built here, and its sizes
@@ -95,7 +143,8 @@ guardrails below).
 
 - Follow tech-core's backend guide in `services/game` and its frontend guide in `apps/web` and the panels, with this
   repository's decided deviations (`docs/ARCHITECTURE.md`, section 12). Add a library from a guide's list only when the
-  code first needs it. (Owner's decision.)
+  code first needs it, and as an agent only after the user's yes (`docs/DEVELOPMENT.md`, section 4). (Owner's
+  decision.)
 - Versions are pinned exactly (`.npmrc` has `save-exact`). (tech-core.)
 - Tests: Jest in `services/`, Vitest everywhere else, as in VCW. (VCW's copied SDK and game tests import Vitest.)
 - Framework versus content: nothing in `services/`, `packages/`, `tools/` or `apps/` may name a game, except
@@ -121,9 +170,11 @@ guardrails below).
 
 ### Documents and scripts
 
-- Everything written about the project goes in `docs/`: `ARCHITECTURE.md` (how it is built and why, kept true) and
-  `TODO.md` (what is left; finished items removed). Standing rules go in this file; `CLAUDE.md` only imports it.
-  (Owner's rule, as in VCW.)
+- Everything written about the project goes in `docs/`: `ARCHITECTURE.md` (how it is built and why, kept true),
+  `TODO.md` (what is left; finished items removed) and `DEVELOPMENT.md` (how agents develop games). Standing rules go
+  in this file; `CLAUDE.md` only imports it. Skills hold procedure only and link to the rules rather than restating
+  them; each is changed in `.agents/skills/`, with its `.claude/skills/` stub's name and description kept the same.
+  (Owner's rule, as in VCW; one source for each rule.)
 - A fixed command is an npm script run from the root: one program (`node tools/<name>.ts`), no shell operators, pass or
   fail in its exit code. (Scripts run the same for anyone and in CI.)
 - Pull requests use the shared sections in `../tech-core/processes/pull-requests.md`.
@@ -138,6 +189,8 @@ These add to tech-core's guardrails.
 
 - Work on `main` for now; feature branches can come later. (Owner's decision, 2026-12-07.)
 - Never commit unless asked, and never push. (tech-core's guardrails.)
+- When asked to commit, keep framework and game changes in separate commits, framework first (see the game scope
+  rules above). (Each becomes its own PR once there are branches.)
 
 ### Publishing, spending and secrets
 

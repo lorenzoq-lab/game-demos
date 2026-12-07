@@ -53,6 +53,22 @@ removed as work is done.
 7. **Later (deferred):** choose the cost group, then infrastructure and deployment: Terraform, the CDN and its CORS,
    SSM, the Bitbucket deploy pipeline, tags, the hostname.
 
+## Agent process
+
+[DEVELOPMENT.md](DEVELOPMENT.md) is written, with its skills in `.agents/skills/`. Left:
+
+- Claude Code found each skill through the `.claude/skills/` stubs in the session that wrote them. Try them in one agent
+  of another make (Codex or Cursor, which are reported to read `.agents/skills/`) and note here whether it found them.
+  Cursor may list each skill twice, as it is reported to read `.claude/skills/` too.
+- Guardrails proposed, not built (each needs the owner's yes):
+  - Fixed-figure tests of each game's maths (pay tables, an RTP simulated with a fixed seed), so an unrequested change of
+    logic fails; written per game, with that game in scope.
+  - An ESLint rule requiring a reason on every disable (a plugin: a new dependency), and Playwright screenshots of each
+    game's preview states (a new dependency).
+  - A Claude Code hook refusing edits outside a scope file: stronger, but Claude-only, and it blocks every edit if it
+    breaks.
+  - Once there is a remote: required reviewers on the framework paths, and a "Scope" section in the PR template.
+
 ## Deferred and open
 
 - Which games follow sprint-royale.

@@ -1,0 +1,207 @@
+# game-demos: how agents develop games
+
+Written on 2026-12-07. This is the procedure every AI agent follows when it changes a game here, whatever model or tool
+runs it. The standing rules it applies are in [AGENTS.md](../AGENTS.md); how the project is built is in
+[ARCHITECTURE.md](ARCHITECTURE.md). The step-by-step skills that carry it out are in `.agents/skills/` (section 9).
+
+The aim: an agent improves the games it was given and leaves everything else as it found it. Games are plugins on a
+shared framework that moves to VCW; a change to the framework, or a new dependency, reaches every game and VCW, so it is
+the user's decision, never a side effect of game work.
+
+## 1. First: the game scope
+
+Before anything else, the agent learns from the user which games it may modify: the **game scope**. It may read the
+rules first (AGENTS.md, tech-core's guardrails, this file); it makes no plan, edit or file-changing command until the
+scope is set.
+
+- If the user's request names the games ("tune sprint-royale's paytable"), those are the scope: the agent states them
+  back in its first reply. Otherwise it asks, as its first reply, and waits for the answer.
+- The scope is a list of slugs. A new game is named by the slug it will have (`new: <slug>`).
+- An empty scope is valid: framework or documentation work that touches no game (section 3 then applies to everything).
+- The scope is the user's words. It never widens by inference: "the slot games", "all of them" or a fix that would be
+  neater in a second game are not a wider scope. Ask, naming the slugs.
+- It holds for the session. When the user widens it, the agent restates the new list.
+- Every hand-off ends with the scope check (section 8).
+
+Prompt to use when the scope is missing:
+
+> Which games may I modify in this session? Give their slugs (today: `hello`, `live-roulette`, `sprint-royale`), or
+> `new: <slug>` for a new game, or "none" for framework or docs work only. I'll read the others but not change them.
+
+## 2. What the scope covers
+
+A game in scope covers these paths, and only these:
+
+| Path                                                           | What may change                                                                     |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `games/<slug>/**`                                              | Anything, within the rules below and AGENTS.md                                      |
+| `apps/web/src/app/<slug>/**`                                   | The game's route folder                                                             |
+| `catalog/index.ts`, `catalog/cards.ts`, `catalog/package.json` | The game's own entry, imports and workspace line: adding, changing or removing them |
+| `package-lock.json`                                            | Only the workspace lines npm writes for `games/<slug>`: no external package changes |
+| `games/<slug>/assets.lock.json`, `games/<slug>/assets/*.dvc`   | Through `assets:build` and the DVC commands only, never by hand                     |
+| `docs/ARCHITECTURE.md`, `docs/TODO.md`                         | The game's own section and its TODO items; the status line where it names the game  |
+
+Everything else is **framework**: `services/`, `packages/`, `apps/web` outside the game's route folder, `tools/`,
+`catalog/`'s structure, the root configuration (`package.json`, `.npmrc`, `tsconfig*.json`, `eslint.config.mjs`,
+`vitest.config.ts`, `.prettier*`, `.gitignore`, `.dvcignore`, `.husky/`, `Dockerfile`), `.claude/`, `.agents/`,
+`AGENTS.md`, `CLAUDE.md` and the other sections of the docs. Other games are framework too, for this purpose: read them
+and copy their patterns, never edit them.
+
+Example: adding sprint-royale needed a new font type (`woff`) in `packages/shared/src/assets.ts`. Under these rules
+that one line is a framework change and needs the user's yes on its own, though the rest of the work is in scope.
+
+## 3. Changes that need the user's yes first
+
+Some changes are out of bounds for an agent unless the user asks for that specific change, or approves it when the
+agent proposes it. Approval is for the change described, in this session; it doesn't cover the next one.
+
+**Framework changes:** any edit to the framework paths in section 2.
+
+**Sweeping changes**, framework or not. Stop and ask before any of these:
+
+- The contract: `GameDef`, `PanelProps` and `PanelAssets` (`packages/sdk/additions`), the catalog's `GameEntry`, game
+  metadata, the table API, sessions or the ledger. (`packages/sdk/src` is never edited at all: AGENTS.md.)
+- The skin schema, the tokens, the site skin or Tailwind's theme.
+- Routing, reserved paths, the panel host or the hub.
+- The asset pipeline: key rules, media types, manifests, the asset tools, DVC or rclone configuration.
+- Tooling and its configuration: lint, format, type check, test runners, hooks, npm scripts, the dev launcher.
+- The same change made in several games, or a pattern moved out of a game into shared code.
+- Renaming or moving many files, reformatting code that isn't otherwise being changed, or rewriting code that works "for
+  consistency".
+- Deleting tests, or changing what a test asserts other than with a matching change of behaviour the user asked for.
+- A change of a game's rules or maths the user didn't ask for (section 5).
+
+**Dependencies:** adding, removing or upgrading any external package in any `package.json` (a game's included), a tool
+in `tools/tools.lock.json`, a runtime download, a script or font loaded from a third-party URL, or code copied in from a
+library (vendoring is a dependency). See section 4.
+
+To propose one, the agent stops, writes a short proposal in its reply and waits. The proposal names:
+
+1. **What:** the change, and the files it touches.
+2. **Why the game can't do without it:** what was tried inside the game.
+3. **Reach:** which games, tests and VCW moves it affects.
+4. **Alternatives:** at least one way that stays inside the game, and its cost.
+5. **How it will be checked.**
+
+The `game-change-request` skill writes it. A refused proposal is recorded as a deviation or a TODO item, not worked
+around.
+
+**An approved change goes in its own PR.** Every architectural, framework, sweeping or dependency change is a PR of its
+own, apart from the game work, even when the game work needs it:
+
+- It holds only that change: its code, its tests, and its own lines in the docs (section 10 for a dependency, the
+  section that describes the framework part). The game's own files stay out of it.
+- It passes `npm run check` without the game work, and lands first; the game's PR builds on it. Its description says
+  which game needs it and why.
+- One approved change per PR, unless the user approved several together as one.
+- Until there are branches and a remote, work is on `main` (AGENTS.md), and a PR means a commit: the framework change
+  is its own commit, made before the game's.
+- Agents commit only when asked. Until then they keep the two apart in the working tree, never mixing a framework
+  change into a game file, and name them separately in the hand-off (section 8), so the split can be made. A file
+  holding both (the docs, often) is named, with which lines belong where.
+
+Why: a framework change is reviewed for every game and for VCW; inside a game's PR it gets a game's review. Kept apart,
+it can be reverted, or sent to VCW, on its own.
+
+## 4. Dependencies
+
+- **Installing what is already pinned is not adding:** `npm install` and `npm ci` against the committed lockfile are
+  fine.
+- **Every addition, removal or upgrade needs the user's yes** (section 3), one package per proposal. AGENTS.md lets a
+  library from a tech-core guide's list be added "when the code first needs it"; for an agent that moment is when it
+  proposes the library, not when it installs it. ARCHITECTURE.md section 10 lists the libraries already expected.
+- The proposal also gives: the exact version, the package's size and licence, whether VCW uses it (then the same
+  version as VCW), and why the existing stack can't do the job.
+- Once approved: exact pins (`.npmrc` has `save-exact`), in the narrowest `package.json` that needs it (a game's own
+  when only that game uses it), and recorded in ARCHITECTURE.md (section 10, or the game's section).
+- Never: a dependency added to get past a type error or a lint rule, a CDN `<script>`, a package from outside the npm
+  registry, or a download whose checksum isn't from its publisher (AGENTS.md).
+
+## 5. A game's logic and its look
+
+- **The rules are the server's.** `rules/` holds the maths: odds, pay tables, bet limits, RTP, outcomes. Randomness
+  comes only from the RNG the service passes in; the client never decides an outcome (AGENTS.md).
+- **Logic changes only when asked.** A change of payouts, odds, limits or flow needs the user's request for that game,
+  and the hand-off gives the figures before and after (an RTP, a pay table, a limit). Tests change with it, to the new
+  values; they are not loosened.
+- **A visual request doesn't touch `rules/`, and a rules request doesn't restyle.** When one needs the other, say so
+  first.
+- **Ports keep the logic and the look.** Anything that had to change is a deviation, listed in the game's section of
+  ARCHITECTURE.md with its reason.
+- **Look through the skin.** Colours are skin slots, wording goes through `t()` and files are asset keys (AGENTS.md);
+  `seams:check` and the keys test enforce it.
+
+## 6. Never weaken a check
+
+To make a check pass, fix the code. Never:
+
+- add an `eslint-disable`, `@ts-expect-error`, `@ts-ignore` or a `!` without a reason specific to that line, written
+  next to it and named in the hand-off;
+- skip, focus or delete a test (`.skip`, `.only`, `.todo`), or change an assertion to match a result nobody asked for;
+- edit a check's tool or configuration (`tools/check-seams.ts`, ESLint, tsconfig, Prettier's ignore list), add a
+  `seams:check` exception, or move a colour or a game name somewhere the check doesn't look;
+- commit with `--no-verify`, or run a narrower command and report it as `npm run check`.
+
+When a check seems wrong, say so and propose the change (section 3).
+
+`npm run guards:check`, part of `npm run check` and the pre-commit hook, enforces what code can: a lint or type
+suppression needs a reason after it (`-- why`) or as a comment on the line above; `@ts-ignore` and `@ts-nocheck` are
+refused; no focused, skipped or to-do tests; no randomness or clock read in a game's `rules/` or `server/` (section 5);
+and the skills match their stubs and the tables that list them (section 9). The rest of this section is for the
+reviewer (`game-review`).
+
+## 7. The loop
+
+Each skill in section 9 follows these steps:
+
+1. **Scope:** set it (section 1).
+2. **Read:** AGENTS.md, this file, the game's section in ARCHITECTURE.md and its TODO items, the game's code and its
+   tests. For a port, the source project too.
+3. **Plan:** say what will change, grouped by folder, before changing it. Anything in section 3 is named here, as a
+   proposal, not discovered halfway.
+4. **Change:** small steps, each with its tests (Vitest beside the code; React Testing Library for panels). Follow the
+   game folder's layout (ARCHITECTURE.md section 4) and the existing game closest to it.
+5. **Check:** `npm run check` passes. Run the narrower commands while working; the hand-off needs the full one.
+6. **See it run:** play it in a browser on the dev server, port 3300 (`game-verify`). What was not tried is said, not
+   implied.
+7. **Write it down:** the game's section in ARCHITECTURE.md (what changed, deviations, "What has run") and its TODO
+   items, kept true; finished items are removed.
+8. **Review and hand off:** `game-review` reads the change against these rules; then hand off (section 8). No commit unless the user asks; never a push. When asked, the framework change is its own
+   commit or PR, first (section 3).
+
+## 8. Hand-off
+
+Every agent's last message on a piece of work gives:
+
+- **Scope:** the games it was given.
+- **Scope check:** `npm run scope:check`'s output (`game-scope`): the changed paths, each inside the scope (section 2), or listed as approved
+  framework or dependency changes with the user's approval. A path outside both is reverted, or named as a mistake.
+- **The split:** the approved changes as their own PR or commit, listed apart from the game work, with any file that
+  holds both and which lines go where (section 3).
+- **What changed**, per game, and every deviation and new line-level suppression (section 6).
+- **Checks:** `npm run check`'s result, quoted.
+- **What ran** in the browser, and what was **not tried**.
+- **Found, not fixed:** problems seen outside the scope, as notes or TODO proposals; not fixed in passing.
+
+## 9. Skills
+
+The skills are plain Markdown in the open Agent Skills format: one folder per skill under `.agents/skills/`, each with a
+`SKILL.md` (a `name` and `description`, then the steps). Codex, Cursor and other agents are reported to look in
+`.agents/skills/` (not yet tried here); any other agent reads them by path from this table. Claude Code finds them through a stub of each in
+`.claude/skills/`, which only points at the canonical file. This machine can't make symlinks, so the stub stands in for
+one. Change a skill in `.agents/skills/` only, and keep each stub's `name` and `description` the same as its canonical
+file's.
+
+| Skill                 | Use it to                                                                                      |
+| --------------------- | ---------------------------------------------------------------------------------------------- |
+| `game-scope`          | Set the game scope at the start, and check the changed paths against it at the end             |
+| `game-change`         | Change a game in scope: rules, panel, skins, wording, tables                                   |
+| `game-new`            | Add a game, new or ported from a prototype                                                     |
+| `game-assets`         | Add or change a game's asset keys, skin art and sounds, and its sources in DVC                 |
+| `game-verify`         | Play a game in the browser, in development and in a production build                           |
+| `game-change-request` | Propose a framework, sweeping or dependency change, stop for the answer, keep it in its own PR |
+| `game-skin`           | Add or change a skin and put it on a table                                                     |
+| `game-review`         | Review a change against these rules, read-only, before handing off or committing               |
+
+Skills hold procedure. The rules stay in AGENTS.md and this file, and a skill links to them rather than restating
+them, so they can't drift apart.
