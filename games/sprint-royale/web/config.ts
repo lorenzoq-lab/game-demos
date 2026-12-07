@@ -9,6 +9,8 @@ export const timing = {
   freeSpinGapMs: 350,
   freeSpinSummaryMs: 4_500,
   autoplayGapMs: 350,
+  /** How long to wait for an answer before sending a step of play again. */
+  retryMs: 2_000,
   normal: { firstReelMs: 1_050, staggerMs: 220 },
   turbo: { firstReelMs: 350, staggerMs: 90 },
 } as const;

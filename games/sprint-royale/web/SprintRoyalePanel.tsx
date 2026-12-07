@@ -174,6 +174,7 @@ export function SprintRoyalePanel({
   view,
   balance,
   act,
+  error,
   t,
   assets,
 }: PanelProps<SlotsView>) {
@@ -225,15 +226,18 @@ export function SprintRoyalePanel({
   }, [controller]);
 
   // A seat is taken as soon as there is one: the slot machine is the seat.
+  // A refused sit is shown with its reason and asked again only on a click.
   const asked = useRef(-1);
   useEffect(() => {
     if (view.yourSeat !== -1 || view.freeSeat === -1) return;
     if (asked.current === view.freeSeat) return;
     asked.current = view.freeSeat;
-    void act({ type: "sit", seat: view.freeSeat }).catch(() => {
-      asked.current = -1;
-    });
+    void act({ type: "sit", seat: view.freeSeat });
   }, [act, view.yourSeat, view.freeSeat]);
+  const sitAgain = () => {
+    asked.current = view.freeSeat;
+    void act({ type: "sit", seat: view.freeSeat });
+  };
 
   const reels = state.reels.length ? state.reels : OPENING_REELS;
   const presentation = useMemo<Presentation>(() => {
@@ -289,15 +293,37 @@ export function SprintRoyalePanel({
           <GameStage />
         </div>
         {!seated ? (
-          <p
-            role="status"
-            className="bg-(color:--game-navy)/80 text-(color:--game-cream) absolute inset-0 z-[60] flex items-center justify-center text-lg font-bold tracking-wider"
-          >
-            {t(
-              view.freeSeat === -1
-                ? "sprint-royale.seat.full"
-                : "sprint-royale.seat.joining"
+          <div className="bg-(color:--game-navy)/80 text-(color:--game-cream) absolute inset-0 z-[60] flex flex-col items-center justify-center gap-4 text-lg font-bold tracking-wider">
+            {error && view.freeSeat !== -1 ? (
+              <>
+                <p role="alert" data-testid="sprint-royale.error">
+                  {error}
+                </p>
+                <button
+                  type="button"
+                  onClick={sitAgain}
+                  className="border-(color:--game-cream) rounded border-2 px-5 py-2"
+                >
+                  {t("sprint-royale.seat.take")}
+                </button>
+              </>
+            ) : (
+              <p role="status">
+                {t(
+                  view.freeSeat === -1
+                    ? "sprint-royale.seat.full"
+                    : "sprint-royale.seat.joining"
+                )}
+              </p>
             )}
+          </div>
+        ) : error ? (
+          <p
+            role="alert"
+            data-testid="sprint-royale.error"
+            className="bg-(color:--game-navy)/90 text-(color:--game-cream) pointer-events-none absolute left-1/2 top-3 z-[55] -translate-x-1/2 rounded px-4 py-2 text-sm font-bold"
+          >
+            {error}
           </p>
         ) : null}
         {developmentPreview ? <StateSelector /> : null}

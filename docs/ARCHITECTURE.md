@@ -523,10 +523,13 @@ game logic and the look are slots-demo's; what changed is where things run.
   run with the triggering bet locked. The Sprint Finish board stays on the server: `pick` (the flag's index as the
   `spot`) reveals one reward, already paid; `continue` closes a finished board. `leave` pays everything still owed
   (an unsettled spin, the Free Spins left, unpicked flags), so the service can always stand up an absent player.
-- **No refund on unmount, no retry paths:** slots-demo refunded a spin abandoned mid-air and had "Retry Bonus" and
-  "Retry Free Spins" for a browser engine that could fail. With the server holding the spin, neither is needed.
+- **No refund on unmount, no retry buttons:** slots-demo refunded a spin abandoned mid-air and had "Retry Bonus" and
+  "Retry Free Spins" for a browser engine that could fail. With the server holding the spin, neither is needed. A
+  step lost on the way is asked again by itself: a settle while the views still show its spin unpaid, and a Free
+  Spin or the closing `continue` while Free Spins wait on nothing (`timing.retryMs`, 2 s).
 - **The panel sits down by itself:** there is no seat screen; the panel takes the free seat as it opens, and says so
-  when a table is full.
+  when a table is full. A refused seat shows the reason, with "Take a machine" to ask again; refusals while seated
+  show over the machine (`PanelProps.error`).
 - **Audio is Ogg only:** the sound cues are slots-demo's `.ogg` files; its MP3 and WAV fallbacks are not keys, so a
   browser that can't decode Ogg (older Safari) plays no sound and the game goes on (`docs/TODO.md`).
 - **Characters:** the sprite-sheet animation as in slots-demo (the sheets are art slots, their atlas JSON is read by

@@ -237,6 +237,9 @@ export function createSlotGameController(options: ControllerOptions = {}) {
   let awaitingCheck: Timer | undefined;
   /** The spin sent to be settled, and whether this panel animated it. */
   let settling: { spin: SpinAnimation; shown: boolean } | null = null;
+  let settleCheck: Timer | undefined;
+  /** The unpaid spin in the latest view, if any. */
+  let pendingId: number | undefined;
   /** Spins already handled, so a repeated view never starts one twice. */
   const handled = new Set<number>();
   const stopped = new Set<number>();
@@ -376,7 +379,7 @@ export function createSlotGameController(options: ControllerOptions = {}) {
     }, delay);
   }
 
-  function queueFeatureReturn() {
+  function queueFeatureReturn(delay: number = timing.freeSpinSummaryMs) {
     clear(featureTimer);
     const feature = state.freeSpins;
     if (!feature) return;
@@ -388,7 +391,25 @@ export function createSlotGameController(options: ControllerOptions = {}) {
         state.freeSpins.phase === "completed"
       )
         void send({ type: "continue" });
-    }, timing.freeSpinSummaryMs);
+    }, delay);
+  }
+
+  /**
+   * Asks the server to pay the spin being settled, and asks again while the
+   * views still show it unpaid: a settle lost on the way never strands it.
+   */
+  function sendSettle() {
+    const id = settling?.spin.id;
+    clear(settleCheck);
+    settleCheck = undefined;
+    void send({ type: "settle" }).then(() => {
+      clear(settleCheck);
+      settleCheck = schedule(() => {
+        settleCheck = undefined;
+        if (active && settling?.spin.id === id && pendingId === id)
+          sendSettle();
+      }, timing.retryMs);
+    });
   }
 
   function startSpin(fromAutoplay = false, freeSpin = false): boolean {
@@ -516,12 +537,14 @@ export function createSlotGameController(options: ControllerOptions = {}) {
     watchdog = undefined;
     publish({ reels, stoppedReels, status: "stopping" });
     settling = { spin, shown: true };
-    void send({ type: "settle" });
+    sendSettle();
   }
 
   /** The server has paid `spin`: show its result and go on to the next step. */
   function settled(spin: SpinAnimation, shown: boolean, view: SlotsView) {
     settling = null;
+    clear(settleCheck);
+    settleCheck = undefined;
     const outcome = spin.outcome;
     const feature = view.freeSpins;
     const presentationId = shown ? outcome.presentationId : "base";
@@ -681,6 +704,13 @@ export function createSlotGameController(options: ControllerOptions = {}) {
       if (phase === "completed" && current.phase !== "completed")
         emit({ type: "bonus-phase", entryId: next.id, phase: "completed" });
     }
+    const feature = state.freeSpins;
+    if (feature && featureTimer === undefined && !awaiting) {
+      // Free Spins wait on nothing here: a spin or Continue was lost or
+      // refused on the way, so ask again (the host shows any refusal).
+      if (feature.phase === "completed") queueFeatureReturn(timing.retryMs);
+      else queueFeatureSpin(timing.retryMs);
+    }
     settleBusy();
   }
 
@@ -689,6 +719,7 @@ export function createSlotGameController(options: ControllerOptions = {}) {
     if (balance !== state.balance) publish({ balance });
     if (!active || !view || view.yourSeat < 0) return;
     latestBonus = view.bonus;
+    pendingId = view.spin?.id;
     if (!joined) {
       joined = true;
       publish({ reels: view.reels });
@@ -700,7 +731,7 @@ export function createSlotGameController(options: ControllerOptions = {}) {
           spin: { ...view.spin, from: view.reels, turbo: false },
           shown: false,
         };
-        void send({ type: "settle" });
+        sendSettle();
         return;
       }
       resume(view);
@@ -727,7 +758,7 @@ export function createSlotGameController(options: ControllerOptions = {}) {
           spin: { ...pending, from: state.reels, turbo: false },
           shown: false,
         };
-        void send({ type: "settle" });
+        sendSettle();
       }
       return;
     }
@@ -766,6 +797,7 @@ export function createSlotGameController(options: ControllerOptions = {}) {
         featureTimer,
         bonusTimer,
         awaitingCheck,
+        settleCheck,
       ])
         clear(timer);
       resultTimer =
@@ -774,7 +806,8 @@ export function createSlotGameController(options: ControllerOptions = {}) {
         featureTimer =
         bonusTimer =
           undefined;
-      awaitingCheck = undefined;
+      awaitingCheck = settleCheck = undefined;
+      pendingId = undefined;
       if (state.spin) emit({ type: "spin-cancelled", spinId: state.spin.id });
       // The server keeps the spin; the next panel pays it.
       joined = false;

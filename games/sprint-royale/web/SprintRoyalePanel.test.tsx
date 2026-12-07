@@ -69,7 +69,8 @@ beforeAll(() => {
 async function renderPanel(
   v: SlotsView,
   act = vi.fn(async () => {}),
-  balance = 100_000
+  balance = 100_000,
+  error: string | null = null
 ) {
   const result = render(
     <SprintRoyalePanel
@@ -79,7 +80,7 @@ async function renderPanel(
       balance={balance}
       serverNow={() => 0}
       act={act}
-      error={null}
+      error={error}
       t={t}
       assets={assets}
     />
@@ -101,6 +102,30 @@ describe("SprintRoyalePanel", () => {
     const full = await renderPanel(view({ yourSeat: -1, freeSeat: -1 }));
     expect(full.act).not.toHaveBeenCalled();
     expect(screen.getByText("sprint-royale.seat.full")).toBeTruthy();
+  });
+
+  it("shows a refused sit with its reason, and sits again on a click", async () => {
+    const { act } = await renderPanel(
+      view({ yourSeat: -1, freeSeat: 2 }),
+      undefined,
+      undefined,
+      "You're seated at another table"
+    );
+    expect(screen.getByRole("alert").textContent).toBe(
+      "You're seated at another table"
+    );
+    expect(screen.queryByText("sprint-royale.seat.joining")).toBeNull();
+    expect(act).toHaveBeenCalledTimes(1);
+    await flush(async () => {
+      fireEvent.click(screen.getByText("sprint-royale.seat.take"));
+    });
+    expect(act).toHaveBeenCalledTimes(2);
+    expect(act).toHaveBeenLastCalledWith({ type: "sit", seat: 2 });
+  });
+
+  it("shows a refusal to a seated player", async () => {
+    await renderPanel(view(), undefined, undefined, "Not enough chips");
+    expect(screen.getByRole("alert").textContent).toBe("Not enough chips");
   });
 
   it("shows the console with the balance and the initial bet", async () => {

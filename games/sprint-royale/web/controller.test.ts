@@ -27,7 +27,17 @@ const top = (row: readonly SymbolId[]): ReelResult =>
 const scatters = top(["scatter", "cap", "scatter", "bib", "scatter"]);
 const bonuses = top(["bonus", "cap", "bonus", "bib", "bonus"]);
 
-function harness(grids: readonly ReelResult[]) {
+/**
+ * `lose` picks the actions that never reach the server (a dropped request or
+ * a refusal): the host still answers, as it does, without throwing.
+ */
+function harness(
+  grids: readonly ReelResult[],
+  lose: (
+    action: ActionRequest,
+    sent: readonly ActionRequest[]
+  ) => boolean = () => false
+) {
   const rng = scripted(grids, loss);
   let table: SlotsState = createState("sprint-royale-1");
   let balance = 10_000;
@@ -62,7 +72,7 @@ function harness(grids: readonly ReelResult[]) {
   controller.connect({
     act: async (action) => {
       sent.push(action);
-      apply(action);
+      if (!lose(action, sent)) apply(action);
     },
     t: (key) => key,
   });
@@ -144,6 +154,43 @@ describe("the controller with the engine", () => {
     expect(h.sent.at(-1)).toEqual({ type: "continue" });
     expect(h.state().status).toBe("idle");
     expect(h.state().presentationId).toBe("base");
+    expect(h.state().balance).toBe(h.balance());
+  });
+
+  it("lets the panel go after a paid spin that never reached the server", async () => {
+    const h = harness([], (action) => action.type === "spin");
+    await h.poll();
+    expect(h.controller.spin()).toBe(true);
+    await h.play(() => h.state().status === "idle");
+    expect(h.state().status).toBe("idle");
+    expect(h.balance()).toBe(10_000);
+    expect(h.sent).toEqual([{ type: "spin", amount: RULES.initialBet }]);
+  });
+
+  it("finishes Free Spins after a lost free spin, settle and Continue", async () => {
+    const count = (type: string, sent: readonly ActionRequest[]) =>
+      sent.filter((action) => action.type === type).length;
+    // Lost once each: the third spin (the second free one), the fourth
+    // settle, and the first Continue.
+    const h = harness([scatters], (action, sent) =>
+      action.type === "spin"
+        ? count("spin", sent) === 3
+        : action.type === "settle"
+          ? count("settle", sent) === 4
+          : action.type === "continue" && count("continue", sent) === 1
+    );
+    await h.poll();
+    h.controller.spin();
+    await h.play(
+      () =>
+        h.state().freeSpins === null &&
+        h.state().notice === "sprint-royale.notice.freeOver"
+    );
+    expect(h.state().freeSpins).toBeNull();
+    expect(count("spin", h.sent)).toBe(RULES.freeSpinCount + 2);
+    expect(count("settle", h.sent)).toBe(RULES.freeSpinCount + 2);
+    expect(count("continue", h.sent)).toBe(2);
+    expect(h.state().status).toBe("idle");
     expect(h.state().balance).toBe(h.balance());
   });
 
