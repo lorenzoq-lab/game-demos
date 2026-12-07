@@ -63,6 +63,16 @@ describe("suppressionProblems", () => {
       )
     ).toEqual([]);
   });
+
+  it("fails a file-wide disable that names no rules, whatever its reason", () => {
+    expect(
+      suppressionProblems("a.ts", "/" + "* eslint-disable -- anything *" + "/")
+    ).toEqual([
+      expect.objectContaining({
+        message: expect.stringContaining("name the rules"),
+      }),
+    ]);
+  });
 });
 
 describe("focusProblems", () => {
@@ -74,12 +84,40 @@ describe("focusProblems", () => {
       ["it ", "skip"],
       ["it.concurrent", "only"],
       ["describe.sequential", "skip"],
+      ["it", "skipIf"],
+      ["describe", "runIf"],
     ].map(([name, how]) => `${name}.${how}(`);
     for (const call of [...calls, "x" + "it(", "f" + "describe("]) {
       expect(focusProblems("a.test.ts", `${call}"x", () => {});`)).toHaveLength(
         1
       );
     }
+  });
+
+  it("passes a conditional test with its reason on the line above, but never .skip", () => {
+    const cond = [
+      "  // Needs the drive's manifest.",
+      "  it." + 'skipIf(!found)("x", () => {});',
+    ].join("\n");
+    expect(focusProblems("a.test.ts", cond)).toEqual([]);
+    const plain = [
+      "  // Broken for now.",
+      "  it." + 'skip("x", () => {});',
+    ].join("\n");
+    expect(focusProblems("a.test.ts", plain)).toHaveLength(1);
+  });
+
+  it("fails a skip on the line after its test, once, on that line", () => {
+    const text = [
+      'describe("x", () => {',
+      "  it",
+      "    ." + "skip(",
+      '"y", () => {});',
+      "});",
+    ].join("\n");
+    expect(focusProblems("a.test.ts", text)).toEqual([
+      expect.objectContaining({ line: 3 }),
+    ]);
   });
 
   it("passes ordinary tests and words in comments", () => {

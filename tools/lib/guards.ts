@@ -37,6 +37,14 @@ export function suppressionProblems(path: string, text: string): Problem[] {
       return;
     }
     const tail = rest.replace(/\*\/\s*$/, "").trim();
+    // A file-wide disable switches rules off for every line: it names them.
+    if (directive === "eslint-disable" && !tail.split("--")[0]!.trim()) {
+      problems.push({
+        ...at,
+        message: "a file-wide eslint-disable must name the rules it turns off",
+      });
+      return;
+    }
     const reasonAfter = directive.startsWith("eslint")
       ? /--\s*\S/.test(tail)
       : tail.length > 0;
@@ -52,21 +60,36 @@ export function suppressionProblems(path: string, text: string): Problem[] {
 }
 
 const FOCUS =
-  /\b(?:it|test|describe|suite|bench)(?:\s*\.\s*(?:concurrent|sequential|each|for|fails|runIf|skipIf)\b)*\s*\.\s*(?:only|skip|todo)\b|\b(?:xit|xtest|xdescribe|fit|fdescribe)\s*\(/;
+  /\b(?:it|test|describe|suite|bench)(?:\s*\.\s*(?:concurrent|sequential|each|for|fails)\b)*\s*\.\s*(?:only|skip|todo|skipIf|runIf)\b|\b(?:xit|xtest|xdescribe|fit|fdescribe)\s*\(/g;
 
-/** Focused, skipped or to-do tests in a test file. */
+/**
+ * Focused, skipped, conditional or to-do tests in a test file, also when the
+ * call is split across lines (`it` on one line, `.skip(` on the next).
+ */
 export function focusProblems(path: string, text: string): Problem[] {
+  const code = text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\/\/.*$/, ""))
+    .join("\n");
   const problems: Problem[] = [];
-  text.split(/\r?\n/).forEach((line, index) => {
-    const code = line.replace(/\/\/.*$/, "");
-    if (FOCUS.test(code)) {
-      problems.push({
-        path,
-        line: index + 1,
-        message: "a focused, skipped or to-do test: run every test",
-      });
-    }
-  });
+  const lines = new Set<number>();
+  const source = text.split(/\r?\n/);
+  for (const match of code.matchAll(FOCUS)) {
+    const line = code
+      .slice(0, match.index + match[0].length)
+      .split("\n").length;
+    if (lines.has(line)) continue;
+    // A conditional test is fine with its reason as a comment on the line
+    // above (a test that needs a file only some machines have, say).
+    const conditional = /(?:skipIf|runIf)$/.test(match[0]);
+    if (conditional && line > 1 && isReasonComment(source[line - 2]!)) continue;
+    lines.add(line);
+    problems.push({
+      path,
+      line,
+      message: "a focused, skipped, conditional or to-do test: run every test",
+    });
+  }
   return problems;
 }
 

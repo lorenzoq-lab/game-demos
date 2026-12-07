@@ -18,6 +18,7 @@ import {
   manifestChanges,
   nulPaths,
   parseScopeArgs,
+  type LockState,
   type PackageChange,
 } from "./lib/scope.ts";
 
@@ -116,9 +117,12 @@ const lock = paths.includes("package-lock.json")
 const unapproved = packages.filter(
   (p) => !scope.approvedPackages.includes(p.name)
 );
-const lockClean =
-  lock.length === 0 ||
-  (unapproved.length === 0 && scope.approvedPackages.length > 0);
+const lockState: LockState =
+  lock.length === 0
+    ? "clean"
+    : unapproved.length === 0 && scope.approvedPackages.length > 0
+      ? "approved"
+      : "changed";
 
 const groups = {
   "in-scope": [] as string[],
@@ -127,7 +131,7 @@ const groups = {
   outside: [] as string[],
 };
 for (const path of paths) {
-  const verdict = classify(path, scope, lockClean);
+  const verdict = classify(path, scope, lockState);
   groups[verdict.kind].push(
     verdict.kind === "review" ? `${path}: ${verdict.note}` : path
   );
@@ -170,15 +174,18 @@ if (packages.length > 0) {
       `  ${show(p)} in ${p.in}${scope.approvedPackages.includes(p.name) ? " (approved)" : ""}`
     );
 }
-if (lock.length > 0)
-  say(`package-lock.json: ${lock.length} external package entries changed`);
+if (lock.length > 0) {
+  say(`package-lock.json: ${lock.length} external package entries changed:`);
+  for (const p of lock.slice(0, 40)) say(`  ${show(p)}`);
+  if (lock.length > 40) say(`  … and ${lock.length - 40} more`);
+}
 
 const failures: string[] = [];
 if (groups.outside.length > 0)
   failures.push(`${groups.outside.length} outside the scope`);
 if (unapproved.length > 0)
   failures.push(`${unapproved.length} package changes not approved`);
-if (lock.length > 0 && !lockClean)
+if (lockState === "changed")
   failures.push(
     "external packages changed in package-lock.json without an approved package"
   );

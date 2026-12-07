@@ -16,7 +16,7 @@ import { buildApp } from "./app";
 import { buildContainer } from "./di/container";
 import { InMemoryLedger } from "./modules/ledger/ledger";
 import { STARTING_CHIPS } from "./modules/sessions/sessions.service";
-import { ABSENT_MS } from "./modules/tables/tables.service";
+import { ABSENT_MS, AWAY_MS } from "./modules/tables/tables.service";
 
 interface S {
   id: string;
@@ -230,6 +230,28 @@ describe("game API", () => {
     });
   });
 
+  it("moves a player whose first table's page has gone quiet", async () => {
+    const s = await signIn();
+    const read = (table: string) =>
+      app.inject({
+        url: `/tables/${table}`,
+        headers: { authorization: `Bearer ${s.token}` },
+      });
+    await act(s.token, "coin-1", { type: "sit" });
+    // Watching the second table, not the first: the first page is closed.
+    now += AWAY_MS - 1;
+    await read("coin-2");
+    expect((await act(s.token, "coin-2", { type: "sit" })).statusCode).toBe(
+      409
+    );
+    now += 1;
+    expect((await act(s.token, "coin-2", { type: "sit" })).statusCode).toBe(
+      200
+    );
+    const first = (await read("coin-1")).json<TableResponse>();
+    expect(first.table).toMatchObject({ seat: null });
+  });
+
   it("answers unknown API paths with a 404", async () => {
     expect((await app.inject("/coin/api/x")).statusCode).toBe(404);
   });
@@ -256,5 +278,26 @@ describe("absent players", () => {
     now += 1;
     await Promise.all(tableService.sweep());
     expect(seated()).toBe(0);
+  });
+
+  it("are counted per table: polling another table doesn't hold a seat", async () => {
+    const container = buildContainer({
+      games: [coin],
+      ledger: new InMemoryLedger(),
+      rng: { int: () => 0 },
+      clock: () => now,
+      logger: { info: () => {}, error: () => {} },
+    });
+    const { sessionService, tableService } = container.cradle;
+    const s = await sessionService.start("Ada");
+    const player = sessionService.requirePlayer(`Bearer ${s.token}`);
+    await tableService.act("coin-1", player, { type: "sit" });
+    for (let t = 0; t < ABSENT_MS; t += 30_000) {
+      now += 30_000;
+      sessionService.requirePlayer(`Bearer ${s.token}`);
+      await tableService.read("coin-2", player);
+    }
+    await Promise.all(tableService.sweep());
+    expect(tableService.list().find((t) => t.id === "coin-1")?.seated).toBe(0);
   });
 });

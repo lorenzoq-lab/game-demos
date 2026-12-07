@@ -38,14 +38,27 @@ function approved(path: string, scope: Scope): boolean {
   );
 }
 
-/** Where a changed path stands against the scope. `lockClean`: the lockfile changed no external package. */
-export function classify(
-  path: string,
-  scope: Scope,
-  lockClean: boolean
-): Verdict {
+/**
+ * How the lockfile's external packages changed: not at all, alongside a
+ * package the user approved (to be read: it may carry more than that), or
+ * without one.
+ */
+export type LockState = "clean" | "approved" | "changed";
+
+/** Where a changed path stands against the scope. */
+export function classify(path: string, scope: Scope, lock: LockState): Verdict {
   if (approved(path, scope)) return { kind: "approved" };
   for (const slug of scope.slugs) {
+    // A game's manifest and compiler options reach beyond it: its scripts run
+    // in the root build, and its tsconfig sets how strictly it is checked.
+    if (
+      path === `games/${slug}/package.json` ||
+      path === `games/${slug}/tsconfig.json`
+    )
+      return {
+        kind: "review",
+        note: "its scripts, dependencies or compiler options: read the diff",
+      };
     if (
       path.startsWith(`games/${slug}/`) ||
       path.startsWith(`apps/web/src/app/${slug}/`)
@@ -57,10 +70,17 @@ export function classify(
     return { kind: "review", note: `only the lines of ${games}` };
   if (scope.slugs.length > 0 && GAME_DOCS.includes(path))
     return { kind: "review", note: `only the sections and items of ${games}` };
-  if (path === "package-lock.json" && lockClean) {
-    return scope.slugs.length > 0
-      ? { kind: "review", note: "workspace lines only, no package changed" }
-      : { kind: "outside" };
+  if (path === "package-lock.json") {
+    if (lock === "approved")
+      return {
+        kind: "review",
+        note: "external packages changed with an approved one: check each comes from it",
+      };
+    if (lock === "clean" && scope.slugs.length > 0)
+      return {
+        kind: "review",
+        note: "workspace lines only, no package changed",
+      };
   }
   return { kind: "outside" };
 }
@@ -164,9 +184,9 @@ export function manifestChanges(
       if (locks.after.names.has(name)) continue;
     } else if (EXACT.test(to)) {
       if (locks.before.installed.has(`${name}@${to}`)) continue;
-    } else if (locks.before.names.has(name)) {
-      continue;
     }
+    // Anything but an exact version (a range, a tag, a URL, a path) lets npm
+    // pick what it installs: always a change.
     changes.push({ name, from, to });
   }
   return changes;

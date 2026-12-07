@@ -26,6 +26,14 @@ import type { Player, SessionService } from "../sessions/sessions.service";
  */
 export const ABSENT_MS = 120_000;
 
+/**
+ * A player who sits at one table while their seat at another hasn't been
+ * polled for this long (ms) has moved on: they are stood up there first, if
+ * that table lets them leave. Long enough for a page that is still open (it
+ * polls about once a second), short enough that switching games just works.
+ */
+export const AWAY_MS = 10_000;
+
 interface Table {
   id: string;
   game: string;
@@ -35,6 +43,8 @@ interface Table {
   version: number;
   /** Tail of this table's queue: its actions never interleave. */
   queue: Promise<unknown>;
+  /** When each player last read or acted at this table (ms). */
+  seen: Map<string, number>;
 }
 
 export interface Logger {
@@ -62,6 +72,7 @@ export class TableService {
           state: plugin.def.create(id),
           version: 0,
           queue: Promise.resolve(),
+          seen: new Map(),
         });
       }
     }
@@ -77,6 +88,7 @@ export class TableService {
 
   async read(id: string, viewer: Player | null): Promise<TableResponse> {
     const table = this.require(id);
+    if (viewer) table.seen.set(viewer.id, this.clock());
     return this.serialised(table, async () => {
       await this.catchUp(table);
       return this.response(table, viewer);
@@ -90,6 +102,8 @@ export class TableService {
   ): Promise<TableResponse> {
     const table = this.require(id);
     const action = table.def.parse(body, player.id);
+    table.seen.set(player.id, this.clock());
+    if (body.type === "sit") await this.leaveIfAway(table, player.id);
     return this.serialised(table, async () => {
       await this.catchUp(table);
       // One seat per player across every table; checked and committed with no
@@ -138,6 +152,28 @@ export class TableService {
     const table = this.tables.get(id);
     if (!table) throw new NotFoundError("no such table");
     return table;
+  }
+
+  /**
+   * Before a sit: stands the player up at any other table whose page they
+   * have left (not polled for AWAY_MS). Each table in its own queue, never one
+   * inside another's, so two tables can't wait on each other.
+   */
+  private async leaveIfAway(table: Table, playerId: string): Promise<void> {
+    const now = this.clock();
+    for (const other of this.tables.values()) {
+      if (other === table) continue;
+      if (now - this.seenAt(other, playerId) < AWAY_MS) continue;
+      await this.serialised(other, async () => {
+        await this.catchUp(other);
+        await this.standUp(other, playerId, `moved to ${table.id}`);
+      });
+    }
+  }
+
+  /** When the player last read or acted at this table, else their last request anywhere. */
+  private seenAt(table: Table, playerId: string): number {
+    return table.seen.get(playerId) ?? this.sessionService.lastSeenAt(playerId);
   }
 
   private seatedElsewhere(table: Table, playerId: string): string | null {
@@ -195,23 +231,34 @@ export class TableService {
     this.logger.error(new Error(`table ${table.id}: its clock did not settle`));
   }
 
+  /** Stands up the players this table hasn't heard from for ABSENT_MS. Inside `serialised`. */
   private async standUpAbsent(table: Table): Promise<void> {
     const now = this.clock();
     for (const id of table.def.players(table.state) as string[]) {
-      if (now - this.sessionService.lastSeenAt(id) < ABSENT_MS) continue;
-      if (table.def.seatOf(table.state, id) === -1) continue;
-      const leave = table.def.parse({ type: "leave" }, id);
-      const result = table.def.apply(table.state, leave, this.rng, now);
-      if (
-        !result.ok ||
-        result.events.some((e: ChipEvent) => e.type === "chipsCommitted")
-      )
-        continue;
-      await this.commit(table, result.state, result.events);
-      this.logger.info(
-        `table ${table.id}: ${this.sessionService.nameOf(id)} left (not heard from)`
-      );
+      if (now - this.seenAt(table, id) < ABSENT_MS) continue;
+      await this.standUp(table, id, "not heard from");
     }
+  }
+
+  /**
+   * Has the player leave this table, if they are seated and the game lets
+   * them go without taking chips (a feature still running keeps them).
+   * Inside `serialised`.
+   */
+  private async standUp(table: Table, id: string, why: string): Promise<void> {
+    if (table.def.seatOf(table.state, id) === -1) return;
+    const leave = table.def.parse({ type: "leave" }, id);
+    const result = table.def.apply(table.state, leave, this.rng, this.clock());
+    if (
+      !result.ok ||
+      result.events.some((e: ChipEvent) => e.type === "chipsCommitted")
+    )
+      return;
+    await this.commit(table, result.state, result.events);
+    table.seen.delete(id);
+    this.logger.info(
+      `table ${table.id}: ${this.sessionService.nameOf(id)} left (${why})`
+    );
   }
 
   /** Runs `work` after everything already queued for this table. */

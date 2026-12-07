@@ -37,38 +37,58 @@ describe("nulPaths", () => {
 describe("classify", () => {
   it("puts the game's folder and route folder in scope", () => {
     expect(
-      classify("games/dice-duel/rules/engine.ts", scope(), true).kind
+      classify("games/dice-duel/rules/engine.ts", scope(), "clean").kind
     ).toBe("in-scope");
     expect(
-      classify("apps/web/src/app/dice-duel/page.tsx", scope(), true).kind
+      classify("apps/web/src/app/dice-duel/page.tsx", scope(), "clean").kind
     ).toBe("in-scope");
   });
 
   it("puts other games and the framework outside", () => {
-    expect(classify("games/coin-flip/meta.ts", scope(), true).kind).toBe(
+    expect(classify("games/coin-flip/meta.ts", scope(), "clean").kind).toBe(
       "outside"
     );
-    expect(classify("games/dice-duel-2/meta.ts", scope(), true).kind).toBe(
+    expect(classify("games/dice-duel-2/meta.ts", scope(), "clean").kind).toBe(
       "outside"
     );
-    expect(classify("packages/shared/src/assets.ts", scope(), true).kind).toBe(
-      "outside"
-    );
-    expect(classify("AGENTS.md", scope(), true).kind).toBe("outside");
+    expect(
+      classify("packages/shared/src/assets.ts", scope(), "clean").kind
+    ).toBe("outside");
+    expect(classify("AGENTS.md", scope(), "clean").kind).toBe("outside");
   });
 
   it("sends the catalog, the docs and a clean lockfile to review", () => {
-    expect(classify("catalog/index.ts", scope(), true).kind).toBe("review");
-    expect(classify("docs/TODO.md", scope(), true).kind).toBe("review");
-    expect(classify("package-lock.json", scope(), true).kind).toBe("review");
+    expect(classify("catalog/index.ts", scope(), "clean").kind).toBe("review");
+    expect(classify("docs/TODO.md", scope(), "clean").kind).toBe("review");
+    expect(classify("package-lock.json", scope(), "clean").kind).toBe("review");
+  });
+
+  it("sends a game's own manifest and compiler options to review", () => {
+    for (const file of ["package.json", "tsconfig.json"]) {
+      expect(classify(`games/dice-duel/${file}`, scope(), "clean")).toEqual({
+        kind: "review",
+        note: expect.stringContaining("read the diff"),
+      });
+    }
+  });
+
+  it("sends a lockfile that changed with an approved package to review, not through", () => {
+    expect(
+      classify("package-lock.json", scope({ slugs: [] }), "approved")
+    ).toEqual({
+      kind: "review",
+      note: expect.stringContaining("check each comes from it"),
+    });
   });
 
   it("puts a lockfile with package changes, or any shared file with no games in scope, outside", () => {
-    expect(classify("package-lock.json", scope(), false).kind).toBe("outside");
-    expect(classify("catalog/index.ts", scope({ slugs: [] }), true).kind).toBe(
+    expect(classify("package-lock.json", scope(), "changed").kind).toBe(
       "outside"
     );
-    expect(classify("docs/TODO.md", scope({ slugs: [] }), true).kind).toBe(
+    expect(
+      classify("catalog/index.ts", scope({ slugs: [] }), "clean").kind
+    ).toBe("outside");
+    expect(classify("docs/TODO.md", scope({ slugs: [] }), "clean").kind).toBe(
       "outside"
     );
   });
@@ -77,11 +97,11 @@ describe("classify", () => {
     const s = scope({
       approvedPaths: ["packages/shared/src/assets.ts", "tools/"],
     });
-    expect(classify("packages/shared/src/assets.ts", s, true).kind).toBe(
+    expect(classify("packages/shared/src/assets.ts", s, "clean").kind).toBe(
       "approved"
     );
-    expect(classify("tools/lib/x.ts", s, true).kind).toBe("approved");
-    expect(classify("packages/shared/src/skin.ts", s, true).kind).toBe(
+    expect(classify("tools/lib/x.ts", s, "clean").kind).toBe("approved");
+    expect(classify("packages/shared/src/skin.ts", s, "clean").kind).toBe(
       "outside"
     );
   });
@@ -126,6 +146,18 @@ describe("package changes", () => {
     });
     expect(manifestChanges(game, null, same)).toEqual([]);
     expect(manifestChanges(catalogBefore, "{}", same)).toEqual([]);
+  });
+
+  it("counts any spec that isn't an exact version, even for an installed package", () => {
+    for (const spec of ["*", "^19.2.6", "latest", "github:someone/react"]) {
+      const after = JSON.stringify({
+        dependencies: { "@casino/game-coin-flip": "*" },
+        devDependencies: { react: spec, jsdom: "29.1.1" },
+      });
+      expect(manifestChanges(game, after, same)).toEqual([
+        { name: "react", from: "19.2.6", to: spec },
+      ]);
+    }
   });
 
   it("counts a package the install didn't have, a new version, and one removed from the install", () => {

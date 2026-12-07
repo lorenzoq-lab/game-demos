@@ -32,14 +32,14 @@ Prompt to use when the scope is missing:
 
 A game in scope covers these paths, and only these:
 
-| Path                                                           | What may change                                                                     |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `games/<slug>/**`                                              | Anything, within the rules below and AGENTS.md                                      |
-| `apps/web/src/app/<slug>/**`                                   | The game's route folder                                                             |
-| `catalog/index.ts`, `catalog/cards.ts`, `catalog/package.json` | The game's own entry, imports and workspace line: adding, changing or removing them |
-| `package-lock.json`                                            | Only the workspace lines npm writes for `games/<slug>`: no external package changes |
-| `games/<slug>/assets.lock.json`, `games/<slug>/assets/*.dvc`   | Through `assets:build` and the DVC commands only, never by hand                     |
-| `docs/ARCHITECTURE.md`, `docs/TODO.md`                         | The game's own section and its TODO items; the status line where it names the game  |
+| Path                                                           | What may change                                                                                                              |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `games/<slug>/**`                                              | Anything, within the rules below and AGENTS.md; `scope:check` lists the game's `package.json` and `tsconfig.json` for review |
+| `apps/web/src/app/<slug>/**`                                   | The game's route folder                                                                                                      |
+| `catalog/index.ts`, `catalog/cards.ts`, `catalog/package.json` | The game's own entry, imports and workspace line: adding, changing or removing them                                          |
+| `package-lock.json`                                            | Only the workspace lines npm writes for `games/<slug>`: no external package changes                                          |
+| `games/<slug>/assets.lock.json`, `games/<slug>/assets/*.dvc`   | Through `assets:build` and the DVC commands only, never by hand                                                              |
+| `docs/ARCHITECTURE.md`, `docs/TODO.md`                         | The game's own section and its TODO items; the status line where it names the game                                           |
 
 Everything else is **framework**: `services/`, `packages/`, `apps/web` outside the game's route folder, `tools/`,
 `catalog/`'s structure, the root configuration (`package.json`, `.npmrc`, `tsconfig*.json`, `eslint.config.mjs`,
@@ -137,7 +137,9 @@ To make a check pass, fix the code. Never:
 
 - add an `eslint-disable` or `@ts-expect-error` without a reason specific to that line, written next to it and named
   in the hand-off, or a `@ts-ignore` at all;
-- skip, focus or delete a test (`.skip`, `.only`, `.todo`), or change an assertion to match a result nobody asked for;
+- skip, focus or delete a test (`.skip`, `.only`, `.todo`), or change an assertion to match a result nobody asked for
+  (a test that needs a file only some machines have may run conditionally, `skipIf` or `runIf`, with that reason as a
+  comment on the line above);
 - edit a check's tool or configuration (`tools/check-seams.ts`, ESLint, tsconfig, Prettier's ignore list), add a
   `seams:check` exception, or move a colour or a game name somewhere the check doesn't look;
 - commit with `--no-verify`, or run a narrower command and report it as `npm run check`.
@@ -146,7 +148,8 @@ When a check seems wrong, say so and propose the change (section 3).
 
 `npm run guards:check`, part of `npm run check` and the pre-commit hook, enforces what code can: a lint or type
 suppression needs a reason after it (`-- why`) or as a comment on the line above; `@ts-ignore` and `@ts-nocheck` are
-refused; no focused, skipped or to-do tests; no randomness or clock read in a game's `rules/` or `server/` (section 5);
+refused, and so is a file-wide `eslint-disable` that names no rules; no focused, skipped or to-do tests, and no
+conditional ones without their reason above; no randomness or clock read in a game's `rules/` or `server/` (section 5);
 and the skills match their stubs and the tables that list them (section 9). The rest of this section is for the
 reviewer (`game-review`).
 

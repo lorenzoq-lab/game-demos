@@ -168,6 +168,12 @@ export const thumbnails = { "live-roulette": liveRouletteThumbnail };
 - `/<slug>/` joins the first table with a free seat; `/<slug>/t/<tableId>` joins that table; when all are full, the page
   says so.
 - Clients poll `GET /api/tables/:id`. `TableResponse` carries a version, the turn deadline and the server's time.
+- **One seat per player, heard from per table:** a player sits at one table at a time. Each table notes when it last
+  heard from each player (a read of the table or an action at it). Sitting at a new table first stands the player up,
+  through that game's own `leave`, at any table that hasn't heard from them for 10 s (`AWAY_MS`), so a closed page
+  doesn't hold the player there; sooner, the sit is refused (409) and the panel shows why. A `leave` that is refused
+  or would take chips is not forced. A seated player a table hasn't heard from for two minutes (`ABSENT_MS`) is stood
+  up there by the sweep, whatever they do at other tables.
 
 ## 8. Assets: delivery
 
@@ -346,11 +352,15 @@ How the skeleton is put together (phase 2):
   with `erasableSyntaxOnly` too), both runners, `seams:check`, `guards:check`, `validate:env` and `sdk:diff`. It passes with no
   `dist/media`, no DVC and no drive.
 - **The agents' guardrails** (`docs/DEVELOPMENT.md`): `guards:check` (in `check` and the pre-commit hook; plain Node)
-  fails on a suppression without a reason, `@ts-ignore`, a focused or skipped test, randomness or the clock read in a
-  game's `rules/` or `server/`, and skills out of step with their stubs and tables. `scope:check -- <slugs|none>`
+  fails on a suppression without a reason, a file-wide `eslint-disable` that names no rules, `@ts-ignore`, a focused,
+  skipped or to-do test (also when the call is split across lines), a conditional one (`skipIf`, `runIf`) without
+  its reason on the line above, randomness or the clock read in a game's `rules/` or `server/`, and skills out of
+  step with their stubs and tables. The type check fails a workspace with a `package.json` and no `tsconfig.json`. `scope:check -- <slugs|none>`
   sorts the changes from `HEAD` to the working tree (or between `--base` and `--head` refs, for a commit or a branch)
   against an agent's game scope. It counts a package change only when the install changes: a new game's `react`,
-  already in the lockfile at that version, is not one. It stays out of `check` and the hooks, since only the session
+  already in the lockfile at that version, is not one; any spec that isn't an exact version always counts. A game's
+  own `package.json` and `tsconfig.json`, and lockfile changes that come with an approved package, are listed for
+  review rather than passed. It stays out of `check` and the hooks, since only the session
   knows its scope. Both read git, so `npm run check` needs a git checkout; the Docker image runs neither (`.git` is
   left out of its build context). Their rules are pure functions in `tools/lib/guards.ts` and `tools/lib/scope.ts`,
   tested with made-up games; replaying sprint-royale's commit (`7a20606`) with its scope and the approved `woff` line

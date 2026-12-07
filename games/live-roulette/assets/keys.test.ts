@@ -18,6 +18,7 @@ describe("live-roulette asset keys", () => {
       expect(liveRouletteAssetKeys).toContain(wheelKey(n));
   });
 
+  // Skipped on a clone without the drive: the manifest is a DVC source.
   it.skipIf(!existsSync(manifestFile))(
     "list every file the dealer manifest names, and no other dealer clip",
     () => {
