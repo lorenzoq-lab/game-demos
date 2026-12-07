@@ -52,7 +52,7 @@ export function suppressionProblems(path: string, text: string): Problem[] {
 }
 
 const FOCUS =
-  /\b(?:it|test|describe|suite|bench)\s*\.\s*(?:only|skip|todo)\b|\b(?:xit|xtest|xdescribe|fit|fdescribe)\s*\(/;
+  /\b(?:it|test|describe|suite|bench)(?:\s*\.\s*(?:concurrent|sequential|each|for|fails|runIf|skipIf)\b)*\s*\.\s*(?:only|skip|todo)\b|\b(?:xit|xtest|xdescribe|fit|fdescribe)\s*\(/;
 
 /** Focused, skipped or to-do tests in a test file. */
 export function focusProblems(path: string, text: string): Problem[] {

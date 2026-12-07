@@ -26,23 +26,10 @@ const CATALOG = [
 /** Docs where a game has its own section. */
 const GAME_DOCS = ["docs/ARCHITECTURE.md", "docs/TODO.md"];
 
-/** Parses `git status --porcelain=v1 -z` output into the paths it names (both sides of a rename). */
-export function changedPaths(porcelain: string): string[] {
-  const parts = porcelain.split("\0");
-  const paths: string[] = [];
-  for (let i = 0; i < parts.length; i += 1) {
-    const entry = parts[i]!;
-    if (entry.length < 4) continue;
-    const status = entry.slice(0, 2);
-    paths.push(entry.slice(3));
-    // A rename or copy is followed by its original path.
-    if (status.includes("R") || status.includes("C")) {
-      const from = parts[i + 1];
-      if (from) paths.push(from);
-      i += 1;
-    }
-  }
-  return [...new Set(paths)].sort();
+/** The paths in NUL-separated git output (`git diff --name-only -z`, `git ls-files -z`), each once, sorted. */
+export function nulPaths(...outputs: readonly string[]): string[] {
+  const paths = outputs.flatMap((output) => output.split("\0"));
+  return [...new Set(paths.filter((path) => path.length > 0))].sort();
 }
 
 function approved(path: string, scope: Scope): boolean {
@@ -100,11 +87,57 @@ function parse(text: string | null): Record<string, unknown> {
   }
 }
 
-/** External packages a package.json adds, removes or changes; `workspaces` are the repository's own packages. */
+type LockEntry = {
+  name?: string;
+  version?: string;
+  resolved?: string;
+  link?: boolean;
+};
+
+/** What a package-lock.json installs: each external package's name and name@version, and the workspaces. */
+export type LockIndex = {
+  names: ReadonlySet<string>;
+  installed: ReadonlySet<string>;
+  workspaces: ReadonlySet<string>;
+};
+
+/** Indexes a package-lock.json (an empty index for none). */
+export function lockIndex(text: string | null): LockIndex {
+  const json = parse(text) as { packages?: Record<string, LockEntry> };
+  const names = new Set<string>();
+  const installed = new Set<string>();
+  const workspaces = new Set<string>();
+  for (const [key, entry] of Object.entries(json.packages ?? {})) {
+    const at = key.lastIndexOf("node_modules/");
+    if (at < 0) {
+      if (key !== "" && entry.name) workspaces.add(entry.name);
+      continue;
+    }
+    const name = key.slice(at + "node_modules/".length);
+    if (entry.link) {
+      workspaces.add(name);
+      continue;
+    }
+    names.add(name);
+    if (entry.version) installed.add(`${name}@${entry.version}`);
+  }
+  return { names, installed, workspaces };
+}
+
+const EXACT = /^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/;
+
+/**
+ * External packages a package.json adds, removes or changes, counting only
+ * what changes the install: an entry the lockfile already resolved at that
+ * version before (a new game's react, say) is not a change, nor is removing
+ * an entry for a package still installed after. The repository's own
+ * packages (`workspaces`, and the lockfiles' links) never count.
+ */
 export function manifestChanges(
   before: string | null,
   after: string | null,
-  workspaces: ReadonlySet<string>
+  locks: { before: LockIndex; after: LockIndex },
+  workspaces: ReadonlySet<string> = new Set()
 ): PackageChange[] {
   const deps = (text: string | null): Map<string, string> => {
     const json = parse(text) as Manifest;
@@ -115,18 +148,29 @@ export function manifestChanges(
     }
     return all;
   };
+  const own = (name: string): boolean =>
+    workspaces.has(name) ||
+    locks.before.workspaces.has(name) ||
+    locks.after.workspaces.has(name);
   const a = deps(before);
   const b = deps(after);
   const changes: PackageChange[] = [];
   for (const key of new Set([...a.keys(), ...b.keys()])) {
     const name = key.slice(key.indexOf(":") + 1);
-    if (workspaces.has(name) || a.get(key) === b.get(key)) continue;
-    changes.push({ name, from: a.get(key), to: b.get(key) });
+    const from = a.get(key);
+    const to = b.get(key);
+    if (own(name) || from === to) continue;
+    if (to === undefined) {
+      if (locks.after.names.has(name)) continue;
+    } else if (EXACT.test(to)) {
+      if (locks.before.installed.has(`${name}@${to}`)) continue;
+    } else if (locks.before.names.has(name)) {
+      continue;
+    }
+    changes.push({ name, from, to });
   }
   return changes;
 }
-
-type LockEntry = { version?: string; resolved?: string; link?: boolean };
 
 /** External packages package-lock.json adds, removes or changes (workspace links aside). */
 export function lockChanges(
@@ -157,18 +201,35 @@ export function lockChanges(
   return changes;
 }
 
-/** Reads scope:check's arguments: slugs (or `none`, `new:<slug>`), then `--approved <path|package:name>…`. */
+/** What to compare: from `base` (a git ref) to `head` (a ref, or the working tree when null). */
+export type Range = { base: string; head: string | null };
+
+/**
+ * Reads scope:check's arguments: slugs (or `none`, `new:<slug>`), then
+ * `--approved <path|package:name>…`, with `--base <ref>` and `--head <ref>`
+ * anywhere (by default, HEAD to the working tree).
+ */
 export function parseScopeArgs(
   args: readonly string[],
   knownSlugs: readonly string[]
-): { scope: Scope; problems: string[] } {
+): { scope: Scope; range: Range; problems: string[] } {
   const slugs: string[] = [];
   const approvedPaths: string[] = [];
   const approvedPackages: string[] = [];
   const problems: string[] = [];
+  const range: Range = { base: "HEAD", head: null };
   let mode: "slugs" | "approved" = "slugs";
   let sawNone = false;
-  for (const arg of args) {
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i]!;
+    if (arg === "--base" || arg === "--head") {
+      const ref = args[i + 1];
+      if (!ref || ref.startsWith("--")) problems.push(`${arg} needs a git ref`);
+      else if (arg === "--base") range.base = ref;
+      else range.head = ref;
+      i += 1;
+      continue;
+    }
     if (arg === "--approved") {
       mode = "approved";
       continue;
@@ -194,5 +255,9 @@ export function parseScopeArgs(
   if (!sawNone && slugs.length === 0 && problems.length === 0)
     problems.push("name the games in scope, or none");
   if (sawNone && slugs.length > 0) problems.push("none and games both given");
-  return { scope: { slugs, approvedPaths, approvedPackages }, problems };
+  return {
+    scope: { slugs, approvedPaths, approvedPackages },
+    range,
+    problems,
+  };
 }

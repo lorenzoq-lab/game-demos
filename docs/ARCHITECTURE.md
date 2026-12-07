@@ -348,9 +348,13 @@ How the skeleton is put together (phase 2):
 - **The agents' guardrails** (`docs/DEVELOPMENT.md`): `guards:check` (in `check` and the pre-commit hook; plain Node)
   fails on a suppression without a reason, `@ts-ignore`, a focused or skipped test, randomness or the clock read in a
   game's `rules/` or `server/`, and skills out of step with their stubs and tables. `scope:check -- <slugs|none>`
-  sorts the working tree's changes against an agent's game scope and compares external packages with `HEAD`; it stays
-  out of `check` and the hooks, since only the session knows its scope. Their rules are pure functions in
-  `tools/lib/guards.ts` and `tools/lib/scope.ts`, tested with made-up games.
+  sorts the changes from `HEAD` to the working tree (or between `--base` and `--head` refs, for a commit or a branch)
+  against an agent's game scope. It counts a package change only when the install changes: a new game's `react`,
+  already in the lockfile at that version, is not one. It stays out of `check` and the hooks, since only the session
+  knows its scope. Both read git, so `npm run check` needs a git checkout; the Docker image runs neither (`.git` is
+  left out of its build context). Their rules are pure functions in `tools/lib/guards.ts` and `tools/lib/scope.ts`,
+  tested with made-up games; replaying sprint-royale's commit (`7a20606`) with its scope and the approved `woff` line
+  passes.
 - Framework tests: slug, reserved-path and table-id rules; metadata, skins (contrast in light and dark) and route files; the hub lists only enabled, listed
   games, in order; uploads stay within the game's prefix and never touch bucket settings; the asset manifest matches the
   pin; `/media` serves only listed keys; the browser's reader refuses other versions and counts misses; the setup's

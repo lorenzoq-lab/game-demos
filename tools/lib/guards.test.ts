@@ -72,6 +72,8 @@ describe("focusProblems", () => {
       ["describe", "skip"],
       ["test", "todo"],
       ["it ", "skip"],
+      ["it.concurrent", "only"],
+      ["describe.sequential", "skip"],
     ].map(([name, how]) => `${name}.${how}(`);
     for (const call of [...calls, "x" + "it(", "f" + "describe("]) {
       expect(focusProblems("a.test.ts", `${call}"x", () => {});`)).toHaveLength(

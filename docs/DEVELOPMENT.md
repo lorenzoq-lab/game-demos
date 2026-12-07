@@ -16,7 +16,7 @@ scope is set.
 
 - If the user's request names the games ("tune sprint-royale's paytable"), those are the scope: the agent states them
   back in its first reply. Otherwise it asks, as its first reply, and waits for the answer.
-- The scope is a list of slugs. A new game is named by the slug it will have (`new: <slug>`).
+- The scope is a list of slugs. A new game is named by the slug it will have (`new:<slug>`).
 - An empty scope is valid: framework or documentation work that touches no game (section 3 then applies to everything).
 - The scope is the user's words. It never widens by inference: "the slot games", "all of them" or a fix that would be
   neater in a second game are not a wider scope. Ask, naming the slugs.
@@ -26,7 +26,7 @@ scope is set.
 Prompt to use when the scope is missing:
 
 > Which games may I modify in this session? Give their slugs (today: `hello`, `live-roulette`, `sprint-royale`), or
-> `new: <slug>` for a new game, or "none" for framework or docs work only. I'll read the others but not change them.
+> `new:<slug>` for a new game, or "none" for framework or docs work only. I'll read the others but not change them.
 
 ## 2. What the scope covers
 
@@ -135,8 +135,8 @@ it can be reverted, or sent to VCW, on its own.
 
 To make a check pass, fix the code. Never:
 
-- add an `eslint-disable`, `@ts-expect-error`, `@ts-ignore` or a `!` without a reason specific to that line, written
-  next to it and named in the hand-off;
+- add an `eslint-disable` or `@ts-expect-error` without a reason specific to that line, written next to it and named
+  in the hand-off, or a `@ts-ignore` at all;
 - skip, focus or delete a test (`.skip`, `.only`, `.todo`), or change an assertion to match a result nobody asked for;
 - edit a check's tool or configuration (`tools/check-seams.ts`, ESLint, tsconfig, Prettier's ignore list), add a
   `seams:check` exception, or move a colour or a game name somewhere the check doesn't look;

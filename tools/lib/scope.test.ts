@@ -2,10 +2,11 @@
 // stands against a scope, and which packages changed.
 import { describe, expect, it } from "vitest";
 import {
-  changedPaths,
   classify,
   lockChanges,
+  lockIndex,
   manifestChanges,
+  nulPaths,
   parseScopeArgs,
   type Scope,
 } from "./scope.ts";
@@ -17,25 +18,19 @@ const scope = (over: Partial<Scope> = {}): Scope => ({
   ...over,
 });
 
-describe("changedPaths", () => {
-  it("reads git status -z, both sides of a rename, and untracked files", () => {
-    const out = [
-      " M AGENTS.md",
-      "R  games/dice-duel/b.ts",
-      "games/dice-duel/a.ts",
-      "?? docs/NEW.md",
-      "",
-    ].join("\0");
-    expect(changedPaths(out)).toEqual([
+describe("nulPaths", () => {
+  it("reads NUL-separated git output, each path once, sorted", () => {
+    const diff = ["games/dice-duel/b.ts", "AGENTS.md", ""].join("\0");
+    const untracked = ["docs/NEW.md", "AGENTS.md", ""].join("\0");
+    expect(nulPaths(diff, untracked)).toEqual([
       "AGENTS.md",
       "docs/NEW.md",
-      "games/dice-duel/a.ts",
       "games/dice-duel/b.ts",
     ]);
   });
 
-  it("reads nothing from a clean tree", () => {
-    expect(changedPaths("")).toEqual([]);
+  it("reads nothing from no changes", () => {
+    expect(nulPaths("", "")).toEqual([]);
   });
 });
 
@@ -93,45 +88,70 @@ describe("classify", () => {
 });
 
 describe("package changes", () => {
-  const workspaces = new Set(["@casino/game-dice-duel"]);
-
-  it("ignores workspace packages and unchanged ranges", () => {
-    const before = JSON.stringify({ dependencies: { react: "19.2.6" } });
-    const after = JSON.stringify({
-      dependencies: { react: "19.2.6", "@casino/game-dice-duel": "*" },
+  const lock = (extra: Record<string, unknown> = {}) =>
+    JSON.stringify({
+      packages: {
+        "": { name: "root" },
+        "games/coin-flip": { name: "@casino/game-coin-flip" },
+        "node_modules/@casino/game-coin-flip": {
+          link: true,
+          resolved: "games/coin-flip",
+        },
+        "node_modules/react": { version: "19.2.6", resolved: "r" },
+        "node_modules/jsdom": { version: "29.1.1", resolved: "j" },
+        ...extra,
+      },
     });
-    expect(manifestChanges(before, after, workspaces)).toEqual([]);
+  const same = { before: lockIndex(lock()), after: lockIndex(lock()) };
+  const game = JSON.stringify({
+    dependencies: { "@casino/game-coin-flip": "*" },
+    devDependencies: { react: "19.2.6", jsdom: "29.1.1" },
   });
 
-  it("finds an added, upgraded or removed package, and a new package.json", () => {
-    const before = JSON.stringify({
-      dependencies: { react: "19.2.6", zod: "4.0.0" },
+  it("indexes a lockfile: packages, versions and workspaces", () => {
+    const index = lockIndex(lock());
+    expect([...index.names].sort()).toEqual(["jsdom", "react"]);
+    expect(index.installed.has("react@19.2.6")).toBe(true);
+    expect([...index.workspaces]).toContain("@casino/game-coin-flip");
+    expect(lockIndex(null).names.size).toBe(0);
+  });
+
+  it("doesn't count a new game's packages the lockfile already installs", () => {
+    expect(manifestChanges(null, game, same)).toEqual([]);
+  });
+
+  it("doesn't count a removed game, its workspace or its packages", () => {
+    const catalogBefore = JSON.stringify({
+      dependencies: { "@casino/game-coin-flip": "*" },
     });
+    expect(manifestChanges(game, null, same)).toEqual([]);
+    expect(manifestChanges(catalogBefore, "{}", same)).toEqual([]);
+  });
+
+  it("counts a package the install didn't have, a new version, and one removed from the install", () => {
     const after = JSON.stringify({
-      dependencies: { react: "19.3.0" },
-      devDependencies: { leftpad: "1.0.0" },
+      devDependencies: { react: "19.3.0", jsdom: "29.1.1", leftpad: "1.0.0" },
     });
-    expect(manifestChanges(before, after, workspaces)).toEqual(
+    expect(manifestChanges(game, after, same)).toEqual(
       expect.arrayContaining([
         { name: "react", from: "19.2.6", to: "19.3.0" },
-        { name: "zod", from: "4.0.0", to: undefined },
         { name: "leftpad", from: undefined, to: "1.0.0" },
       ])
     );
-    expect(manifestChanges(null, after, workspaces)).toHaveLength(2);
+    const gone = {
+      before: lockIndex(lock()),
+      after: lockIndex(lock({ "node_modules/jsdom": undefined })),
+    };
+    const withoutJsdom = JSON.stringify({
+      devDependencies: { react: "19.2.6" },
+    });
+    expect(manifestChanges(game, withoutJsdom, gone)).toEqual([
+      { name: "jsdom", from: "29.1.1", to: undefined },
+    ]);
   });
 
   it("finds external lockfile changes, not workspace links", () => {
-    const lock = (extra: Record<string, unknown>) =>
-      JSON.stringify({
-        packages: {
-          "": { name: "root" },
-          "games/dice-duel": { name: "@casino/game-dice-duel" },
-          "node_modules/react": { version: "19.2.6", resolved: "r" },
-          ...extra,
-        },
-      });
-    const before = lock({});
+    const before = lock();
     expect(
       lockChanges(
         before,
@@ -162,6 +182,7 @@ describe("parseScopeArgs", () => {
         approvedPaths: [],
         approvedPackages: [],
       },
+      range: { base: "HEAD", head: null },
       problems: [],
     });
     expect(
@@ -174,6 +195,30 @@ describe("parseScopeArgs", () => {
       approvedPaths: ["tools/", "docs/X.md"],
       approvedPackages: ["zod"],
     });
+  });
+
+  it("reads a range to compare, anywhere in the arguments", () => {
+    expect(
+      parseScopeArgs(
+        [
+          "--base",
+          "main",
+          "dice-duel",
+          "--approved",
+          "tools/",
+          "--head",
+          "topic",
+        ],
+        known
+      )
+    ).toMatchObject({
+      scope: { slugs: ["dice-duel"], approvedPaths: ["tools/"] },
+      range: { base: "main", head: "topic" },
+      problems: [],
+    });
+    expect(parseScopeArgs(["dice-duel", "--base"], known).problems).toEqual([
+      "--base needs a git ref",
+    ]);
   });
 
   it("refuses an unknown game, a bad slug, no scope, or none with games", () => {

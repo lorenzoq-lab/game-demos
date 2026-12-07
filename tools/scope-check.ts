@@ -1,5 +1,7 @@
 // npm run scope:check -- <slug…|none> [--approved <path|folder/|package:name>…]
-// The changed files (git status, untracked included) against a session's game
+//   [--base <ref>] [--head <ref>]
+// The changed files (by default from HEAD to the working tree, untracked files
+// included; or between two refs, to check a commit or a branch) against a game
 // scope (docs/DEVELOPMENT.md, section 2): in scope, to review (a game's lines
 // in a shared file), approved by the user, or outside. Fails on any path
 // outside, and on any external package added, removed or changed without
@@ -10,10 +12,11 @@ import { join } from "node:path";
 import { gameFolders } from "./lib/games.ts";
 import { root, say } from "./lib/run.ts";
 import {
-  changedPaths,
   classify,
   lockChanges,
+  lockIndex,
   manifestChanges,
+  nulPaths,
   parseScopeArgs,
   type PackageChange,
 } from "./lib/scope.ts";
@@ -27,8 +30,9 @@ function git(args: readonly string[]): string | null {
   return result.status === 0 ? result.stdout : null;
 }
 
-/** A file as HEAD has it, or null when HEAD has none. */
-const atHead = (path: string): string | null => git(["show", `HEAD:${path}`]);
+/** A file as a ref has it, or null when it has none. */
+const atRef = (ref: string, path: string): string | null =>
+  git(["show", `${ref}:${path}`]);
 const onDisk = (path: string): string | null =>
   existsSync(join(root, path)) ? readFileSync(join(root, path), "utf8") : null;
 
@@ -54,34 +58,60 @@ function workspaceNames(): Set<string> {
   return names;
 }
 
-const { scope, problems } = parseScopeArgs(
+const { scope, range, problems } = parseScopeArgs(
   process.argv.slice(2),
   gameFolders().map((game) => game.slug)
 );
 if (problems.length > 0) {
   for (const problem of problems) say(`scope:check: ${problem}`);
   say(
-    "usage: npm run scope:check -- <slug…|none> [--approved <path|folder/|package:name>…]"
+    "usage: npm run scope:check -- <slug…|none> [--approved <path|folder/|package:name>…] [--base <ref>] [--head <ref>]"
   );
   process.exit(2);
 }
 
-const status = git(["status", "--porcelain=v1", "-z", "-uall"]);
-if (status === null) {
-  say("scope:check: git status failed (is this a git checkout?)");
+const before = (path: string): string | null => atRef(range.base, path);
+const after = (path: string): string | null =>
+  range.head ? atRef(range.head, path) : onDisk(path);
+
+const diff = git([
+  "diff",
+  "--name-only",
+  "-z",
+  "--no-renames",
+  range.base,
+  ...(range.head ? [range.head] : []),
+]);
+// Untracked files belong to the working tree only.
+const untracked = range.head
+  ? ""
+  : git(["ls-files", "-z", "--others", "--exclude-standard"]);
+if (diff === null || untracked === null) {
+  say(
+    `scope:check: git couldn't compare ${range.base} with ${range.head ?? "the working tree"} (a git checkout, and refs that exist?)`
+  );
   process.exit(2);
 }
-const paths = changedPaths(status);
+const paths = nulPaths(diff, untracked);
 
 const workspaces = workspaceNames();
+const locks = {
+  before: lockIndex(before("package-lock.json")),
+  after: lockIndex(after("package-lock.json")),
+};
 const packages: (PackageChange & { in: string })[] = [];
 for (const path of paths.filter(
   (p) => p === "package.json" || p.endsWith("/package.json")
 ))
-  for (const change of manifestChanges(atHead(path), onDisk(path), workspaces))
+  for (const change of manifestChanges(
+    before(path),
+    after(path),
+    locks,
+    workspaces
+  ))
     packages.push({ ...change, in: path });
 const lock = paths.includes("package-lock.json")
-  ? lockChanges(atHead("package-lock.json"), onDisk("package-lock.json"))
+  ? lockChanges(before("package-lock.json"), after("package-lock.json"))
   : [];
 const unapproved = packages.filter(
   (p) => !scope.approvedPackages.includes(p.name)
@@ -104,7 +134,7 @@ for (const path of paths) {
 }
 
 say(
-  `scope:check: scope ${scope.slugs.length > 0 ? scope.slugs.join(", ") : "none"}` +
+  `scope:check: ${range.base}..${range.head ?? "working tree"}, scope ${scope.slugs.length > 0 ? scope.slugs.join(", ") : "none"}` +
     (scope.approvedPaths.length + scope.approvedPackages.length > 0
       ? `; approved ${[...scope.approvedPaths, ...scope.approvedPackages.map((p) => `package:${p}`)].join(", ")}`
       : "")

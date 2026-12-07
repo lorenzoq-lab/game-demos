@@ -12,8 +12,10 @@ How assets work: `docs/ARCHITECTURE.md` sections 8 (delivery) and 9 (sources). S
 
 - **Yes:** `npm run assets:build -- <slug>`, `npm run assets:report`, `npm run assets:status -- <slug>`,
   `npm run assets:pull -- <slug>`, `npm run doctor`.
-- **After the user's yes, each time:** `npm run assets:add -- <slug>` and `npm run assets:push -- <slug>`. Push
-  writes to the team's shared drive.
+- **Yes, in scope:** `npm run assets:add -- <slug>`, which records the sources on this machine (`dvc add`, updating
+  `src.dvc`).
+- **After the user's yes, each time:** `npm run assets:push -- <slug>`, which writes to the team's shared drive
+  (`AGENTS.md`, Publishing).
 - **Never:** `npm run assets:upload`, `npm run setup`, `tools/bootstrap.ps1` (a person runs them); hand-written
   `.dvc` files or `.dvc/` config; reading `tools/assets.drive.json` or `.tools/rclone.conf`.
 
@@ -40,8 +42,9 @@ How assets work: `docs/ARCHITECTURE.md` sections 8 (delivery) and 9 (sources). S
 ## Sources in DVC
 
 1. `npm run assets:status -- <slug>` shows what changed.
-2. Ask the user, naming the files and their size, then `npm run assets:add -- <slug>`, which updates `src.dvc`, and
-   `npm run assets:push -- <slug>`. A failed push is safe to run again: DVC sends only what the drive lacks.
+2. `npm run assets:add -- <slug>`, which updates `src.dvc`. Then ask the user, naming the files and their size, and
+   on their yes `npm run assets:push -- <slug>`. A failed push is safe to run again: DVC sends only what the drive
+   lacks.
 3. Commit `src.dvc` with the code (only when the user asks for a commit). `assets/src/` itself stays out of git.
 
 Removing a key: take it out of `keys.ts`, the skins and the code, rebuild, and leave old source files and pushed

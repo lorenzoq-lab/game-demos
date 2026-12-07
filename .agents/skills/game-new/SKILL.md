@@ -10,7 +10,7 @@ Rules: `AGENTS.md` and `docs/DEVELOPMENT.md`. The contract: `docs/ARCHITECTURE.m
 
 ## 1. Before writing anything
 
-1. The scope must name the new slug (`new: <slug>` in `game-scope`). The slug is lowercase-kebab, unique, and not
+1. The scope must name the new slug (`new:<slug>` in `game-scope`). The slug is lowercase-kebab, unique, and not
    reserved: never `api`, `world`, `media` or anything starting with `_`.
 2. For a port, read the whole source project: its rules and maths, its UI, its assets, its tests. Write down what it
    does that this repository doesn't allow (client-side outcomes, real money, decimal chips, its own sockets, files
@@ -52,8 +52,8 @@ These are the scope's allowed edits outside the game folder (`docs/DEVELOPMENT.m
 
 ## 4. Assets
 
-Sources go in DVC, never git (`game-assets`): copy them into `games/<slug>/assets/src/`, then ask the user before
-`assets:add` and `assets:push`, which write to the team drive.
+Sources go in DVC, never git (`game-assets`): copy them into `games/<slug>/assets/src/` and run `assets:add`, which
+records them on this machine. `assets:push`, which writes them to the team's drive, waits for the user's yes.
 
 ## 5. Checking and writing down
 

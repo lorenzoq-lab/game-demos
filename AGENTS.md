@@ -12,7 +12,7 @@ agents develop games is in `docs/DEVELOPMENT.md`. This file holds the standing r
 These hold for every AI agent, whatever model or tool runs it, and add to tech-core's guardrails: tech-core never
 supersedes them. The procedure is in `docs/DEVELOPMENT.md`.
 
-- **Learn the game scope from the user first:** the slugs of the games you may modify in this session (`new: <slug>`
+- **Learn the game scope from the user first:** the slugs of the games you may modify in this session (`new:<slug>`
   for a new game, or none for framework or docs work). Read the rules first if you like; if the request doesn't name
   the games, ask before any plan, edit or file-changing command, and state the scope back. It never widens by inference. (Games are separate plugins; one task must not drift into
   another.)
@@ -196,6 +196,8 @@ These add to tech-core's guardrails.
 
 - Agents never run `tools/bootstrap.ps1`, `npm run setup` or `npm run assets:upload`: a person does. (They install
   tools, sign in to Google, or publish.)
+- Agents run `npm run assets:push -- <slug>` only after the user's yes for that push, naming the files and their size;
+  `assets:add` only records sources on this machine and needs none. (A push writes to the team's shared drive.)
 - Never open or print secrets (`.env`, `.env.local`, `tools/assets.drive.json`, `.tools/rclone.conf`); report only
   whether they are set.
   (`.claude/settings.json` denies reading env files.)

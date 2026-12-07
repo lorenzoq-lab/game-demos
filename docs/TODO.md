@@ -68,6 +68,9 @@ removed as work is done.
   - A Claude Code hook refusing edits outside a scope file: stronger, but Claude-only, and it blocks every edit if it
     breaks.
   - Once there is a remote: required reviewers on the framework paths, and a "Scope" section in the PR template.
+- `guards:check` doesn't see: `prettier-ignore` comments, a directive inside a JSX comment (`{/* … */}`) without a
+  reason, a focused test reached through `.each(…).only`, and whether the comment above a suppression is really its
+  reason (any comment counts). `game-review` reads for them.
 
 ## Deferred and open
 

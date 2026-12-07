@@ -10,10 +10,10 @@ The rules are in `docs/DEVELOPMENT.md`, sections 1, 2 and 8. This skill carries 
 ## At the start
 
 1. Look for the games in the user's request. Only slugs the user named count; "the slots" or "everything" don't.
-2. If there are none, ask before reading further, and wait:
+2. If there are none, ask before any plan, edit or file-changing command (reading the rules first is fine), and wait:
 
    > Which games may I modify in this session? Give their slugs (today: `hello`, `live-roulette`, `sprint-royale`),
-   > or `new: <slug>` for a new game, or "none" for framework or docs work only. I'll read the others but not change
+   > or `new:<slug>` for a new game, or "none" for framework or docs work only. I'll read the others but not change
    > them.
 
    List the current slugs from `catalog/index.ts` (or the folders under `games/`), not from memory.
@@ -33,6 +33,9 @@ The rules are in `docs/DEVELOPMENT.md`, sections 1, 2 and 8. This skill carries 
    ```
    npm run scope:check -- <slugs, or none> --approved <each approved file or folder/, and package:<name> for a package>
    ```
+
+   A new game is `new:<slug>` there too. To check work that is already committed, add `--base <ref>` (and
+   `--head <ref>` for a range that ends before the working tree): `--base HEAD~1 --head HEAD` checks the last commit.
 
    It sorts every changed file, untracked ones too, into **in scope**, **review** (a shared file where only the
    scope's own lines may change: `catalog/`, `docs/ARCHITECTURE.md`, `docs/TODO.md`, a lockfile with no package
