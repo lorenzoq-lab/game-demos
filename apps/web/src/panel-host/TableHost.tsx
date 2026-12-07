@@ -1,0 +1,174 @@
+"use client";
+// The panel host: starts this tab's guest session, polls one table about once
+// a second, sends the panel's actions, and draws the game's panel inside the
+// table's skin (its tokens as CSS variables on the wrapper). The same panel
+// mounts in VCW's rail, where VCW is the host.
+import Link from "next/link";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+} from "react";
+import type { ActionRequest, TableResponse, TableViewBase } from "@casino/sdk";
+import type { PanelProps } from "@casino/sdk-additions/panel";
+import { translator } from "@/i18n/t";
+import { ApiError, actAt, readTable, session } from "./api";
+import type { HostedMedia } from "./media";
+import { useAssets } from "./use-assets";
+
+const POLL_MS = 1_000;
+
+export interface HostedTable {
+  tableId: string;
+  /** The resolved skin's tokens, as CSS custom properties. */
+  skinStyle: Record<string, string>;
+  skinId: string;
+  /** The site's host wording and the game's, after the skin's overrides. */
+  dictionary: Record<string, string>;
+  /** The game's files for this skin; null for a game with no asset keys. */
+  media: HostedMedia | null;
+}
+
+export function TableHost<V extends TableViewBase>({
+  tableId,
+  skinStyle,
+  skinId,
+  dictionary,
+  media,
+  Panel,
+}: HostedTable & { Panel: ComponentType<PanelProps<V>> }) {
+  const t = useMemo(() => translator(dictionary), [dictionary]);
+  const assets = useAssets(media);
+  const [response, setResponse] = useState<TableResponse<V> | null>(null);
+  const [playerId, setPlayerId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<"offline" | "gone" | null>(null);
+  const token = useRef<string | null>(null);
+  const skew = useRef(0);
+
+  const accept = useCallback((next: TableResponse) => {
+    skew.current = next.serverTime - Date.now();
+    setResponse(next as TableResponse<V>);
+    setProblem(null);
+  }, []);
+
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = async (): Promise<void> => {
+      try {
+        if (!token.current) {
+          const s = await session();
+          token.current = s.token;
+          setPlayerId(s.playerId);
+        }
+        let next = await readTable(tableId, token.current);
+        // No balance for a token we sent: the server restarted and forgot
+        // this tab's session, so start a new one.
+        if (next.balance === null) {
+          const s = await session(true);
+          token.current = s.token;
+          setPlayerId(s.playerId);
+          next = await readTable(tableId, s.token);
+        }
+        if (!stopped) accept(next);
+      } catch (err) {
+        if (!stopped)
+          setProblem(
+            err instanceof ApiError && err.status === 404 ? "gone" : "offline"
+          );
+      }
+      if (!stopped) timer = setTimeout(() => void poll(), POLL_MS);
+    };
+    void poll();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [tableId, accept]);
+
+  const act = useCallback(
+    async (action: ActionRequest): Promise<void> => {
+      const send = async (fresh: boolean): Promise<void> => {
+        const s = await session(fresh);
+        token.current = s.token;
+        setPlayerId(s.playerId);
+        accept(await actAt(tableId, action, s.token));
+      };
+      try {
+        try {
+          await send(false);
+        } catch (err) {
+          // The server restarted and forgot this tab's session: start a new one.
+          if (err instanceof ApiError && err.status === 401) await send(true);
+          else throw err;
+        }
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [tableId, accept]
+  );
+
+  const serverNow = useCallback(() => Date.now() + skew.current, []);
+
+  return (
+    <div
+      style={skinStyle as CSSProperties}
+      className="min-h-dvh bg-bg font-body text-text"
+      data-testid="host.table"
+      data-skin={skinId}
+    >
+      <nav className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 pt-4">
+        <Link
+          href="/"
+          className="flex min-h-11 items-center text-text-muted underline"
+        >
+          ← {t("site.host.back")}
+        </Link>
+        {response?.balance != null ? (
+          <span className="font-display" data-testid="host.balance">
+            {t("site.host.balance", { balance: response.balance })}
+          </span>
+        ) : null}
+      </nav>
+      {problem ? (
+        <p role="status" className="mx-auto max-w-3xl px-4 py-2 text-danger">
+          {t(problem === "gone" ? "site.host.gone" : "site.host.offline")}
+        </p>
+      ) : null}
+      {assets.problem ? (
+        <p
+          role="status"
+          className="mx-auto max-w-3xl px-4 py-2 text-danger"
+          data-testid="host.media"
+          title={assets.problem}
+        >
+          {t("site.host.media")}
+        </p>
+      ) : null}
+      {response ? (
+        <Panel
+          view={response.table}
+          names={response.names}
+          playerId={playerId}
+          balance={response.balance}
+          serverNow={serverNow}
+          act={act}
+          error={error}
+          t={t}
+          assets={assets}
+        />
+      ) : problem === null ? (
+        <p className="mx-auto max-w-3xl px-4 py-8 text-text-muted">
+          {t("site.host.loading")}
+        </p>
+      ) : null}
+    </div>
+  );
+}

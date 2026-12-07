@@ -1,0 +1,34 @@
+# Dependencies and tools
+node_modules/
+.tools/
+
+# Builds
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+coverage/
+
+# Assets: sources live in DVC, builds are uploaded
+/games/*/assets/src/
+# Exception (owner's decision, 2026-12-07): hello's few KB of hand-written SVG,
+# so the asset pipeline runs on a fresh clone and in CI without the drive.
+!/games/hello/assets/src/
+/games/*/assets/generated/
+/games/*/assets/build/
+.dvc/cache/
+.dvc/tmp/
+.dvc/config.local
+
+# Env files: only the example is tracked
+.env
+.env.*
+!.env.example
+
+# Local settings
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+*.log

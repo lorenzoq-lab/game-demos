@@ -1,0 +1,13 @@
+{
+  // The scripts Node 24 runs directly, before or without npm ci (setup and the
+  // asset wrappers): only syntax Node can strip, and built-in modules only.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": ["setup.ts", "assets.ts", "lib/toolbox.ts"]
+}

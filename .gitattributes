@@ -1,0 +1,4 @@
+# Every text file is stored and checked out with LF endings, so formatting and the SDK copy compare
+# the same on Windows and elsewhere.
+* text=auto eol=lf
+*.ps1 text eol=crlf

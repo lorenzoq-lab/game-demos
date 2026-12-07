@@ -1,0 +1,18 @@
+node_modules
+**/node_modules
+**/.next
+.git
+.tools
+.env
+.env.*
+!.env.example
+coverage
+# Built assets go to the bucket (or are mounted at /app/dist/media for a local
+# container), and asset sources never go in the image.
+dist
+games/*/assets/src
+games/*/assets/generated
+games/*/assets/build
+.dvc/cache
+.dvc/tmp
+.dvc/config.local

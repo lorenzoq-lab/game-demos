@@ -1,0 +1,55 @@
+{
+  "name": "game-demos",
+  "private": true,
+  "type": "module",
+  "description": "Staging area for virtual-casino-world: browser game prototypes on one service",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "packages/sdk/additions",
+    "services/*",
+    "apps/*",
+    "games/*",
+    "catalog"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @game-demos/server",
+    "start": "npm run start --workspace @game-demos/server",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node tools/test.ts",
+    "typecheck": "node tools/typecheck.ts",
+    "check": "node tools/check.ts",
+    "sdk:diff": "node tools/sdk-diff.ts",
+    "prepare": "husky || true",
+    "deps:check": "npm outdated || true",
+    "deps:audit": "npm audit --audit-level=moderate",
+    "validate:env": "tsx tools/validate-env.ts",
+    "seams:check": "tsx tools/check-seams.ts",
+    "assets:build": "tsx tools/assets-build.ts",
+    "assets:report": "tsx tools/assets-report.ts",
+    "assets:upload": "tsx tools/assets-upload.ts",
+    "assets:pull": "node tools/assets.ts pull",
+    "assets:status": "node tools/assets.ts status",
+    "assets:add": "node tools/assets.ts add",
+    "assets:push": "node tools/assets.ts push",
+    "setup": "node tools/setup.ts",
+    "doctor": "node tools/setup.ts --check"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "3.1177.0",
+    "@types/node": "24.19.4",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.2.6",
+    "eslint-config-prettier": "10.1.8",
+    "husky": "9.1.7",
+    "prettier": "3.8.3",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "4.1.7"
+  }
+}

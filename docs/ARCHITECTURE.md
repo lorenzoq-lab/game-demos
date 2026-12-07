@@ -1,0 +1,399 @@
+# game-demos: architecture
+
+Written on 2026-12-07. **Status:** phases 1 (repository setup), 2 (skeleton, with skins) and 3 (assets, sections 8 and 9)
+are built; the artist setup in section 9 is written but has never run. live-roulette (section 13) is still plan. `packages/sdk/src` was re-synced to VCW after VCW's Prettier commit
+(`d349922`, formatting only). What is still to do, and in what order, is in [TODO.md](TODO.md).
+
+## 1. Purpose
+
+game-demos is the **staging area for virtual-casino-world** (VCW, `D:/Projects/virtual-casino-world`). Games are built
+and tested here as standalone browser games, in the shape VCW's plugins take, so that moving a game into VCW means
+moving its folder.
+
+- One repository and one service. Each game has its own folder in the repository and its own URL path in the service.
+- A simple game hub at `/` lists the games.
+- Existing prototypes are rewritten onto the shared framework. **live-roulette** (from `roulette-demo`) comes first.
+- Large source assets stay out of git.
+- The repository follows tech-core (`D:/Projects/tech-core`, `../tech-core` from here) and VCW's conventions. Every
+  deviation is written down (section 12).
+
+## 2. Decisions
+
+| Area               | Decision                                                                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Frontend           | Next.js 16 App Router, React 19, strict TypeScript                                                                                                           |
+| Backend            | Fastify with Next mounted in the same process (tech-core's `single-process-poc.md`), the backend guide's layout, Awilix (`InjectionMode.CLASSIC`), Zod, Pino |
+| Game contract      | A copy of VCW's `@casino/sdk` in `packages/sdk`. Games are plugins with a server-side `GameDef`                                                              |
+| Gameplay authority | The server: rules, randomness, bets and ledger. Play chips only, guests only                                                                                 |
+| Real-time          | Table state is polled (tech-core's frontend guide and VCW). No WebSockets until polling is measured too slow                                                 |
+| Tables             | A fixed list per game, opened at startup                                                                                                                     |
+| Assets (delivery)  | One uniform kind: loose files in per-game versioned folders with a manifest, in VCW's delivery format                                                        |
+| Assets (sources)   | DVC through `rclone serve webdav`, stored on a Google Workspace shared drive. Artists commit, with an automated setup; tools kept in `.tools/`               |
+| Tests              | As in VCW: Jest in `services/`; Vitest everywhere else (`packages/*`, `games/*`, `apps/web`), with React Testing Library for web code                        |
+| Versions           | Exact pins, matching VCW: Next 16.2.6, React 19.2.6, TypeScript 5.9.3, Fastify 5.6, Vitest 4.1.7, Jest 30                                                    |
+| Skins              | Several per game, chosen per table or deployment, over the site skin; tokens, wording, sound and art (section 15)                                            |
+| Infrastructure     | Out of scope for now ([TODO.md](TODO.md))                                                                                                                    |
+
+## 3. How requests are routed
+
+```
+one Node process, one port (services/game/src/main.ts)
+├─ /                                 → Next: game hub
+├─ /api/health/status, /ready        → Fastify: liveness / readiness
+├─ /api/session, /api/me             → Fastify: guest sessions, chip balance
+├─ /api/tables, /api/tables/:id      → Fastify: table list; poll a table (GET), act at it (POST)
+├─ /media/<slug>/<version>/<key>     → dev only: serves dist/media, as the CDN does in deployments
+├─ /<slug>/api/*                     → Fastify: optional game-specific routes beyond the table API (none yet: 404)
+├─ /<slug>/ws                        → reserved (push, if polling is ever measured too slow): upgrades refused
+├─ /<slug>/_/*                       → reserved for future shared per-game features (404)
+└─ /<slug>/…                         → Next: game pages (/<slug>/ joins a table, /<slug>/t/<tableId> joins that table)
+```
+
+- **Slugs:** lowercase-kebab, unique. Reserved: `api`, `world` (VCW's world socket), `media`, and anything starting
+  with `_`, which also covers Next's `/_next/*`.
+- **Checked at start-up and in tests:** slugs follow the rules; no Next page under a game's `api`, `ws` or `_` path (Next
+  attaches its own WebSocket upgrade listener); table ids start with their game's slug; every enabled game has valid
+  metadata and route files.
+- **Enabled games:** `GAMES_ENABLED` lists them per environment (`*` for all, `none`, or slugs). A disabled game's pages, API and tables don't exist,
+  and it isn't on the hub.
+
+## 4. Repository layout
+
+```
+services/
+  game/                       Fastify + Next in one process: sessions, ledger, tables, plugin registry, health
+                              src/config, di, modules/<feature>, routes, services, shared (tech-core backend layout)
+apps/
+  web/                        Next 16: hub, error/not-found, panel host (src/panel-host), site skin, i18n
+    src/app/page.tsx          game hub
+    src/app/<slug>/           page.tsx (joins a free table), t/[tableId]/page.tsx, <Game>Table.tsx (client: panel in host)
+catalog/                      @game-demos/catalog: the one list of games (index.ts) and their hub images (cards.ts)
+packages/
+  sdk/                        copy of VCW's @casino/sdk (SOURCE.md records the commit)
+    additions/                @casino/sdk-additions: our proposed additions (the panel props and their assets)
+  shared/                     @game-demos/shared: paths, game metadata and catalog checks, tokens, skins, site skin,
+                              settings (GAMES_ENABLED, GAME_SKINS), hub order, route checks, asset keys and manifests
+games/<slug>/                 package @casino/game-<slug>
+  index.ts                    the plugin: { id, kind, def }
+  rules/                      pure engine and its tests
+  server/                     GameDef: how the game service runs it
+  table/                      only for 3D table games (geometry, dealer station)
+  web/                        the game's React UI, written as a panel
+  skins/                      default.ts and the other skins, skins.ts (the list, and the art and sound slots)
+  i18n/en_US.ts               the game's wording, keys starting with <slug>.
+  meta.ts                     staging only: hub card, fixed tables (each may name a skin)
+  thumbnail.svg               hub card image
+  assets/                     keys.ts and assets.ts (the keys and the pin, for the catalog), src.dvc, generated.dvc,
+                              src/, generated/ and build/ (gitignored, except hello's src/)
+  dvc.yaml                    processing steps into assets/build/, where a game has them
+  assets.lock.json            the pinned asset version
+tools/                        check, typecheck, test, seams:check, validate:env, sdk:diff; assets-build, -report,
+                              -upload (tsx); setup.ts, assets.ts, bootstrap.ps1, tools.lock.json, assets.drive.json
+                              (plain Node, built-in modules only)
+dist/media/                   gitignored: built asset versions, served at /media locally
+docs/                         ARCHITECTURE.md, TODO.md, reports/
+.tools/                       gitignored: pinned Node (if needed), uv, Python, DVC, rclone, rclone.conf
+```
+
+Boundaries:
+
+- `web/` and `server/` never import each other (ESLint `no-restricted-imports`). What both sides need goes in `rules/`
+  or `meta.ts`.
+- No game package imports another.
+- `seams:check` fails when framework code (`services/`, `packages/`, `tools/`, `apps/` outside each game's route
+  folder) names a game, as in VCW: games reach the framework only through `catalog/`. It also fails on a colour written
+  outside the token definitions (the site skin and the games' skins), and on missing or reserved route files.
+
+## 5. The game contract
+
+```ts
+// games/<slug>/index.ts: what moves to VCW
+export const liveRoulette: PanelPlugin<State, Action, View> = {
+  id: "live-roulette",
+  kind: "panel", // added in our SDK copy; proposed back to VCW
+  def: liveRouletteGame, // GameDef from server/
+};
+
+// games/<slug>/meta.ts: stays in game-demos
+export const meta = defineGameMeta({
+  slug: "live-roulette",
+  titleKey: "live-roulette.meta.title", // keys start with the slug
+  summaryKey: "live-roulette.meta.summary",
+  mode: "single", // 'single' | 'multi': hub badge
+  listed: true,
+  order: 10,
+  tables: [{ id: "live-roulette-1" }, { id: "live-roulette-2", skin: "noir" }],
+});
+
+// catalog/cards.ts: the hub card's image, kept apart because the service can't import images
+export const thumbnails = { "live-roulette": liveRouletteThumbnail };
+```
+
+- **`GameDef`**, as in VCW: `create`, `parse`, `apply`, `tick`, `view`, `seatOf`, `players`, `deadline`, `ref`,
+  `summary`. The engine is pure; the service passes the clock and a cryptographic RNG in; chips move only through
+  `chipsCommitted` and `chipsPaid` events in the ledger.
+- **Panels:** `web/` exports a component taking the table view, names, balance and an `act(action)` callback. It doesn't
+  depend on Next routing, so the same component mounts in VCW's rail or 2D panel; here a route shows it full screen and
+  does the polling.
+- **Registry:** `services/game` takes the catalog filtered by `GAMES_ENABLED`, opens each game's fixed tables, and names
+  no game. It checks the whole catalog (slugs, table ids, skins, wording keys, route files) and `GAME_SKINS` before
+  listening, and refuses to start on any problem.
+- **Panel props** (`@casino/sdk-additions/panel`): the view, names, player id, balance, the server's clock, `act`, the
+  last refused action's message, and `t`.
+- **SDK copy:** `packages/sdk/SOURCE.md` records the VCW commit it was copied from and lists each addition with its
+  reason. Copied files are never edited in place, and Prettier and ESLint skip `packages/sdk/src`; additions go in
+  `packages/sdk/additions/`, linted as usual. `npm run sdk:diff` compares the copy with VCW's committed
+  `packages/sdk` at its HEAD (`--ref` for another; `VCW_DIR` for another checkout; skipped when VCW is absent) and
+  runs in the pre-commit hook, so a change to VCW's SDK blocks commits here until the copy is synced. A sync from VCW is
+  its own commit.
+
+## 6. Game hub (`/`)
+
+- A server component reading every game's metadata and the server-only `GAMES_ENABLED`: no API call, no client-side
+  fetching.
+- One card per enabled game with `listed: true`: thumbnail, title, summary, single- or multiplayer badge, linking to
+  `/<slug>/`. Ordered by `order`, then title. All text through i18n keys.
+- Not in v1: live player counts (a later `/api/hub`).
+- Stays in game-demos. In VCW the world and its directory play this role.
+
+## 7. Tables and sessions
+
+- At start-up the service opens every listed table of every enabled game. All state is in memory: a restart clears
+  sessions, chips and tables.
+- Guests only: a session gets a name and a play-chip balance. Chips can never be bought.
+- `/<slug>/` joins the first table with a free seat; `/<slug>/t/<tableId>` joins that table; when all are full, the page
+  says so.
+- Clients poll `GET /api/tables/:id`. `TableResponse` carries a version, the turn deadline and the server's time.
+
+## 8. Assets: delivery
+
+```
+${NEXT_PUBLIC_MEDIA_URL}/<slug>/<version>/manifest.json      every key: length, type, SHA-256 (and the brotli size)
+${NEXT_PUBLIC_MEDIA_URL}/<slug>/<version>/<asset key>
+```
+
+VCW's loose-file format, a folder per game. The rules are in `packages/shared/src/assets.ts`; the tools are
+`tools/assets-build.ts`, `assets-report.ts` and `assets-upload.ts` (run with tsx).
+
+- **Keys:** each game lists its keys in `assets/keys.ts`: lowercase paths (a-z, 0-9, `.`, `_`, `-`) with a known
+  extension, so they need no URL encoding. Skins' art slots and sound cues name keys (section 15), and the catalog check
+  fails on a skin key the game doesn't list.
+- **Build:** `npm run assets:build [-- <slug>]` finds each key in `games/<slug>/assets/build/`, `generated/` or `src/`
+  (a key in two of them is an error), stops on a missing key without writing anything, and writes
+  `dist/media/<slug>/<version>/` through a `.partial` folder.
+- **Version:** `YYYYMMDD-HHMMSS-<12 hex>`: the UTC time the files were first built and a hash of every key and its
+  contents. Building the same files again keeps the version. A version's folder never changes and is cached as
+  immutable.
+- **The pin:** `assets.lock.json` holds the version, the format and a hash of the keys; `assets:build` moves it, and it
+  is committed with the code. The service refuses to start when a game's `keys.ts` no longer matches its pin, a test
+  checks the built manifest against the pin when `dist/media` has it, and the browser refuses a manifest of another
+  version, game or format. `npm run assets:report` shows each pin, whether it is built here, and its sizes.
+- **Compression:** brotli at level 11 at build time for compressible types (SVG, JSON, text, glTF), kept as a `.br`
+  file beside the original and uploaded with `Content-Encoding: br`. Already-compressed files (mp4, mp3, jpg, png,
+  webp, woff2) are kept as they are, since an encoded video can't be seeked.
+- **Local serving:** with `NEXT_PUBLIC_MEDIA_URL=/media` (the default) the service serves `dist/media` itself
+  (`services/game/src/modules/media/media.ts`): only the manifest and the keys it lists, never a path built from the
+  URL; the brotli copy where the browser takes it, gzip made on the fly where it doesn't (plain HTTP on the LAN, where
+  phones are tested), and range requests on files stored as they are. A damaged manifest or a listed file missing on
+  disk answers 404 and never stops the process. A container gets `dist/media` mounted at `/app/dist/media`: the image
+  holds no assets (`.dockerignore`).
+- **Reading:** the panel host (`apps/web/src/panel-host/media.ts`, `use-assets.ts`) loads the pinned manifest, then
+  the files the table's skin puts in its art slots and sound cues, and hands the panel `PanelProps.assets`:
+  `art(slot)` and `sound(cue)` give object URLs once loaded, `bytes(key)` any file's bytes, and `url(key)` a plain URL
+  for video and audio the browser streams and seeks. Downloaded files are kept in Cache Storage under their SHA-256,
+  one cache per game, so a new version only fetches changed files; files the pinned manifest no longer has are dropped.
+  Without Cache Storage (plain HTTP on a phone, some private windows) every visit reads the network. A file that
+  can't be loaded shows a notice above the panel.
+- **A missing key is a bug:** a key the manifest doesn't list is logged and counted in `window.__mediaMisses`.
+- **Settings:** `NEXT_PUBLIC_MEDIA_URL` (an http(s) URL or a root-relative path, no trailing slash; `/media` by
+  default) is validated by `validate:env` before the build and baked in at build time. The upload settings
+  (`S3_BUCKET`, `S3_PREFIX`, ...) are in `.env.example`.
+- **Upload:** `npm run assets:upload -- <slug>`, run by a person, uploads the pinned version from `dist/media` after
+  checking every file (and its brotli copy) against the manifest. Every object goes under
+  `${S3_PREFIX}/<slug>/<version>/`; `S3_PREFIX` is required, and every key is checked to stay inside that folder. Files
+  the bucket already has are left alone, files the previous version has are copied inside the bucket, and the
+  manifest goes last. The S3 client it uses can only head, get, put, copy and list objects: it never creates a bucket
+  or calls `PutBucketPolicy` or `PutBucketCors`, which on a shared CDN bucket replace every other app's settings
+  (tech-core `infrastructure/s3.md`). Whoever manages the bucket makes the prefix readable and sets CORS.
+- **Integration with VCW:** a game's keys move under a per-game namespace in VCW's deployment manifest, to be agreed with
+  VCW's asset step A3 when it is designed.
+
+## 9. Assets: sources and artist setup
+
+- **Per game:** `assets/src.dvc` (hand-made sources); `assets/generated.dvc` (ElevenLabs and AI output, never
+  regenerated automatically); `dvc.yaml` (processing steps into `assets/build/`, such as live-roulette's dealer clip
+  analysis and processing). The pointer files are made by DVC (`npm run assets:add`), never by hand.
+- **Exception:** hello's sources are two hand-made SVGs of a few hundred bytes, committed in `games/hello/assets/src/`
+  (owner's decision, 2026-12-07), so the asset pipeline runs on a fresh clone and in CI without the drive. Every real
+  game keeps its sources in DVC.
+- **Storage:** a Workspace shared drive with a Google Cloud OAuth client set to Internal. Developers and artists are
+  Content managers, the CI service account a Viewer, one or two leads Managers. Nobody edits `dvcstore/` by hand. A
+  lead puts the shared drive's ID in `tools/assets.drive.json` once it exists; setup refuses until then.
+- **Setup:**
+  - `tools/bootstrap.ps1` needs only git and Windows PowerShell 5.1. When no Node 24 is on `PATH` it downloads the
+    portable Node pinned in `tools/tools.lock.json` into `.tools/node`, checks its SHA-256 before unpacking, then runs
+    setup with it.
+  - `npm run setup`, safe to run again, installs what is missing into `.tools/`: uv and rclone, each download checked
+    against the SHA-256 in `tools/tools.lock.json` (copied from the publishers' own checksum files) before it is
+    unpacked; the pinned Python, through uv, which checks its own downloads; DVC with WebDAV support, through uv,
+    pinned by version but not by hash (its Python dependencies aren't hash-locked yet: `docs/TODO.md`). Then the
+    drive's section in `.tools/rclone.conf`, asking once for the team's client ID and secret (kept only there, and off
+    the command line) and running `rclone config reconnect` for the person's own Google sign-in; `dvc init` with
+    analytics off and the `drive` remote, if the repository has no `.dvc/` yet; and the git identity. `npm run doctor`
+    (`setup --check`) only reports.
+  - The tools run with `.tools/` first on `PATH` and with `UV_*`, `RCLONE_CONFIG` and `DVC_NO_ANALYTICS` set, so the
+    pinned tools are always the ones used.
+  - The setup and asset wrappers (`tools/setup.ts`, `tools/assets.ts`, `tools/lib/toolbox.ts`) use only Node's
+    built-in modules and syntax Node can strip (`tools/tsconfig.plain.json`), so artists don't need `npm ci`.
+- **Daily:** `npm run assets:pull`, `assets:status`, `assets:add` and `assets:push` with a game's slug, then a normal git
+  commit. For each run, rclone serves the drive's `dvcstore/` over WebDAV on 127.0.0.1 with a user and password made
+  for that run, and DVC is pointed at it in `.dvc/config.local`. rclone gets the password in its environment; DVC gets
+  it on its command line (`dvc remote modify --local`), where other local processes could see it while that command
+  runs. It only opens the loopback server for that run, and is removed and rclone stopped when the run ends.
+- **The pre-push hook:** git runs the hooks in `.husky/_` (`core.hooksPath`), so hooks DVC would write to `.git/hooks`
+  never run and `dvc install` isn't used. `.husky/pre-push` runs `node tools/assets.ts pre-push`, which fails a push
+  whose DVC-tracked sources aren't on the drive, and skips the check where DVC isn't set up.
+- **What has run:** the checks, the tests of every decision these scripts make (`tools/lib/toolbox.test.ts`), the
+  wrappers' usage and skip paths, `doctor`, and a parse of `bootstrap.ps1`. Setup, the downloads, the Google sign-in,
+  DVC and rclone have never run here: agents don't run them, and the shared drive doesn't exist yet. The first person
+  to run setup is its first test.
+
+## 10. Stack: always vs. when a game needs it
+
+| From the start                                                                               | Added when a game needs it                |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Next, React, strict TypeScript; Fastify, Zod, Pino, Awilix                                   | TanStack Query                            |
+| `src/env.ts` env schema with prebuild validation                                             | Zustand                                   |
+| Tailwind v4 with design tokens only (a lint fails on colours outside tokens), light and dark | Base UI / shadcn (`base-nova`) components |
+| i18n dictionary (`en_US.ts`, `t()`)                                                          | react-hook-form, nuqs, sonner             |
+| ESLint 9 and Prettier per tech-core, Husky pre-commit                                        | OpenAPI docs and generated clients        |
+| `error.tsx`, `not-found.tsx`, `next/font`                                                    | three.js (3D games)                       |
+
+UI rules carried over from VCW: touch targets of at least 44 px; point and click; panels use tokens only, so VCW's
+skins restyle them without changes.
+
+How the skeleton is put together (phase 2):
+
+- **Runtime:** the service runs its TypeScript with `tsx` (a runtime dependency, as tech-core's single-process guide
+  and VCW do): the SDK uses extensionless imports and parameter properties, which Node's own type stripping refuses.
+  `tools/*.ts` run on plain Node unless they import workspace code (`seams:check`, `validate:env` use `tsx`).
+- **Settings:** one set of `.env` files at the repository root (`.env.example` lists every variable). The service
+  loads them with `@next/env` before validating its schema (`services/game/src/config/env.ts`); `next.config.mjs`
+  loads the same files for builds; the web app's schema is `apps/web/src/env.ts`. `validate:env` checks both and the
+  catalog's settings, and runs before `next build`.
+- **Service layout:** tech-core's `config/`, `di/` (Awilix, `InjectionMode.CLASSIC`, singletons), `modules/`
+  (ledger, sessions, tables), `routes/`, `shared/` (error classes, Zod at the boundary). Routes are registered
+  explicitly, and the container is used without `@fastify/awilix` and Zod without `fastify-type-provider-zod`: see
+  the deviations in section 12.
+- **Web:** server components resolve the game, its table and its skin; one client host (`src/panel-host/TableHost`)
+  polls and acts. The site skin's tokens are rendered from `@game-demos/shared/site` into the root layout, light and
+  dark. Fonts come from `next/font` (Geist, Geist Mono), which fetches them at build time.
+
+## 11. Testing
+
+- **Jest 30:** `services/` only (tech-core's backend runner). `@swc/jest` compiles TypeScript, the service's and the
+  workspace packages' it imports, to CommonJS for Jest, so no `--experimental-vm-modules` is needed although the
+  packages are ES modules. Tests import their globals from `@jest/globals`. Configured in
+  `services/game/jest.config.mjs`. SWC also compiles the ES-module-only `cookie` 2 that Fastify's `inject()` loads
+  (through `light-my-request`): Node can `require` it, Jest's module loader can't. API tests use `inject()` with a
+  made-up game, so they load neither a real game nor Next.
+- **Vitest 4:** everything else: `packages/*`, `games/*` (engines, `GameDef`s, panels) and `apps/web`, configured
+  in the root `vitest.config.ts`. Web code adds React Testing Library and jsdom; tests sit next to the code, with
+  explicit imports and dotted `data-testid` values. This is VCW's split: its SDK and game tests import Vitest, and
+  games move there unchanged.
+- `npm test` runs Vitest, then Jest. `npm run check` runs Prettier, ESLint, type checks (the plain-Node scripts
+  with `erasableSyntaxOnly` too), both runners, `seams:check`, `validate:env` and `sdk:diff`. It passes with no
+  `dist/media`, no DVC and no drive.
+- Framework tests: slug, reserved-path and table-id rules; metadata, skins (contrast in light and dark) and route files; the hub lists only enabled, listed
+  games, in order; uploads stay within the game's prefix and never touch bucket settings; the asset manifest matches the
+  pin; `/media` serves only listed keys; the browser's reader refuses other versions and counts misses; the setup's
+  downloads, paths and commands; joining a table and full tables. Nothing in the tests reaches S3, the drive or the
+  network.
+
+## 12. tech-core and VCW conventions
+
+- `AGENTS.md` holds the standing rules and `CLAUDE.md` imports it (`@AGENTS.md`), as in VCW: this machine can't make
+  symlinks. `.claude/settings.json` runs tech-core's prompt hook and denies reading live env files. `.cursorignore`.
+- The PR template (Summary / Test plan / Config-env) once there is a remote. A README with stack, setup, artist setup,
+  scripts, env and architecture.
+- Standard script names (`validate:env`, `deps:check`, `deps:audit`, `check`, `doctor`, `new:game`) and a documented,
+  unique dev port.
+- A summary comment at the top of each file, named exports, no barrel files.
+- `docs/` holds `ARCHITECTURE.md` (how and why), `TODO.md` (what is left) and `reports/`, as in VCW.
+- **Guardrails:** agents write and stage changes and commit only when asked; they never read `.env` files and never run
+  commands that change AWS or Terraform; they never run `bootstrap.ps1`, `setup` or `assets:upload`.
+
+Deviations from tech-core:
+
+| Deviation                                                                                   | Why                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source assets in DVC on a shared drive, not Perforce (infrastructure guide, stack baseline) | Perforce licensing grows with the team; it is a second version-control system beside git, where DVC versions assets as pointer files committed with the code that uses them; DVC and rclone run from npm scripts and CI with nothing new to host. Accepted: command line only (no artist GUI), no exclusive locking (say in chat before editing a shared source file), Drive API quotas |
+| `games/*` packages added to the single-process layout                                       | One folder per game, as VCW's plugins are laid out                                                                                                                                                                                                                                                                                                                                      |
+| The table API is served on the page's own origin by Fastify, with no Next API proxy         | The single-process guide's shape                                                                                                                                                                                                                                                                                                                                                        |
+| Vitest, not Jest, outside `services/`                                                       | VCW's split: its SDK and game tests import Vitest, and copied files are never edited                                                                                                                                                                                                                                                                                                    |
+| Several skins per game, with art and sound (VCW: one interface-only skin per table plugin)  | Owner's decision (2026-12-07): prototypes are shown in more than one look; proposed to VCW with the `panel` kind                                                                                                                                                                                                                                                                        |
+| Routes registered explicitly, not with `@fastify/autoload`                                  | Four route files don't need it, and autoload's run-time imports are untried under Jest's CommonJS transform; revisit if routes multiply                                                                                                                                                                                                                                                 |
+| Awilix without `@fastify/awilix`; Zod in the routes without `fastify-type-provider-zod`     | Neither is needed yet: the container is built per app (tests get their own), and the type provider pulls in Swagger for OpenAPI docs, which come later                                                                                                                                                                                                                                  |
+| `.env` at the repository root, not `apps/web/.env`                                          | One process and one set of settings for the service and the web app; the env-file deny rules cover the root                                                                                                                                                                                                                                                                             |
+| Asset artist tooling on plain Node, outside the npm workspaces                              | Artists run setup and the asset commands without `npm ci`; the scripts use built-in modules only                                                                                                                                                                                                                                                                                        |
+| A copy of VCW's SDK, with additions                                                         | game-demos has to build games before VCW defines every plugin kind; additions are proposed back                                                                                                                                                                                                                                                                                         |
+
+## 13. live-roulette (first game)
+
+| From roulette-demo                                                      | Becomes                                                                                                  |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Browser engine (`engine.ts`)                                            | `rules/` (pure engine, Vitest) and `server/` (`GameDef`); the winning number comes from the server's RNG |
+| Single-player screen                                                    | A `panel` UI in `web/` at fixed tables (`live-roulette-1`, `-2`), the player alone at a table            |
+| Dealer and wheel clip choice (`dealerLibrary`, `shuffleBag`)            | Stays in the browser, choosing clips from the server's result                                            |
+| Radix, `@fontsource`, oxlint/oxfmt                                      | Base UI, `next/font`, ESLint/Prettier                                                                    |
+| `NEXT_PUBLIC_MEDIA_URL` with loose S3 files (241 MB of video and sound) | Asset keys in `assets/keys.ts`, delivered under `/live-roulette/<version>/`                              |
+| Python/ffmpeg dealer tools in Docker                                    | `dvc.yaml` processing steps; sources in `src.dvc`                                                        |
+| Amplify hosting                                                         | The game-demos service, at `/live-roulette/`                                                             |
+
+It keeps its own engine, separate from VCW's `roulette`; its id, package and path don't collide with it.
+
+## 14. Risks
+
+| Risk                                                                 | Mitigation                                                                                                                              |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| One process: a crash or restart resets every game and table          | The per-game enable list; errors isolated per game                                                                                      |
+| The SDK copy drifts from VCW                                         | `sdk:diff`; additions in their own files; syncs in their own commits                                                                    |
+| The `panel` kind isn't in VCW yet, and VCW may define it differently | Propose ours early, during phase 4                                                                                                      |
+| Jest with ES modules is awkward to set up                            | Settled in phase 1: `@swc/jest` compiles to CommonJS (`import.meta.url` works; top-level `await` does not, so service modules avoid it) |
+| SmartScreen or antivirus blocks downloaded tools in `.tools/`        | Setup reports it clearly; the README says what to do                                                                                    |
+| No file locking for source assets                                    | The team rule: say in chat before editing a shared source file                                                                          |
+| Drive API quotas on large syncs                                      | rclone's rate limit and DVC's job count, tuned in phase 3                                                                               |
+| A broken game breaks the shared Next build                           | Each game type-checked and tested on its own                                                                                            |
+
+## 15. Skins
+
+A game can have several skins: looks a table or a deployment picks, such as a brand or a theme. A skin changes the
+interface, its wording and sounds, and the game's art. It never changes rules, layout or what the server sends.
+
+| Level        | Set by                                                      | Applies                                 |
+| ------------ | ----------------------------------------------------------- | --------------------------------------- |
+| Site         | `apps/web` (light and dark)                                 | The hub and the shell around every game |
+| Game default | The game's `default` skin                                   | Every table of the game                 |
+| Chosen skin  | The first of: `?skin=` (preview), the table, the deployment | One table's page                        |
+
+- **Nearer wins, by name:** a level overrides only the tokens, wording keys, sounds and art slots it names; the rest
+  come from the level above. The order is fixed and tested: `?skin=`, then the table's `skin` in `meta.ts`, then the
+  deployment's `GAME_SKINS` (`<slug>=<skin>,...`, server-only, read at request time), then the game's default, then
+  the site.
+- **What a skin holds** (`games/<slug>/skins/<id>.ts`, with `defineSkin`): an id and a name key; colour, type, shape
+  and motion tokens; the brand mark; wording overrides of the game's own i18n keys; sound cues and art slots, each an
+  asset key.
+- **Slots:** a game declares its art and sound slots. Its default skin fills every slot; other skins name only what
+  they change. That inheritance happens when the skin is resolved, never as a fallback when a file fails to load: a
+  missing asset is still a bug (section 8). Each slot names an asset key; the host loads the resolved skin's files and
+  the panel asks for them by slot (`assets.art("felt")`), never by file. hello's two tables show two felts this way.
+- **Applying it:** the panel host resolves the skin on the server and sets its tokens as CSS variables on the panel's
+  wrapper, not on `:root`, so the hub and shell keep the site skin. Panels use tokens only (Tailwind's theme holds
+  nothing else), so a panel is reskinned without knowing it. Wording reaches the panel through the `t()` it is given.
+- **Checks:** a skin may name only known tokens, slots and wording keys; the default skin fills every slot; text and
+  accent pairs meet WCAG AA contrast (4.5:1); `?skin=` and `GAME_SKINS` accept only the game's own skin ids. Each is a
+  test, and the service refuses to start on an unknown id in `GAME_SKINS`.
+- **The server contract is untouched:** choosing a skin is web-side only; `TableSummary` and `TableResponse` stay
+  VCW's.
+- **VCW:** VCW's table skin is one per plugin and changes the interface only. Several skins per game, and art in a
+  skin, go beyond it; they are proposed to VCW with the `panel` kind (phase 6).

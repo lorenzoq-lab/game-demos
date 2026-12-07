@@ -1,0 +1,11 @@
+node_modules
+.next
+out
+build
+dist
+coverage
+.tools
+package-lock.json
+next-env.d.ts
+# VCW's SDK copy is kept byte for byte (packages/sdk/SOURCE.md)
+packages/sdk/src

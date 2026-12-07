@@ -1,0 +1,31 @@
+{
+  "name": "@game-demos/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prebuild": "tsx ../../tools/validate-env.ts",
+    "build": "next build",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@casino/sdk": "*",
+    "@casino/sdk-additions": "*",
+    "@game-demos/catalog": "*",
+    "@game-demos/shared": "*",
+    "@next/env": "16.2.6",
+    "@t3-oss/env-core": "0.13.11",
+    "next": "16.2.6",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.0",
+    "@testing-library/react": "16.3.2",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "jsdom": "29.1.1",
+    "tailwindcss": "4.3.0"
+  }
+}

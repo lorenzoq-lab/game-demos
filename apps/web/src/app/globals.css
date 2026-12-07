@@ -1,0 +1,55 @@
+/*
+ * Tailwind v4 with design tokens only: the theme drops Tailwind's palette and
+ * maps every colour, font, radius and duration to a --skin-* variable. The site
+ * skin sets those on :root (layout.tsx); a game's skin sets them on its panel's
+ * wrapper. Colours written anywhere else fail `npm run seams:check`.
+ */
+@import "tailwindcss";
+
+@source "../../../../games";
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--skin-bg);
+  --color-surface: var(--skin-surface);
+  --color-surface-raised: var(--skin-surface-raised);
+  --color-text: var(--skin-text);
+  --color-text-muted: var(--skin-text-muted);
+  --color-accent: var(--skin-accent);
+  --color-accent-text: var(--skin-accent-text);
+  --color-border: var(--skin-border);
+  --color-danger: var(--skin-danger);
+  --color-success: var(--skin-success);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-body: var(--skin-font-body);
+  --font-display: var(--skin-font-display);
+
+  --radius-sm: var(--skin-radius-sm);
+  --radius-md: var(--skin-radius-md);
+  --radius-lg: var(--skin-radius-lg);
+
+  --animate-duration-fast: var(--skin-duration-fast);
+  --animate-duration-slow: var(--skin-duration-slow);
+}
+
+@layer base {
+  html {
+    background: var(--skin-bg);
+    color: var(--skin-text);
+    font-family: var(--skin-font-body);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--skin-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition-duration: 0ms !important;
+      animation-duration: 0ms !important;
+    }
+  }
+}

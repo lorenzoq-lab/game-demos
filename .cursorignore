@@ -1,0 +1,9 @@
+# Cursor / agent file access — keep live secrets out of context.
+# Canonical copy: tech-core/processes/templates/cursorignore
+# Product repos: copy to repo root as `.cursorignore`
+#
+# Allow `.env.example` (placeholders only). Block live env files.
+
+.env
+.env.*
+!.env.example

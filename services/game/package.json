@@ -1,0 +1,29 @@
+{
+  "name": "@game-demos/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false --exclude \"../../apps/web/**\" src/main.ts",
+    "start": "tsx src/main.ts --prod",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@casino/sdk": "*",
+    "@game-demos/catalog": "*",
+    "@game-demos/shared": "*",
+    "@next/env": "16.2.6",
+    "@t3-oss/env-core": "0.13.11",
+    "awilix": "13.0.7",
+    "fastify": "5.6.2",
+    "next": "16.2.6",
+    "tsx": "4.23.15",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@jest/globals": "30.5.2",
+    "@swc/core": "1.16.30",
+    "@swc/jest": "0.2.39",
+    "jest": "30.5.2"
+  }
+}

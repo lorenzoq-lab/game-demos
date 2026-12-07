@@ -1,0 +1,22 @@
+{
+  "name": "@game-demos/shared",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./assets": "./src/assets.ts",
+    "./game": "./src/game.ts",
+    "./hub": "./src/hub.ts",
+    "./paths": "./src/paths.ts",
+    "./routes": "./src/routes.ts",
+    "./settings": "./src/settings.ts",
+    "./site": "./src/site.ts",
+    "./skin": "./src/skin.ts",
+    "./tokens": "./src/tokens.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@casino/sdk": "*"
+  }
+}

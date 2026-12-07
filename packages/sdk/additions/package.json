@@ -1,0 +1,14 @@
+{
+  "name": "@casino/sdk-additions",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./panel": "./panel.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@casino/sdk": "*"
+  }
+}

@@ -1,0 +1,1 @@
+node tools/assets.ts pre-push

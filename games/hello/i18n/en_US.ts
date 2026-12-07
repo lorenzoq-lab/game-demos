@@ -1,0 +1,26 @@
+// The hello game's wording in English. Keys start with the game's slug.
+export const en_US: Readonly<Record<string, string>> = {
+  "hello.meta.title": "High or Low",
+  "hello.meta.summary":
+    "Bet on a die: 1 to 3 or 4 to 6. Even money, a new roll every few seconds.",
+  "hello.brand": "High or Low",
+  "hello.skin.default": "Classic",
+  "hello.skin.night": "Night",
+  "hello.round": "Round {round}",
+  "hello.seat.empty": "Empty seat",
+  "hello.seat.sit": "Sit here",
+  "hello.seat.you": "You",
+  "hello.leave": "Leave seat",
+  "hello.bet.amount": "Bet size",
+  "hello.bet.high": "High (4-6)",
+  "hello.bet.low": "Low (1-3)",
+  "hello.bet.placed": "{amount} on {spot}",
+  "hello.phase.waiting": "Place a bet to start the round",
+  "hello.phase.betting": "Betting closes in {seconds} s",
+  "hello.phase.result": "Rolled {roll}",
+  "hello.result.won": "You won {amount}",
+  "hello.result.lost": "No luck this time",
+  "hello.spot.high": "high",
+  "hello.spot.low": "low",
+  "hello.sitFirst": "Take a seat to play",
+};
