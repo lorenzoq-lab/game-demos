@@ -3,7 +3,7 @@
 import { notFound } from "next/navigation";
 import type { GameEntry } from "@game-demos/shared/game";
 import { siteLight } from "@game-demos/shared/site";
-import { chooseSkin, resolveSkin } from "@game-demos/shared/skin";
+import { chooseSkin, colorsToCss, resolveSkin } from "@game-demos/shared/skin";
 import { tokensToCss } from "@game-demos/shared/tokens";
 import { env } from "@/env";
 import { enabledGame, skinSettings } from "@/games";
@@ -55,7 +55,8 @@ export function tablePage(
   return {
     tableId,
     skinId: skin.id,
-    skinStyle: tokensToCss(skin.tokens),
+    // The tokens, then the game's own colours (--game-<slot>).
+    skinStyle: { ...tokensToCss(skin.tokens), ...colorsToCss(skin.colors) },
     dictionary: { ...host, ...game.dictionary, ...skin.wording },
     media: game.assets
       ? {

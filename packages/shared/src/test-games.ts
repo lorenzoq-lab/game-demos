@@ -49,6 +49,7 @@ export function fakeGame(
       ],
       artSlots: [],
       soundSlots: [],
+      colorSlots: [],
       ...skins,
     },
     dictionary: {

@@ -9,4 +9,5 @@ export const helloSkins: GameSkins = {
   others: [nightSkin],
   artSlots: ["felt"],
   soundSlots: [],
+  colorSlots: [],
 };

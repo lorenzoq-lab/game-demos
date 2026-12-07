@@ -7,6 +7,11 @@ import { helloAssets } from "@casino/game-hello/assets";
 import { en_US as helloWording } from "@casino/game-hello/i18n";
 import { helloMeta } from "@casino/game-hello/meta";
 import { helloSkins } from "@casino/game-hello/skins";
+import { liveRoulettePlugin } from "@casino/game-live-roulette";
+import { liveRouletteAssets } from "@casino/game-live-roulette/assets";
+import { en_US as liveRouletteWording } from "@casino/game-live-roulette/i18n";
+import { liveRouletteMeta } from "@casino/game-live-roulette/meta";
+import { liveRouletteSkins } from "@casino/game-live-roulette/skins";
 import type { GameEntry } from "@game-demos/shared/game";
 
 export const games: readonly GameEntry[] = [
@@ -16,5 +21,12 @@ export const games: readonly GameEntry[] = [
     skins: helloSkins,
     dictionary: helloWording,
     assets: helloAssets,
+  },
+  {
+    plugin: liveRoulettePlugin,
+    meta: liveRouletteMeta,
+    skins: liveRouletteSkins,
+    dictionary: liveRouletteWording,
+    assets: liveRouletteAssets,
   },
 ];

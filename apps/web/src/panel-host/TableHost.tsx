@@ -24,7 +24,7 @@ const POLL_MS = 1_000;
 
 export interface HostedTable {
   tableId: string;
-  /** The resolved skin's tokens, as CSS custom properties. */
+  /** The resolved skin's tokens and game colours, as CSS custom properties. */
   skinStyle: Record<string, string>;
   skinId: string;
   /** The site's host wording and the game's, after the skin's overrides. */

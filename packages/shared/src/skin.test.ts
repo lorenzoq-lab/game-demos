@@ -1,7 +1,7 @@
 // Choosing, resolving and checking skins.
 import { describe, expect, it } from "vitest";
 import { siteDark, siteLight } from "./site";
-import { chooseSkin, resolveSkin, skinProblems } from "./skin";
+import { chooseSkin, colorsToCss, resolveSkin, skinProblems } from "./skin";
 import { fakeGame } from "./test-games";
 
 const game = fakeGame("dice");
@@ -35,6 +35,31 @@ describe("resolveSkin", () => {
     expect(skin.tokens.bg).toBe("#101010");
     expect(skin.tokens["radius-md"]).toBe(siteLight["radius-md"]);
   });
+
+  it("overrides game colours by slot, and sets each as --game-<slot>", () => {
+    const coloured = fakeGame(
+      "dice",
+      {},
+      {
+        colorSlots: ["pip", "rim"],
+        others: [
+          { id: "alt", nameKey: "dice.skin.alt", colors: { rim: "#00ff00" } },
+        ],
+      }
+    );
+    coloured.skins.default.colors = { pip: "#ffffff", rim: "#ff0000" };
+    const skin = resolveSkin(
+      siteLight,
+      coloured.skins,
+      coloured.skins.others[0]!
+    );
+    expect(skin.colors).toEqual({ pip: "#ffffff", rim: "#00ff00" });
+    expect(colorsToCss(skin.colors)).toEqual({
+      "--game-pip": "#ffffff",
+      "--game-rim": "#00ff00",
+    });
+    expect(skinProblems(coloured.skins, keys, siteLight)).toEqual([]);
+  });
 });
 
 describe("skinProblems", () => {
@@ -56,6 +81,7 @@ describe("skinProblems", () => {
             wording: { "dice.missing": "x" },
             art: { felt: "felt.webp" },
             sounds: { ding: "ding.mp3" },
+            colors: { glow: "#ffffff" },
           },
         ],
       }
@@ -67,13 +93,31 @@ describe("skinProblems", () => {
     expect(problems).toMatch(/unknown wording key dice.missing/);
     expect(problems).toMatch(/unknown art slot felt/);
     expect(problems).toMatch(/unknown sound cue ding/);
+    expect(problems).toMatch(/unknown colour slot glow/);
+  });
+
+  it("wants game colours as #rrggbb in slots with plain names", () => {
+    const bad = fakeGame(
+      "dice",
+      {},
+      {
+        colorSlots: ["pip", "Bad_Slot"],
+        others: [
+          { id: "alt", nameKey: "dice.skin.alt", colors: { pip: "white" } },
+        ],
+      }
+    );
+    bad.skins.default.colors = { pip: "#ffffff", Bad_Slot: "#000000" };
+    const problems = skinProblems(bad.skins, keys, siteLight).join("\n");
+    expect(problems).toMatch(/colour slot pip must be #rrggbb, not white/);
+    expect(problems).toMatch(/colour slot Bad_Slot: use lowercase words/);
   });
 
   it("wants the default skin to fill every slot and colour", () => {
     const gaps = fakeGame(
       "dice",
       {},
-      { artSlots: ["felt"], soundSlots: ["ding"] }
+      { artSlots: ["felt"], soundSlots: ["ding"], colorSlots: ["pip"] }
     );
     gaps.skins.default.tokens = {
       ...gaps.skins.default.tokens,
@@ -82,6 +126,7 @@ describe("skinProblems", () => {
     const problems = skinProblems(gaps.skins, keys, siteLight).join("\n");
     expect(problems).toMatch(/art slot felt is empty/);
     expect(problems).toMatch(/sound cue ding is empty/);
+    expect(problems).toMatch(/colour slot pip is empty/);
     expect(problems).toMatch(/colour token border is not set/);
   });
 

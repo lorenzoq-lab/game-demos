@@ -137,7 +137,9 @@ async function withDrive(work: () => boolean): Promise<boolean> {
   if (!drive) throw new Error("the drive's settings are missing");
   const port = await freePort();
   const user = "dvc";
-  const pass = randomBytes(24).toString("base64url");
+  // Hex, never base64url: a value starting with "-" is read by DVC's command
+  // line as an option (it failed one push in 64 that way).
+  const pass = randomBytes(24).toString("hex");
   mkdirSync(paths.tools, { recursive: true });
   const log = openSync(join(paths.tools, "rclone-serve.log"), "w");
   const child = spawn(paths.rclone, serveArgs(drive, port), {

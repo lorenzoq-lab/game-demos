@@ -3,6 +3,10 @@
 // the table and passes everything in, so the panel knows nothing of routing,
 // sessions or skins: it renders the view, styles itself with tokens only, and
 // asks for changes through `act`.
+//
+// Styling: the host sets the skin's tokens as --skin-<token> and the game's
+// own colour slots as --game-<slot> on an element around the panel, so a
+// panel writes no colours: it uses token classes and var(--game-<slot>).
 import type { ActionRequest, TableViewBase } from "@casino/sdk";
 
 export interface PanelProps<V extends TableViewBase = TableViewBase> {

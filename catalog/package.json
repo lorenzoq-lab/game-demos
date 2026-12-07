@@ -12,6 +12,7 @@
   "dependencies": {
     "@casino/sdk": "*",
     "@game-demos/shared": "*",
-    "@casino/game-hello": "*"
+    "@casino/game-hello": "*",
+    "@casino/game-live-roulette": "*"
   }
 }

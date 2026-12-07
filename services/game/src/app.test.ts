@@ -114,6 +114,7 @@ const coin: GameEntry = {
     others: [],
     artSlots: [],
     soundSlots: [],
+    colorSlots: [],
   },
   dictionary: {},
 };

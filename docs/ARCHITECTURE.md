@@ -272,7 +272,7 @@ reconnect --auto-confirm` for the person's own sign-in, also when the connection
     built-in modules and syntax Node can strip (`tools/tsconfig.plain.json`), so artists don't need `npm ci`.
 - **Daily:** `npm run assets:pull`, `assets:status`, `assets:add` and `assets:push` with a game's slug, then a normal git
   commit. For each run, rclone serves the team's folder over WebDAV on 127.0.0.1 with a user and password made
-  for that run, and DVC is pointed at it in `.dvc/config.local`. rclone gets the password in its environment; DVC gets
+  for that run (hex: DVC's command line takes a value starting with `-` for an option), and DVC is pointed at it in `.dvc/config.local`. rclone gets the password in its environment; DVC gets
   it on its command line (`dvc remote modify --local`), where other local processes could see it while that command
   runs. It only opens the loopback server for that run, and is removed and rclone stopped when the run ends.
 - **The pre-push hook:** git runs the hooks in `.husky/_` (`core.hooksPath`), so hooks DVC would write to `.git/hooks`
@@ -287,8 +287,10 @@ reconnect --auto-confirm` for the person's own sign-in, also when the connection
   then, with the local copy and cache removed, `assets:pull`, which restored the file byte for byte. Trashing the two
   pushed objects afterwards was refused (Drive's 403, insufficient permissions): the account can add files to the
   folder but not trash them, as a shared drive's Contributor can't. Push and pull need only to add and read files;
-  removing objects from the store (`dvc gc --cloud`, or by hand) needs a manager. Not run yet: real sources, the
-  pre-push check with tracked sources (with none it exits before starting rclone), and setup on macOS or Linux.
+  removing objects from the store (`dvc gc --cloud`, or by hand) needs a manager. The first real sources followed the
+  same day: live-roulette's `assets:add` and `assets:push` (93 objects, about 216 MB), after which `assets:status`
+  reported the cache and the drive in sync. Not run yet: `assets:pull` of real sources on another machine, the
+  pre-push check with tracked sources (it runs once the `.dvc` files are committed), and setup on macOS or Linux.
 
 ## 10. Stack: always vs. when a game needs it
 
@@ -319,7 +321,8 @@ How the skeleton is put together (phase 2):
   the deviations in section 12.
 - **Web:** server components resolve the game, its table and its skin; one client host (`src/panel-host/TableHost`)
   polls and acts. The site skin's tokens are rendered from `@game-demos/shared/site` into the root layout, light and
-  dark. Fonts come from `next/font` (Geist, Geist Mono), which fetches them at build time.
+  dark. Fonts come from `next/font` (Geist, Geist Mono, and Cinzel, not preloaded, for skins that set it as their
+  display font), which fetches them at build time.
 
 ## 11. Testing
 
@@ -372,17 +375,44 @@ Deviations from tech-core:
 
 ## 13. live-roulette (first game)
 
-| From roulette-demo                                                      | Becomes                                                                                                  |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Browser engine (`engine.ts`)                                            | `rules/` (pure engine, Vitest) and `server/` (`GameDef`); the winning number comes from the server's RNG |
-| Single-player screen                                                    | A `panel` UI in `web/` at fixed tables (`live-roulette-1`, `-2`), the player alone at a table            |
-| Dealer and wheel clip choice (`dealerLibrary`, `shuffleBag`)            | Stays in the browser, choosing clips from the server's result                                            |
-| Radix, `@fontsource`, oxlint/oxfmt                                      | Base UI, `next/font`, ESLint/Prettier                                                                    |
-| `NEXT_PUBLIC_MEDIA_URL` with loose S3 files (241 MB of video and sound) | Asset keys in `assets/keys.ts`, delivered under `/live-roulette/<version>/`                              |
-| Python/ffmpeg dealer tools in Docker                                    | `dvc.yaml` processing steps; sources in `src.dvc`                                                        |
-| Amplify hosting                                                         | The game-demos service, at `/live-roulette/`                                                             |
+Moved over from roulette-demo in phase 4, at `/live-roulette/`, with two tables: `live-roulette-1` in the default
+green and gold, `live-roulette-2` in the `burgundy` skin. It keeps its own engine, separate from VCW's `roulette`; its
+id, package and path don't collide with it.
 
-It keeps its own engine, separate from VCW's `roulette`; its id, package and path don't collide with it.
+| From roulette-demo                                           | Becomes                                                                                                                                                              |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser engine (`engine.ts`)                                 | `rules/wheel.ts` (pockets, bet spots, payouts) and `rules/engine.ts`, pure and tested with Vitest; `server/def.ts`, the `GameDef`. The server's RNG draws the number |
+| Single-player screen                                         | The panel in `web/` (`LiveRoulettePanel.tsx`) at fixed tables of six seats, each player playing their own rounds                                                     |
+| Dealer and wheel clip choice (`dealerLibrary`, `shuffleBag`) | Stays in the browser (`web/stage/`), choosing clips for the server's result                                                                                          |
+| Radix, `@fontsource`, lucide, oxlint/oxfmt                   | Plain elements, a few inline icons (`web/Icon.tsx`), Cinzel through `next/font`, ESLint/Prettier. No component library was needed                                    |
+| Loose S3 files under `NEXT_PUBLIC_MEDIA_URL`                 | 74 asset keys in `assets/keys.ts`, delivered under `/live-roulette/<version>/`, video streamed through `assets.url()`                                                |
+| Python/ffmpeg dealer clip tools in Docker                    | Their outputs, as generated sources in `generated.dvc`; the tools stay in roulette-demo until they move to `dvc.yaml` (`docs/TODO.md`)                               |
+| Colours written in the components                            | 28 colour slots in the skins (section 15)                                                                                                                            |
+| Amplify hosting                                              | The game-demos service                                                                                                                                               |
+
+- **Each player's own rounds:** a table seats six, but nobody waits for anyone: each seated player bets and spins at
+  their own pace (owner's choice, phase 4). The state keeps a round per player, and `view` sends each player only
+  their own bets, spin and history, with the seat count.
+- **One chip, one action:** VCW's `ActionRequest` carries only `type`, `seat`, `amount` and `spot` (Zod drops any other
+  field), so a whole layout of bets can't go in one request. Each chip is a `bet` with a spot and an amount, debited
+  through `chipsCommitted`; `unbet`, `undo` and `clear` hand chips back through `chipsPaid`; `rebet` puts the last
+  round's bets back on an empty layout in one action. A round's stake is capped at 10,000.
+- **Spin, then settle:** `spin` draws the number (`rng.int(37)`), moves the bets into the spin and opens the next round,
+  but pays nothing yet. The panel plays the dealer and the wheel, then sends `settle` as the ball lands, and the balance
+  changes then, not before. A spin nobody settles (a closed tab) is paid by `tick` after 30 s; a reload during a spin
+  settles at once. `leave` is refused while a spin is unpaid, and hands back chips still on the layout. The table's
+  `ref` names the round last paid (`live-roulette-1#<round>`).
+- **Media:** the keys are the dealer manifest, 17 dealer clips in WebM and MP4, a close-up of the wheel for each
+  pocket (`wheel/0.webm` to `wheel/36.webm`, WebM only) and two music tracks, the skins' sound cues. The panel reads
+  the manifest with `bytes()`, picks WebM or MP4 by what the browser can play, and streams with `url()`. Sources:
+  `assets/src/` (the raw dealer footage, the wheel close-ups and the music: 56 files, 189 MB) in `src.dvc`;
+  `assets/generated/dealer/` (the processed clips and their manifest: 35 files, 27 MB) in `generated.dvc`. A test
+  checks the keys against the dealer manifest where it has been pulled, and is skipped where it hasn't.
+- **What has run:** `npm run check` (the engine, the `GameDef`, the geometry, the keys and the panel in jsdom), and both
+  tables in the browser at 1440×900: the seat, chips on the filmed table, a winning and a losing spin with the dealer
+  and the wheel close-up, the payout at the ball's landing, rebet, the board view, the keyboard shortcuts, leaving
+  with chips down, and the burgundy skin; no console errors and no media misses. Not tried: a phone or touch screen,
+  Safari, and two players at one table.
 
 ## 14. Risks
 
@@ -414,7 +444,14 @@ interface, its wording and sounds, and the game's art. It never changes rules, l
   the site.
 - **What a skin holds** (`games/<slug>/skins/<id>.ts`, with `defineSkin`): an id and a name key; colour, type, shape
   and motion tokens; the brand mark; wording overrides of the game's own i18n keys; sound cues and art slots, each an
-  asset key.
+  asset key; the game's own colours.
+- **Game colours:** a game that draws its own pictures (live-roulette's printed layout, chips and wheel, in SVG) needs
+  colours the interface tokens don't name. It declares colour slots (`colorSlots` in `skins/skins.ts`, lowercase words
+  joined by `-`); its default skin gives each a `#rrggbb`, and other skins override them by slot, as with tokens. The
+  host sets them on the panel's wrapper as `--game-<slot>`, beside the `--skin-*` tokens. Panels use them through
+  `var(--game-<slot>)` or Tailwind's arbitrary values (`bg-(color:--game-ink)/80`) and mix alpha with `color-mix`,
+  never a literal colour, so `seams:check` still finds no colours outside skins. The contract is written in
+  `packages/sdk/additions/panel.ts`.
 - **Slots:** a game declares its art and sound slots. Its default skin fills every slot; other skins name only what
   they change. That inheritance happens when the skin is resolved, never as a fallback when a file fails to load: a
   missing asset is still a bug (section 8). Each slot names an asset key; the host loads the resolved skin's files and
@@ -422,7 +459,8 @@ interface, its wording and sounds, and the game's art. It never changes rules, l
 - **Applying it:** the panel host resolves the skin on the server and sets its tokens as CSS variables on the panel's
   wrapper, not on `:root`, so the hub and shell keep the site skin. Panels use tokens only (Tailwind's theme holds
   nothing else), so a panel is reskinned without knowing it. Wording reaches the panel through the `t()` it is given.
-- **Checks:** a skin may name only known tokens, slots and wording keys; the default skin fills every slot; text and
+- **Checks:** a skin may name only known tokens, slots, colour slots and wording keys, and colours as `#rrggbb`; the
+  default skin fills every slot and colour slot; text and
   accent pairs meet WCAG AA contrast (4.5:1); `?skin=` and `GAME_SKINS` accept only the game's own skin ids. Each is a
   test, and the service refuses to start on an unknown id in `GAME_SKINS`.
 - **The server contract is untouched:** choosing a skin is web-side only; `TableSummary` and `TableResponse` stay

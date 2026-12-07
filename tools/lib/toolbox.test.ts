@@ -325,18 +325,18 @@ describe("the person's sign-in", () => {
 describe("DVC targets", () => {
   it("are the game's .dvc files and dvc.yaml that exist", () => {
     const have = new Set([
-      "games/live-roulette/assets/src.dvc",
-      "games/live-roulette/dvc.yaml",
+      "games/lucky-wheel/assets/src.dvc",
+      "games/lucky-wheel/dvc.yaml",
     ]);
-    expect(dvcTargets("live-roulette", (p) => have.has(p))).toEqual([
-      "games/live-roulette/assets/src.dvc",
-      "games/live-roulette/dvc.yaml",
+    expect(dvcTargets("lucky-wheel", (p) => have.has(p))).toEqual([
+      "games/lucky-wheel/assets/src.dvc",
+      "games/lucky-wheel/dvc.yaml",
     ]);
     expect(dvcTargets("dice", () => false)).toEqual([]);
   });
 
   it("take only plain slugs", () => {
-    expect(isSlug("live-roulette")).toBe(true);
+    expect(isSlug("lucky-wheel")).toBe(true);
     for (const bad of ["", "../x", "Dice", "a b", "-x", "a/b"])
       expect(isSlug(bad)).toBe(false);
   });

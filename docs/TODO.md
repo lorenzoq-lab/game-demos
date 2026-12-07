@@ -10,15 +10,14 @@ removed as work is done.
    with room to slim it when there is a deployment.
 3. **Assets:** built. Verified: `assets:build` and `assets:report`, `/media` (brotli, gzip, ranges, only listed
    keys) in dev and in a production build, the skins' felt art on both hello tables, Cache Storage reads on a second
-   visit, and `npm run check`. Setup has run on one Windows machine (sign-in, account, team folder, `dvc init`; see
-   ARCHITECTURE.md, section 9, "What has run"). Written and unit-tested but never run: `assets:upload` (no bucket yet)
-   and the `assets:pull/status/add/push` wrappers with real sources. Left for a person, in this order:
-   - Commit `.dvc/` and `.dvcignore`, which `dvc init` made.
+   visit, and `npm run check`. Setup has run on one Windows machine (sign-in, account, team folder, `dvc init`), and
+   live-roulette's sources are on the drive (ARCHITECTURE.md, section 9, "What has run"). Written and unit-tested but
+   never run: `assets:upload` (no bucket yet). Left for a person, in this order:
    - Share `tools/assets.drive.json` (secret, not in git) with each developer outside git, and share the Drive folder
      with the developers and artists as editors.
    - Note here whether rclone asked anything during the sign-in, and whether setup had to open the folder's link.
-   - The first `assets:add` and `assets:push` with real sources (live-roulette's), then `assets:pull` on another
-     machine. A round trip with a throwaway file already worked (ARCHITECTURE.md, section 9, "What has run").
+   - `npm run assets:pull -- live-roulette` on another machine, once the `.dvc` files are committed: the first pull of
+     real sources (a round trip with a throwaway file already worked).
    - A manager of the Drive folder trashes the sync check's leftovers: `files/md5/af/f343bbe0cef591c25f85b3ef3d11c1`
      and `files/md5/81/62c82327c18a29de61ea10af8c940f.dir`, then the empty `files/` folders (nothing refers to them).
    - Hash-lock DVC's Python dependencies: generate a requirements file with hashes (`uv pip compile --generate-hashes`)
@@ -29,8 +28,16 @@ removed as work is done.
    - Not tried: the Docker image since `dist` and the asset folders left its build context, and a container with
      `dist/media` mounted at `/app/dist/media`; a non-default `NEXT_PUBLIC_MEDIA_URL` (Next bakes it into the build,
      the service reads it at start, so build and run must use the same value).
-4. **live-roulette:** its sources go into DVC (`assets:add`), its clips use `assets.url()` to stream. Moved over as in [ARCHITECTURE.md](ARCHITECTURE.md), section 13. It shapes the `panel` kind,
-   which is then proposed to VCW.
+4. **live-roulette:** moved over ([ARCHITECTURE.md](ARCHITECTURE.md), section 13): two tables, each player's own
+   rounds, the dealer footage streamed from sources in DVC. Verified by `npm run check` and in the browser on a
+   desktop. Left:
+   - Move roulette-demo's dealer clip tools (the Python/ffmpeg analysis and processing, and its dealer-clips skill)
+     into `games/live-roulette/dvc.yaml`, so the processed clips and their manifest are built from `src/` instead of
+     kept as generated sources.
+   - `npm run assets:build` with no slug builds every game and stops at the first missing key, so a clone without
+     live-roulette's sources pulled can build only `hello`. CI will need to pull them (read-only) before building.
+   - Try it on a phone and with touch, in Safari (the wheel close-ups are WebM only), and with two players at a table.
+   - Propose the `panel` kind and the game colour slots to VCW (phase 6).
 5. **Further games:** one PR each, chosen after live-roulette is in, following an intake checklist: stack, rules,
    `GameDef`, panel, metadata, tables, asset keys, tests.
 6. **Integration into VCW:** per game, once VCW's plugin kinds and asset step A3 are ready. Agree the asset key

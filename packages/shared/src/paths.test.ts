@@ -4,7 +4,7 @@ import { slugProblem, tableIdProblem } from "./paths";
 
 describe("slugProblem", () => {
   it("accepts lowercase-kebab slugs", () => {
-    expect(slugProblem("live-roulette")).toBeNull();
+    expect(slugProblem("lucky-wheel")).toBeNull();
     expect(slugProblem("dice2")).toBeNull();
   });
 
