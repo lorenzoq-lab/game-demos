@@ -39,7 +39,7 @@ this file alone. On a Windows checkout without symlinks, tech-core's own `CLAUDE
   metadata, its fixed tables, its wording and its skins. `catalog/` is the one list of games.
 - **SDK** (`packages/sdk`): a copy of VCW's `@casino/sdk`. `src/` is VCW's and is never edited here; our additions go
   in `additions/`, the `@casino/sdk-additions` package (see `packages/sdk/SOURCE.md`).
-- **Assets**: sources are versioned with DVC on a Google shared drive through rclone, never in git; delivery files are
+- **Assets**: sources are versioned with DVC in the team's Google Drive folder (named in `tools/assets.drive.json`) through rclone, never in git; delivery files are
   loose files under `<media URL>/<slug>/<version>/`.
 
 ## Local layout
@@ -143,8 +143,11 @@ These add to tech-core's guardrails.
 
 - Agents never run `tools/bootstrap.ps1`, `npm run setup` or `npm run assets:upload`: a person does. (They install
   tools, sign in to Google, or publish.)
-- Never open or print secrets (`.env`, `.env.local`, `.tools/rclone.conf`); report only whether they are set.
+- Never open or print secrets (`.env`, `.env.local`, `tools/assets.drive.json`, `.tools/rclone.conf`); report only
+  whether they are set.
   (`.claude/settings.json` denies reading env files.)
+- `tools/assets.drive.json` (the team's drive folder and OAuth client) is shared only among the project's developers
+  and never committed; `tools/assets.drive.example.json` is its template. (Owner's decision, 2026-12-07.)
 - No infrastructure as code for now. (Owner's decision.)
 
 ### Servers

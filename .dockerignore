@@ -6,6 +6,7 @@ node_modules
 .env
 .env.*
 !.env.example
+tools/assets.drive.json
 coverage
 # Built assets go to the bucket (or are mounted at /app/dist/media for a local
 # container), and asset sources never go in the image.

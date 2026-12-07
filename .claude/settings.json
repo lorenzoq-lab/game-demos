@@ -21,7 +21,11 @@
       "Write(.env.development)",
       "Write(.env.production)",
       "Write(.env.staging)",
-      "Write(.env.test)"
+      "Write(.env.test)",
+      "Read(tools/assets.drive.json)",
+      "Edit(tools/assets.drive.json)",
+      "Write(tools/assets.drive.json)",
+      "Read(.tools/rclone.conf)"
     ]
   },
   "hooks": {

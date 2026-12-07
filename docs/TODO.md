@@ -5,19 +5,22 @@ removed as work is done.
 
 ## Phases
 
-1. **Repository setup:** done, except the first commit. Work happens on `main` for now.
+1. **Repository setup:** done. Work happens on `main` for now.
 2. **Skeleton and skins:** done. The Docker image builds and runs (healthy, stops cleanly on SIGTERM); it is 776 MB,
    with room to slim it when there is a deployment.
 3. **Assets:** built. Verified: `assets:build` and `assets:report`, `/media` (brotli, gzip, ranges, only listed
    keys) in dev and in a production build, the skins' felt art on both hello tables, Cache Storage reads on a second
-   visit, and `npm run check`. Written and unit-tested but never run: `assets:upload` (no bucket yet), and
-   `bootstrap.ps1`, `npm run setup` and the `assets:pull/status/add/push` wrappers (no shared drive yet; agents don't
-   run them). Left for a person, in this order:
-   - Create the Workspace shared drive and the Google Cloud OAuth client (Internal, Desktop app); put the drive's ID in
-     `tools/assets.drive.json` and share the client ID and secret with the team.
-   - Run `tools/bootstrap.ps1` (or `npm run setup`) on one machine: the first real run of the setup, the sign-in
-     (`rclone config reconnect` may ask questions setup doesn't answer), `dvc init` and the WebDAV round trip. Commit
-     `.dvc/` and `.dvcignore`, then fix what it finds.
+   visit, and `npm run check`. Setup has run on one Windows machine (sign-in, account, team folder, `dvc init`; see
+   ARCHITECTURE.md, section 9, "What has run"). Written and unit-tested but never run: `assets:upload` (no bucket yet)
+   and the `assets:pull/status/add/push` wrappers with real sources. Left for a person, in this order:
+   - Commit `.dvc/` and `.dvcignore`, which `dvc init` made.
+   - Share `tools/assets.drive.json` (secret, not in git) with each developer outside git, and share the Drive folder
+     with the developers and artists as editors.
+   - Note here whether rclone asked anything during the sign-in, and whether setup had to open the folder's link.
+   - The first `assets:add` and `assets:push` with real sources (live-roulette's), then `assets:pull` on another
+     machine. A round trip with a throwaway file already worked (ARCHITECTURE.md, section 9, "What has run").
+   - A manager of the Drive folder trashes the sync check's leftovers: `files/md5/af/f343bbe0cef591c25f85b3ef3d11c1`
+     and `files/md5/81/62c82327c18a29de61ea10af8c940f.dir`, then the empty `files/` folders (nothing refers to them).
    - Hash-lock DVC's Python dependencies: generate a requirements file with hashes (`uv pip compile --generate-hashes`)
      and have setup install from it; today DVC is pinned by version only.
    - When there is a bucket: set `S3_*` in `.env`, have its manager make the prefix readable and set CORS, then run

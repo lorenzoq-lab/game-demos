@@ -1,0 +1,8 @@
+{
+  "$comment": "Template for tools/assets.drive.json, the team's drive settings (docs/ARCHITECTURE.md, section 9). The real file is not in git: get it from a developer on the project and put it at tools/assets.drive.json. folderId is the Google Drive folder DVC keeps sources in (the ID at the end of its link); clientId and clientSecret are the team's Google OAuth client (a Desktop app, set to Internal); workspaceDomain, optional, refuses accounts outside that domain.",
+  "remote": "game-demos-drive",
+  "folderId": "<the Drive folder's ID>",
+  "clientId": "<…apps.googleusercontent.com>",
+  "clientSecret": "<the client's secret>",
+  "workspaceDomain": null
+}

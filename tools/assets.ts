@@ -29,6 +29,7 @@ import {
   dvcTargets,
   hasSection,
   isSlug,
+  loadDriveSettings,
   platformKey,
   serveArgs,
   serveEnv,
@@ -38,9 +39,13 @@ import {
 } from "./lib/toolbox.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const drive = JSON.parse(
-  readFileSync(join(root, "tools", "assets.drive.json"), "utf8")
-) as DriveSettings;
+// The drive's settings are kept out of git: missing on a fresh clone until a
+// developer on the project shares the file.
+const driveFile = join(root, "tools", "assets.drive.json");
+const loaded = loadDriveSettings(
+  existsSync(driveFile) ? readFileSync(driveFile, "utf8") : null
+);
+const drive: DriveSettings | null = "drive" in loaded ? loaded.drive : null;
 const paths = toolPaths(root, platformKey(process.platform, process.arch));
 const env = toolEnv(process.env, paths, delimiter);
 const say = (line: string): void => void process.stdout.write(`${line}\n`);
@@ -65,6 +70,7 @@ function dvc(
 
 /** Whether this checkout has what the commands need; the reason when not. */
 function notSetUp(): string | null {
+  if (!drive) return "problem" in loaded ? loaded.problem : "no drive settings";
   if (!existsSync(paths.dvc) || !existsSync(paths.rclone))
     return "the tools aren't installed";
   if (!existsSync(join(root, ".dvc", "config")))
@@ -127,6 +133,8 @@ function listening(
 
 /** Runs `work` with DVC's remote served from the shared drive for this run only. */
 async function withDrive(work: () => boolean): Promise<boolean> {
+  // Only called once notSetUp() has passed, which needs the settings.
+  if (!drive) throw new Error("the drive's settings are missing");
   const port = await freePort();
   const user = "dvc";
   const pass = randomBytes(24).toString("base64url");

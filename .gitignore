@@ -27,6 +27,10 @@ coverage/
 .env.*
 !.env.example
 
+# The team's drive settings and OAuth client: shared only among the project's
+# developers, never in git (template: tools/assets.drive.example.json)
+/tools/assets.drive.json
+
 # Local settings
 .claude/settings.local.json
 .DS_Store

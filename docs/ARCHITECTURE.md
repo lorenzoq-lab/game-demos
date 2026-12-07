@@ -19,20 +19,20 @@ moving its folder.
 
 ## 2. Decisions
 
-| Area               | Decision                                                                                                                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Frontend           | Next.js 16 App Router, React 19, strict TypeScript                                                                                                           |
-| Backend            | Fastify with Next mounted in the same process (tech-core's `single-process-poc.md`), the backend guide's layout, Awilix (`InjectionMode.CLASSIC`), Zod, Pino |
-| Game contract      | A copy of VCW's `@casino/sdk` in `packages/sdk`. Games are plugins with a server-side `GameDef`                                                              |
-| Gameplay authority | The server: rules, randomness, bets and ledger. Play chips only, guests only                                                                                 |
-| Real-time          | Table state is polled (tech-core's frontend guide and VCW). No WebSockets until polling is measured too slow                                                 |
-| Tables             | A fixed list per game, opened at startup                                                                                                                     |
-| Assets (delivery)  | One uniform kind: loose files in per-game versioned folders with a manifest, in VCW's delivery format                                                        |
-| Assets (sources)   | DVC through `rclone serve webdav`, stored on a Google Workspace shared drive. Artists commit, with an automated setup; tools kept in `.tools/`               |
-| Tests              | As in VCW: Jest in `services/`; Vitest everywhere else (`packages/*`, `games/*`, `apps/web`), with React Testing Library for web code                        |
-| Versions           | Exact pins, matching VCW: Next 16.2.6, React 19.2.6, TypeScript 5.9.3, Fastify 5.6, Vitest 4.1.7, Jest 30                                                    |
-| Skins              | Several per game, chosen per table or deployment, over the site skin; tokens, wording, sound and art (section 15)                                            |
-| Infrastructure     | Out of scope for now ([TODO.md](TODO.md))                                                                                                                    |
+| Area               | Decision                                                                                                                                                                                                              |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend           | Next.js 16 App Router, React 19, strict TypeScript                                                                                                                                                                    |
+| Backend            | Fastify with Next mounted in the same process (tech-core's `single-process-poc.md`), the backend guide's layout, Awilix (`InjectionMode.CLASSIC`), Zod, Pino                                                          |
+| Game contract      | A copy of VCW's `@casino/sdk` in `packages/sdk`. Games are plugins with a server-side `GameDef`                                                                                                                       |
+| Gameplay authority | The server: rules, randomness, bets and ledger. Play chips only, guests only                                                                                                                                          |
+| Real-time          | Table state is polled (tech-core's frontend guide and VCW). No WebSockets until polling is measured too slow                                                                                                          |
+| Tables             | A fixed list per game, opened at startup                                                                                                                                                                              |
+| Assets (delivery)  | One uniform kind: loose files in per-game versioned folders with a manifest, in VCW's delivery format                                                                                                                 |
+| Assets (sources)   | DVC through `rclone serve webdav`, stored in the team's Google Drive folder (named in `tools/assets.drive.json`), signed in with Workspace accounts. Artists commit, with an automated setup; tools kept in `.tools/` |
+| Tests              | As in VCW: Jest in `services/`; Vitest everywhere else (`packages/*`, `games/*`, `apps/web`), with React Testing Library for web code                                                                                 |
+| Versions           | Exact pins, matching VCW: Next 16.2.6, React 19.2.6, TypeScript 5.9.3, Fastify 5.6, Vitest 4.1.7, Jest 30                                                                                                             |
+| Skins              | Several per game, chosen per table or deployment, over the site skin; tokens, wording, sound and art (section 15)                                                                                                     |
+| Infrastructure     | Out of scope for now ([TODO.md](TODO.md))                                                                                                                                                                             |
 
 ## 3. How requests are routed
 
@@ -88,7 +88,7 @@ games/<slug>/                 package @casino/game-<slug>
   dvc.yaml                    processing steps into assets/build/, where a game has them
   assets.lock.json            the pinned asset version
 tools/                        check, typecheck, test, seams:check, validate:env, sdk:diff; assets-build, -report,
-                              -upload (tsx); setup.ts, assets.ts, bootstrap.ps1, tools.lock.json, assets.drive.json
+                              -upload (tsx); setup.ts, assets.ts, bootstrap.ps1, tools.lock.json, assets.drive.example.json
                               (plain Node, built-in modules only)
 dist/media/                   gitignored: built asset versions, served at /media locally
 docs/                         ARCHITECTURE.md, TODO.md, reports/
@@ -226,27 +226,52 @@ VCW's loose-file format, a folder per game. The rules are in `packages/shared/sr
 - **Exception:** hello's sources are two hand-made SVGs of a few hundred bytes, committed in `games/hello/assets/src/`
   (owner's decision, 2026-12-07), so the asset pipeline runs on a fresh clone and in CI without the drive. Every real
   game keeps its sources in DVC.
-- **Storage:** a Workspace shared drive with a Google Cloud OAuth client set to Internal. Developers and artists are
-  Content managers, the CI service account a Viewer, one or two leads Managers. Nobody edits `dvcstore/` by hand. A
-  lead puts the shared drive's ID in `tools/assets.drive.json` once it exists; setup refuses until then.
+- **Storage:** the team's Google Drive folder, named in `tools/assets.drive.json`, with DVC's store at its root.
+  Developers and artists can edit it, the CI service account only read it, and one or two leads manage it. Nobody
+  edits it by hand. `tools/assets.drive.json` is the team's shared config: the folder's ID (`folderId`, rclone's
+  `root_folder_id`), the rclone remote's name, the team's OAuth client (`clientId`, `clientSecret`) and, optionally,
+  a Workspace domain to hold accounts to (`workspaceDomain`). It is a secret file, shared only among the project's
+  developers and never in git (owner's decision, 2026-12-07): it is ignored, kept out of the Docker build context and
+  of agents' reach (`.claude/settings.json`, `.cursorignore`), and the history was rewritten so no commit ever held
+  it. `tools/assets.drive.example.json`, committed, is its template. Without it, setup installs the tools and stops
+  with the reason, `doctor` reports it, and the asset commands and the pre-push check skip; no message quotes its
+  values. Whether the folder sits in a shared drive or in
+  someone's My Drive, the settings are the same: rclone 1.76.0 asks Drive for items from all drives (read in its
+  source, not yet run against a folder inside a shared drive).
+- **Sign-in:** each person signs in with their own individual Google Workspace account: an OAuth sign-in in the
+  browser, through the team's Google Cloud OAuth client, a Desktop app set to Internal, so Google lets only the
+  Workspace's users sign in. Its ID and secret are in the shared config, so nobody enters anything; the client alone
+  gives access to nothing without a person's sign-in. rclone's own shared client isn't used: rclone 1.76.0 says it is being
+  retired and stops working during 2026, and with no client rclone asks for one. After the sign-in setup asks Google
+  Drive which account the connection acts as (`about.get`, allowed by the drive scope, with the token rclone keeps,
+  never printed) and shows it. If `workspaceDomain` is set, an account outside it is refused (one exact domain:
+  secondary domains or subdomains are refused too). Who may use the sources is decided by who the folder is shared
+  with; a CI service account would need its own way in, outside setup.
 - **Setup:**
   - `tools/bootstrap.ps1` needs only git and Windows PowerShell 5.1. When no Node 24 is on `PATH` it downloads the
     portable Node pinned in `tools/tools.lock.json` into `.tools/node`, checks its SHA-256 before unpacking, then runs
     setup with it.
-  - `npm run setup`, safe to run again, installs what is missing into `.tools/`: uv and rclone, each download checked
-    against the SHA-256 in `tools/tools.lock.json` (copied from the publishers' own checksum files) before it is
-    unpacked; the pinned Python, through uv, which checks its own downloads; DVC with WebDAV support, through uv,
-    pinned by version but not by hash (its Python dependencies aren't hash-locked yet: `docs/TODO.md`). Then the
-    drive's section in `.tools/rclone.conf`, asking once for the team's client ID and secret (kept only there, and off
-    the command line) and running `rclone config reconnect` for the person's own Google sign-in; `dvc init` with
-    analytics off and the `drive` remote, if the repository has no `.dvc/` yet; and the git identity. `npm run doctor`
-    (`setup --check`) only reports.
+  - `npm run setup`, safe to run again, asks nothing. It installs what is missing into `.tools/`: uv and rclone, each
+    download checked against the SHA-256 in `tools/tools.lock.json` (copied from the publishers' own checksum files)
+    before it is unpacked; the pinned Python, through uv, which checks its own downloads; DVC with WebDAV support,
+    through uv, pinned by version but not by hash (its Python dependencies aren't hash-locked yet: `docs/TODO.md`).
+    Then the drive's section in `.tools/rclone.conf`, written from the shared config alone (the team's client, the
+    team's folder as its root, the drive scope; setup refuses while the config has no client); `rclone config
+reconnect --auto-confirm` for the person's own sign-in, also when the connection exists but has no sign-in yet
+    (the flag takes the defaults of rclone's questions: use the browser, replace an earlier sign-in, don't make it a
+    shared drive's connection); the account check; the folder check (Drive's `files.get` on `folderId`, with all
+    drives: listing the folder through rclone can't tell an empty folder from one the account can't see; a read-only
+    folder fails, as pushing needs to add files; and as Drive often shows a folder shared by link only once the
+    account has opened it, setup opens the link in the browser, waits for Enter and checks again, up to three times);
+    `dvc init` with analytics off and the `drive` remote, if the repository has no `.dvc/` yet; and the git identity.
+    `npm run setup -- --sign-in` signs in again, with another account for example. `npm run doctor`
+    (`setup --check`) only reports, the signed-in account and the folder included.
   - The tools run with `.tools/` first on `PATH` and with `UV_*`, `RCLONE_CONFIG` and `DVC_NO_ANALYTICS` set, so the
     pinned tools are always the ones used.
   - The setup and asset wrappers (`tools/setup.ts`, `tools/assets.ts`, `tools/lib/toolbox.ts`) use only Node's
     built-in modules and syntax Node can strip (`tools/tsconfig.plain.json`), so artists don't need `npm ci`.
 - **Daily:** `npm run assets:pull`, `assets:status`, `assets:add` and `assets:push` with a game's slug, then a normal git
-  commit. For each run, rclone serves the drive's `dvcstore/` over WebDAV on 127.0.0.1 with a user and password made
+  commit. For each run, rclone serves the team's folder over WebDAV on 127.0.0.1 with a user and password made
   for that run, and DVC is pointed at it in `.dvc/config.local`. rclone gets the password in its environment; DVC gets
   it on its command line (`dvc remote modify --local`), where other local processes could see it while that command
   runs. It only opens the loopback server for that run, and is removed and rclone stopped when the run ends.
@@ -254,9 +279,16 @@ VCW's loose-file format, a folder per game. The rules are in `packages/shared/sr
   never run and `dvc install` isn't used. `.husky/pre-push` runs `node tools/assets.ts pre-push`, which fails a push
   whose DVC-tracked sources aren't on the drive, and skips the check where DVC isn't set up.
 - **What has run:** the checks, the tests of every decision these scripts make (`tools/lib/toolbox.test.ts`), the
-  wrappers' usage and skip paths, `doctor`, and a parse of `bootstrap.ps1`. Setup, the downloads, the Google sign-in,
-  DVC and rclone have never run here: agents don't run them, and the shared drive doesn't exist yet. The first person
-  to run setup is its first test.
+  wrappers' usage and skip paths, `doctor`, and a parse of `bootstrap.ps1`. A person has run setup on one Windows
+  machine, with the team's client and folder: `doctor` reports the pinned tools, the drive connection, the signed-in
+  Workspace account, the team folder (writable) and DVC in the repository. A sync round trip ran there on
+  2026-12-07 with a throwaway game and a 49-byte file: `assets:add`, `assets:status` (rclone served the folder on
+  loopback, DVC reached it, the per-run password was removed and rclone stopped afterwards), `assets:push` (2 files),
+  then, with the local copy and cache removed, `assets:pull`, which restored the file byte for byte. Trashing the two
+  pushed objects afterwards was refused (Drive's 403, insufficient permissions): the account can add files to the
+  folder but not trash them, as a shared drive's Contributor can't. Push and pull need only to add and read files;
+  removing objects from the store (`dvc gc --cloud`, or by hand) needs a manager. Not run yet: real sources, the
+  pre-push check with tracked sources (with none it exits before starting rclone), and setup on macOS or Linux.
 
 ## 10. Stack: always vs. when a game needs it
 
@@ -325,18 +357,18 @@ How the skeleton is put together (phase 2):
 
 Deviations from tech-core:
 
-| Deviation                                                                                   | Why                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Source assets in DVC on a shared drive, not Perforce (infrastructure guide, stack baseline) | Perforce licensing grows with the team; it is a second version-control system beside git, where DVC versions assets as pointer files committed with the code that uses them; DVC and rclone run from npm scripts and CI with nothing new to host. Accepted: command line only (no artist GUI), no exclusive locking (say in chat before editing a shared source file), Drive API quotas |
-| `games/*` packages added to the single-process layout                                       | One folder per game, as VCW's plugins are laid out                                                                                                                                                                                                                                                                                                                                      |
-| The table API is served on the page's own origin by Fastify, with no Next API proxy         | The single-process guide's shape                                                                                                                                                                                                                                                                                                                                                        |
-| Vitest, not Jest, outside `services/`                                                       | VCW's split: its SDK and game tests import Vitest, and copied files are never edited                                                                                                                                                                                                                                                                                                    |
-| Several skins per game, with art and sound (VCW: one interface-only skin per table plugin)  | Owner's decision (2026-12-07): prototypes are shown in more than one look; proposed to VCW with the `panel` kind                                                                                                                                                                                                                                                                        |
-| Routes registered explicitly, not with `@fastify/autoload`                                  | Four route files don't need it, and autoload's run-time imports are untried under Jest's CommonJS transform; revisit if routes multiply                                                                                                                                                                                                                                                 |
-| Awilix without `@fastify/awilix`; Zod in the routes without `fastify-type-provider-zod`     | Neither is needed yet: the container is built per app (tests get their own), and the type provider pulls in Swagger for OpenAPI docs, which come later                                                                                                                                                                                                                                  |
-| `.env` at the repository root, not `apps/web/.env`                                          | One process and one set of settings for the service and the web app; the env-file deny rules cover the root                                                                                                                                                                                                                                                                             |
-| Asset artist tooling on plain Node, outside the npm workspaces                              | Artists run setup and the asset commands without `npm ci`; the scripts use built-in modules only                                                                                                                                                                                                                                                                                        |
-| A copy of VCW's SDK, with additions                                                         | game-demos has to build games before VCW defines every plugin kind; additions are proposed back                                                                                                                                                                                                                                                                                         |
+| Deviation                                                                                          | Why                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source assets in DVC in a Google Drive folder, not Perforce (infrastructure guide, stack baseline) | Perforce licensing grows with the team; it is a second version-control system beside git, where DVC versions assets as pointer files committed with the code that uses them; DVC and rclone run from npm scripts and CI with nothing new to host. Accepted: command line only (no artist GUI), no exclusive locking (say in chat before editing a shared source file), Drive API quotas |
+| `games/*` packages added to the single-process layout                                              | One folder per game, as VCW's plugins are laid out                                                                                                                                                                                                                                                                                                                                      |
+| The table API is served on the page's own origin by Fastify, with no Next API proxy                | The single-process guide's shape                                                                                                                                                                                                                                                                                                                                                        |
+| Vitest, not Jest, outside `services/`                                                              | VCW's split: its SDK and game tests import Vitest, and copied files are never edited                                                                                                                                                                                                                                                                                                    |
+| Several skins per game, with art and sound (VCW: one interface-only skin per table plugin)         | Owner's decision (2026-12-07): prototypes are shown in more than one look; proposed to VCW with the `panel` kind                                                                                                                                                                                                                                                                        |
+| Routes registered explicitly, not with `@fastify/autoload`                                         | Four route files don't need it, and autoload's run-time imports are untried under Jest's CommonJS transform; revisit if routes multiply                                                                                                                                                                                                                                                 |
+| Awilix without `@fastify/awilix`; Zod in the routes without `fastify-type-provider-zod`            | Neither is needed yet: the container is built per app (tests get their own), and the type provider pulls in Swagger for OpenAPI docs, which come later                                                                                                                                                                                                                                  |
+| `.env` at the repository root, not `apps/web/.env`                                                 | One process and one set of settings for the service and the web app; the env-file deny rules cover the root                                                                                                                                                                                                                                                                             |
+| Asset artist tooling on plain Node, outside the npm workspaces                                     | Artists run setup and the asset commands without `npm ci`; the scripts use built-in modules only                                                                                                                                                                                                                                                                                        |
+| A copy of VCW's SDK, with additions                                                                | game-demos has to build games before VCW defines every plugin kind; additions are proposed back                                                                                                                                                                                                                                                                                         |
 
 ## 13. live-roulette (first game)
 

@@ -7,3 +7,7 @@
 .env
 .env.*
 !.env.example
+
+# The team's drive settings and OAuth client, and rclone's sign-in tokens.
+tools/assets.drive.json
+.tools/rclone.conf

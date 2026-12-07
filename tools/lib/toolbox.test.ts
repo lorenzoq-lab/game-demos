@@ -2,17 +2,28 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  accountProblem,
   download,
+  DRIVE_SETTINGS_MISSING,
   driveSection,
+  driveToken,
+  folderAccess,
+  folderApiUrl,
+  folderLink,
   dvcInstallArgs,
   dvcRemoteUrl,
   dvcTargets,
   hasSection,
   isSlug,
+  loadDriveSettings,
+  parseDomain,
+  parseFolderId,
   platformKey,
   serveArgs,
   serveEnv,
+  settingsProblem,
   SetupError,
+  signInArgs,
   toolEnv,
   toolPaths,
   verify,
@@ -25,8 +36,10 @@ const lock = JSON.parse(
 ) as ToolsLock;
 const drive: DriveSettings = {
   remote: "game-demos-drive",
-  folder: "dvcstore",
-  sharedDriveId: "0ABCdefGHIjkl",
+  folderId: "1AbCdEfGhIjKlMnOpQrStUvWxYz012345",
+  clientId: "123-abc.apps.googleusercontent.com",
+  clientSecret: "GOCSPX-test",
+  workspaceDomain: "example.com",
 };
 
 describe("tools.lock.json", () => {
@@ -105,28 +118,113 @@ describe("platforms and paths", () => {
   });
 });
 
-describe("the drive", () => {
-  it("writes rclone's section for the shared drive", () => {
-    const section = driveSection(drive, "id.apps", "s3cret");
-    expect(section).toContain("[game-demos-drive]\ntype = drive\n");
-    expect(section).toContain("team_drive = 0ABCdefGHIjkl\n");
-    expect(hasSection(`x\r\n${section}`, "game-demos-drive")).toBe(true);
+describe("the drive's settings", () => {
+  // The real file is kept out of git; only its template is committed.
+  it("have a committed template with every setting", () => {
+    const example = JSON.parse(
+      readFileSync(
+        new URL("../assets.drive.example.json", import.meta.url),
+        "utf8"
+      )
+    ) as Record<string, unknown>;
+    expect(Object.keys(example).filter((k) => k !== "$comment")).toEqual(
+      Object.keys(drive)
+    );
+  });
+
+  it("are loaded from the file's text, and refused with a reason that never quotes them", () => {
+    expect(loadDriveSettings(JSON.stringify(drive))).toEqual({ drive });
+    expect(loadDriveSettings(null)).toEqual({
+      problem: DRIVE_SETTINGS_MISSING,
+    });
+    expect(DRIVE_SETTINGS_MISSING).toMatch(/isn't in git.*example/);
+    expect(loadDriveSettings("{nope")).toEqual({
+      problem: "tools/assets.drive.json isn't valid JSON",
+    });
+    expect(loadDriveSettings("[]")).toEqual({
+      problem: "tools/assets.drive.json isn't a JSON object",
+    });
+    expect(loadDriveSettings("{}")).toEqual({
+      problem: expect.stringMatching(/needs remote, folderId/),
+    });
+    const leaky = loadDriveSettings(
+      JSON.stringify({ ...drive, clientSecret: "has a space" })
+    );
+    expect(JSON.stringify(leaky)).not.toContain("has a space");
+  });
+
+  it("take a folder's ID or its URL", () => {
+    expect(parseFolderId(" 1AbCdEfGhIjKlMnOpQr ")).toBe("1AbCdEfGhIjKlMnOpQr");
+    expect(
+      parseFolderId(
+        "https://drive.google.com/drive/u/0/folders/1AbCdEfGhIjKlMnOpQr?usp=drive_link"
+      )
+    ).toBe("1AbCdEfGhIjKlMnOpQr");
+    for (const bad of ["", "short", "has space in it", "a/b/c/d/e/f"])
+      expect(parseFolderId(bad)).toBeNull();
+  });
+
+  it("take a domain, @domain or an address in it", () => {
+    expect(parseDomain("Example.com")).toBe("example.com");
+    expect(parseDomain("@example.com")).toBe("example.com");
+    expect(parseDomain("ana@studio.example.com")).toBe("studio.example.com");
+    for (const bad of ["", "example", "exa mple.com", "@"])
+      expect(parseDomain(bad)).toBeNull();
+  });
+
+  it("refuse a bad folder, client, remote or domain", () => {
+    expect(settingsProblem(drive)).toBeNull();
+    expect(settingsProblem({ ...drive, workspaceDomain: null })).toBeNull();
+    expect(
+      settingsProblem({ ...drive, clientId: null, clientSecret: null })
+    ).toBeNull();
+    expect(settingsProblem({ ...drive, clientSecret: null })).toMatch(
+      /both set or both null/
+    );
+    expect(settingsProblem({ ...drive, clientId: "123-abc" })).toMatch(
+      /clientId/
+    );
+    expect(settingsProblem({ ...drive, clientSecret: "a b" })).toMatch(
+      /clientSecret/
+    );
+    expect(settingsProblem({ ...drive, folderId: "x" })).toMatch(/folderId/);
+    expect(settingsProblem({ ...drive, remote: "a b" })).toMatch(/remote/);
+    expect(
+      settingsProblem({ ...drive, workspaceDomain: "Example.com" })
+    ).toMatch(/workspaceDomain/);
+  });
+});
+
+describe("the drive's connection", () => {
+  it("writes rclone's section from the shared config: the team's client and folder", () => {
+    expect(driveSection(drive)).toBe(
+      [
+        "[game-demos-drive]",
+        "type = drive",
+        "client_id = 123-abc.apps.googleusercontent.com",
+        "client_secret = GOCSPX-test",
+        "scope = drive",
+        `root_folder_id = ${drive.folderId}`,
+        "",
+      ].join("\n")
+    );
+    expect(driveSection(drive)).not.toContain("team_drive");
+    expect(hasSection(`x\r\n${driveSection(drive)}`, "game-demos-drive")).toBe(
+      true
+    );
     expect(hasSection("[other]\n", "game-demos-drive")).toBe(false);
   });
 
-  it("refuses until a lead names the shared drive, and refuses line breaks", () => {
+  it("refuses bad settings, and refuses without the team's client", () => {
+    expect(() => driveSection({ ...drive, folderId: "no" })).toThrow(
+      /folderId/
+    );
+    expect(() => driveSection({ ...drive, remote: "a]\n[b" })).toThrow(
+      /remote/
+    );
     expect(() =>
-      driveSection({ ...drive, sharedDriveId: null }, "a", "b")
-    ).toThrow(/sharedDriveId/);
-    expect(() => driveSection(drive, "a\n[evil]", "b")).toThrow(/line break/);
-    expect(() => driveSection(drive, "a", "")).toThrow(/client secret/);
-  });
-
-  it("the committed settings don't name a drive yet", () => {
-    const committed = JSON.parse(
-      readFileSync(new URL("../assets.drive.json", import.meta.url), "utf8")
-    ) as DriveSettings;
-    expect(committed.sharedDriveId).toBeNull();
+      driveSection({ ...drive, clientId: null, clientSecret: null })
+    ).toThrow(/no clientId and clientSecret yet/);
   });
 
   it("serves on loopback, with the credentials in the environment only", () => {
@@ -134,7 +232,7 @@ describe("the drive", () => {
     expect(args).toEqual([
       "serve",
       "webdav",
-      "game-demos-drive:dvcstore",
+      "game-demos-drive:",
       "--addr",
       "127.0.0.1:41234",
     ]);
@@ -144,6 +242,83 @@ describe("the drive", () => {
       RCLONE_PASS: "pw",
     });
     expect(dvcRemoteUrl(41234)).toBe("webdav://127.0.0.1:41234");
+  });
+});
+
+describe("the person's sign-in", () => {
+  const conf = [
+    "[other]",
+    "type = drive",
+    'token = {"access_token":"not-this-one"}',
+    "",
+    "[game-demos-drive]",
+    "type = drive",
+    "scope = drive",
+    'token = {"access_token":"ya29.abc","expiry":"2026-12-07T10:00:00Z"}',
+    "",
+  ].join("\r\n");
+
+  it("signs in through the browser, answering rclone's questions with their defaults", () => {
+    expect(signInArgs("game-demos-drive")).toEqual([
+      "config",
+      "reconnect",
+      "game-demos-drive:",
+      "--auto-confirm",
+    ]);
+  });
+
+  it("reads the drive's own access token", () => {
+    expect(driveToken(conf, "game-demos-drive")).toBe("ya29.abc");
+    expect(driveToken(conf, "missing")).toBeNull();
+    expect(
+      driveToken("[game-demos-drive]\ntoken = {bad}", "game-demos-drive")
+    ).toBeNull();
+  });
+
+  it("asks Drive about the team folder itself, on any drive", () => {
+    expect(folderLink("1AbCdEfGhIjKlMnOpQr")).toBe(
+      "https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQr"
+    );
+    const url = new URL(folderApiUrl("1AbCdEfGhIjKlMnOpQr"));
+    expect(url.pathname).toBe("/drive/v3/files/1AbCdEfGhIjKlMnOpQr");
+    expect(url.searchParams.get("supportsAllDrives")).toBe("true");
+    expect(url.searchParams.get("fields")).toContain("canAddChildren");
+  });
+
+  it("tells what the account can do with the folder", () => {
+    const folder = "application/vnd.google-apps.folder";
+    expect(
+      folderAccess(200, {
+        name: "Game sources",
+        mimeType: folder,
+        capabilities: { canAddChildren: true },
+      })
+    ).toEqual({ kind: "ok", name: "Game sources" });
+    expect(
+      folderAccess(200, {
+        name: "Game sources",
+        mimeType: folder,
+        capabilities: { canAddChildren: false },
+      })
+    ).toEqual({ kind: "read-only", name: "Game sources" });
+    expect(folderAccess(200, { mimeType: "image/png" })).toEqual({
+      kind: "not-a-folder",
+    });
+    expect(folderAccess(404, {})).toEqual({ kind: "not-found" });
+    expect(folderAccess(401, {})).toEqual({ kind: "signed-out" });
+    expect(folderAccess(403, {})).toEqual({ kind: "error", status: 403 });
+    expect(folderAccess(200, null)).toEqual({ kind: "error", status: 200 });
+  });
+
+  it("accepts only the Workspace's accounts", () => {
+    expect(accountProblem("Ana@Example.com", "example.com")).toBeNull();
+    expect(accountProblem("ana@gmail.com", "example.com")).toBe(
+      "ana@gmail.com isn't a example.com Google Workspace account"
+    );
+    expect(accountProblem("ana@sub.example.com", "example.com")).toMatch(
+      /isn't/
+    );
+    expect(accountProblem("", "example.com")).toMatch(/didn't give/);
   });
 });
 
