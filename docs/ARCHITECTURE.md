@@ -356,10 +356,10 @@ How the skeleton is put together (phase 2):
   in the root `vitest.config.ts`. Web code adds React Testing Library and jsdom; tests sit next to the code, with
   explicit imports and dotted `data-testid` values. This is VCW's split: its SDK and game tests import Vitest, and
   games move there unchanged.
-- `npm test` runs Vitest, then Jest. `npm run check` runs Prettier, ESLint, type checks (the plain-Node scripts
-  with `erasableSyntaxOnly` too), both runners, `seams:check`, `docs:check`, `guards:check`, `validate:env`, the
-  production build and `sdk:diff`, in that order (`tools/check.ts`, the one list). The pre-commit hook runs it. It
-  passes with no `dist/media`, no DVC and no drive.
+- `npm test` runs Vitest, then Jest. `npm run check` runs Prettier, ESLint, type checks (every script plain Node
+  runs, listed in `tools/tsconfig.plain.json`, with `erasableSyntaxOnly` too, and one left out fails), both runners,
+  `seams:check`, `docs:check`, `guards:check`, `validate:env`, the production build and `sdk:diff`, in that order
+  (`tools/check.ts`, the one list). The pre-commit hook runs it. It passes with no `dist/media`, no DVC and no drive.
 - **The games' documents:** each game has `GAME.md`, which follows `docs/templates/GAME.md` (overview, mechanics,
   bets, limits and tables, payouts, RTP, RTP levers), and `figures.ts`, whose `figures()` returns the Markdown of each
   `<!-- figures:<name> -->` block, worked out from the game's own constants and functions. `docs:check` (tsx, since it

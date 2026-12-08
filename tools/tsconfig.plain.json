@@ -1,6 +1,8 @@
 {
-  // The scripts Node 24 runs directly, before or without npm ci (setup and the
-  // asset wrappers): only syntax Node can strip, and built-in modules only.
+  // Every script Node 24 runs directly (`node tools/<name>.ts` in package.json
+  // and the git hooks), with what it imports: only syntax Node can strip.
+  // npm run typecheck fails when one is missing here. Those that run before
+  // or without npm ci (setup.ts, assets.ts) also use built-in modules only.
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023"],
@@ -9,5 +11,16 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["setup.ts", "assets.ts", "lib/toolbox.ts"]
+  "include": [
+    "assets.ts",
+    "check.ts",
+    "deps-check.ts",
+    "guards-check.ts",
+    "prepare.ts",
+    "scope-check.ts",
+    "sdk-diff.ts",
+    "setup.ts",
+    "test.ts",
+    "typecheck.ts"
+  ]
 }
