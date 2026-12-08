@@ -35,7 +35,8 @@ Use it when a change touches styles, previews, loading or assets, and for every 
 
 1. Stop the dev server on 3300 (one you started; ask before stopping the user's).
 2. `npm run build`, then `npm start` in the background: the same port.
-3. Repeat the checks above. Development-only previews and buttons must be absent.
+3. Repeat the checks above. Development-only previews and buttons must be absent, and a dev-only game
+   (`devOnly` in the catalog) must be missing from the hub, its pages answering 404.
 4. Stop it and start the dev server again, so the user finds it as before.
 
 Don't edit `.claude/launch.json` or other configuration to do this.

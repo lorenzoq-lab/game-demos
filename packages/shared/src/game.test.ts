@@ -1,6 +1,6 @@
 // The catalog's checks, GAMES_ENABLED and GAME_SKINS, and the hub's order.
 import { describe, expect, it } from "vitest";
-import { catalogProblems } from "./game";
+import { catalogProblems, type GameEntry } from "./game";
 import { hubGames } from "./hub";
 import { deploymentSkins, enabledGames } from "./settings";
 import { siteLight } from "./site";
@@ -78,19 +78,33 @@ describe("catalogProblems", () => {
 
 describe("enabledGames", () => {
   const games = [fakeGame("dice"), fakeGame("cards")];
+  const dev = { production: false };
+  const prod = { production: true };
+  const slugs = (list: readonly GameEntry[]) => list.map((g) => g.meta.slug);
   it("reads *, none and lists", () => {
-    expect(enabledGames(games, "*").map((g) => g.meta.slug)).toEqual([
+    expect(slugs(enabledGames(games, "*", dev))).toEqual(["dice", "cards"]);
+    expect(enabledGames(games, "none", dev)).toEqual([]);
+    expect(slugs(enabledGames(games, " cards ", dev))).toEqual(["cards"]);
+  });
+  it("refuses unknown games", () => {
+    expect(() => enabledGames(games, "dice,poker", dev)).toThrow(
+      /unknown games: poker/
+    );
+  });
+  it("runs dev-only games in development only", () => {
+    const withDevOnly = [
+      fakeGame("dice"),
+      { ...fakeGame("cards"), devOnly: true },
+    ];
+    expect(slugs(enabledGames(withDevOnly, "*", dev))).toEqual([
       "dice",
       "cards",
     ]);
-    expect(enabledGames(games, "none")).toEqual([]);
-    expect(enabledGames(games, " cards ").map((g) => g.meta.slug)).toEqual([
-      "cards",
-    ]);
-  });
-  it("refuses unknown games", () => {
-    expect(() => enabledGames(games, "dice,poker")).toThrow(
-      /unknown games: poker/
+    expect(slugs(enabledGames(withDevOnly, "cards", dev))).toEqual(["cards"]);
+    expect(slugs(enabledGames(withDevOnly, "*", prod))).toEqual(["dice"]);
+    expect(slugs(enabledGames(withDevOnly, "dice", prod))).toEqual(["dice"]);
+    expect(() => enabledGames(withDevOnly, "dice,cards", prod)).toThrow(
+      /run only in development: cards/
     );
   });
 });

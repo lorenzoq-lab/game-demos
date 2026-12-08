@@ -1,6 +1,7 @@
 // npm run validate:env (and the web app's prebuild): loads the repository's
 // .env files as the service and Next do, then validates both settings schemas
-// and checks GAMES_ENABLED and GAME_SKINS against the catalog. Prints which
+// and checks GAMES_ENABLED and GAME_SKINS against the catalog, for this run's
+// NODE_ENV (production leaves dev-only games out). Prints which
 // variables are set, never their values. Run with tsx (it imports workspace
 // TypeScript).
 import nextEnv from "@next/env";
@@ -15,7 +16,9 @@ try {
   const service = readEnv();
   // The web app's schema reads process.env when it is imported.
   await import("../apps/web/src/env");
-  const enabled = enabledGames(games, service.GAMES_ENABLED);
+  const enabled = enabledGames(games, service.GAMES_ENABLED, {
+    production: process.env.NODE_ENV === "production",
+  });
   deploymentSkins(games, service.GAME_SKINS);
   const names = [
     "PORT",

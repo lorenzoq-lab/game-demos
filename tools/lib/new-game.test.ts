@@ -83,6 +83,9 @@ describe("new:game", () => {
     );
     expect(out.problems).toEqual([]);
     expect(out.index).toMatch(/plugin: diceDuelPlugin,/);
+    // A new game runs everywhere, even when its template is dev-only.
+    const entry = out.index.slice(out.index.indexOf("plugin: diceDuelPlugin"));
+    expect(entry.slice(0, entry.indexOf("}"))).not.toMatch(/devOnly/);
     expect(out.cards).toMatch(/"dice-duel": diceDuelThumbnail,/);
     expect(out.panels).toMatch(/m\.DiceDuelPanel/);
     expect(JSON.parse(out.pkg).dependencies["@casino/game-dice-duel"]).toBe(

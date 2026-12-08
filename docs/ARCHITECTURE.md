@@ -57,6 +57,9 @@ one Node process, one port (services/game/src/main.ts)
   (Next attaches its own WebSocket upgrade listener); the service answers those paths before Next.
 - **Enabled games:** `GAMES_ENABLED` lists them per environment (`*` for all, `none`, or slugs). A disabled game's pages, API and tables don't exist,
   and it isn't on the hub.
+- **Dev-only games:** a catalog entry with `devOnly: true` runs only in development. A production run (the service's
+  `--prod`, a production build) leaves it out of `*` and refuses to start when `GAMES_ENABLED` names it, so a sample game
+  never reaches a deployment by default. Its code is still built; it is never served.
 
 ## 4. Repository layout
 

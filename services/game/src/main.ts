@@ -46,7 +46,7 @@ function refuse(problems: readonly string[]): never {
 
 let games;
 try {
-  games = enabledGames(catalog, env.GAMES_ENABLED);
+  games = enabledGames(catalog, env.GAMES_ENABLED, { production: !dev });
   deploymentSkins(catalog, env.GAME_SKINS);
 } catch (err) {
   refuse([(err as Error).message]);

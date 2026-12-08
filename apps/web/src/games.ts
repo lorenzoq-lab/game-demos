@@ -1,5 +1,6 @@
 // The games this deployment serves, for server components: the catalog
-// filtered by GAMES_ENABLED, with the site's wording and every game's.
+// filtered by GAMES_ENABLED (and, in a production build, without dev-only
+// games), with the site's wording and every game's.
 import { games as catalog } from "@game-demos/catalog";
 import type { GameEntry } from "@game-demos/shared/game";
 import { deploymentSkins, enabledGames } from "@game-demos/shared/settings";
@@ -8,7 +9,9 @@ import { en_US } from "@/i18n/en_US";
 import { translator, type Translate } from "@/i18n/t";
 
 export const enabled = (): GameEntry[] =>
-  enabledGames(catalog, env.GAMES_ENABLED);
+  enabledGames(catalog, env.GAMES_ENABLED, {
+    production: process.env.NODE_ENV === "production",
+  });
 
 export const skinSettings = (): Record<string, string> =>
   deploymentSkins(catalog, env.GAME_SKINS);

@@ -44,6 +44,11 @@ export interface GameEntry {
   dictionary: Readonly<Record<string, string>>;
   /** The game's delivery assets, if it has any. */
   assets?: GameAssets;
+  /**
+   * Runs only in development: a production run leaves it out, and refuses a
+   * GAMES_ENABLED that names it.
+   */
+  devOnly?: boolean;
 }
 
 /** Everything wrong with one game's definition. */
