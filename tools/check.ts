@@ -1,5 +1,6 @@
 // npm run check: every check before a commit, in order: format, lint, types,
-// tests, the seams, the guardrails, the settings and the SDK comparison. All run; the exit code says if any failed.
+// tests, the seams, the games' documents, the guardrails, the settings and the
+// SDK comparison. All run; the exit code says if any failed.
 import { bin, runNode, say } from "./lib/run.ts";
 
 const steps: readonly [string, string, readonly string[]][] = [
@@ -8,6 +9,7 @@ const steps: readonly [string, string, readonly string[]][] = [
   ["typecheck", "tools/typecheck.ts", []],
   ["test", "tools/test.ts", []],
   ["seams:check", bin("tsx", "dist/cli.mjs"), ["tools/check-seams.ts"]],
+  ["docs:check", bin("tsx", "dist/cli.mjs"), ["tools/game-docs.ts"]],
   ["guards:check", "tools/guards-check.ts", []],
   ["validate:env", bin("tsx", "dist/cli.mjs"), ["tools/validate-env.ts"]],
   ["sdk:diff", "tools/sdk-diff.ts", []],
