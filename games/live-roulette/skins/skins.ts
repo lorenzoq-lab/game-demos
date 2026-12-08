@@ -1,6 +1,5 @@
-// live-roulette's skins and the slots they fill: the background music (two
-// tracks, played back to back), and the game's own colours, used by the panel
-// as var(--game-<slot>). No art slots: the art is the filmed dealer.
+// live-roulette's skins and the colour slots they fill: the game's own
+// colours, used by the panel as var(--game-<slot>).
 import type { GameSkins } from "@game-demos/shared/skin";
 import { burgundySkin } from "./burgundy";
 import { defaultSkin } from "./default";
@@ -9,7 +8,7 @@ export const liveRouletteSkins: GameSkins = {
   default: defaultSkin,
   others: [burgundySkin],
   artSlots: [],
-  soundSlots: ["music-1", "music-2"],
+  soundSlots: [],
   colorSlots: [
     // The casino trim, the board's felt and the overlays' backing.
     "ink",

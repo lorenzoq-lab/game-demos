@@ -19,7 +19,7 @@ import {
 } from "react";
 import type { PanelAssets, PanelProps } from "@game-demos/shared/panel";
 import type { ActionRequest } from "@casino/sdk";
-import { wheelKey } from "../assets/keys";
+import { MUSIC, wheelKey } from "../assets/keys";
 import type { Spin } from "../rules/engine";
 import type { RouletteView } from "../rules/view";
 import { pocketColor, totalStake, type BetSpot } from "../rules/wheel";
@@ -190,9 +190,9 @@ export function LiveRoulettePanel({
         ))
       : null;
 
-  const music = ["music-1", "music-2"]
-    .map((cue) => assets.sound(cue))
-    .filter((url): url is string => url !== null);
+  const music = MUSIC.map((key) => assets.file(key)).filter(
+    (url): url is string => url !== null
+  );
   const wheelUrl = useCallback(
     (n: number) => assets.url(wheelKey(n)),
     [assets]

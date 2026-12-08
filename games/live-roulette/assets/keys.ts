@@ -43,12 +43,14 @@ const DEALER_FORMATS = ["webm", "mp4"] as const;
  */
 export const wheelKey = (n: number): string => `wheel/${n}.webm`;
 
+/** The background music: two tracks, played back to back. */
+export const MUSIC = ["sounds/bg-1.mp3", "sounds/bg-2.mp3"] as const;
+
 export const liveRouletteAssetKeys: readonly string[] = [
   DEALER_MANIFEST,
   ...DEALER_CLIPS.flatMap((id) =>
     DEALER_FORMATS.map((format) => `dealer/${id}.${format}`)
   ),
   ...Array.from({ length: 37 }, (_, n) => wheelKey(n)),
-  "sounds/bg-1.mp3",
-  "sounds/bg-2.mp3",
+  ...MUSIC,
 ];

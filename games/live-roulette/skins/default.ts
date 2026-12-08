@@ -23,10 +23,6 @@ export const defaultSkin = defineSkin({
     "radius-md": "0.75rem",
     "radius-lg": "1rem",
   },
-  sounds: {
-    "music-1": "sounds/bg-1.mp3",
-    "music-2": "sounds/bg-2.mp3",
-  },
   colors: {
     ink: "#07140e",
     felt: "#145c3a",
