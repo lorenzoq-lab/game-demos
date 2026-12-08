@@ -1,5 +1,6 @@
 // hello's night skin: a dark violet look with neon accents and its own brand
-// line. Names only what it changes; the rest comes from the default skin.
+// line, and its own felt. Names only what it changes; the rest comes from the
+// default skin.
 import { defineSkin } from "@game-demos/shared/skin";
 
 export const nightSkin = defineSkin({
@@ -18,5 +19,5 @@ export const nightSkin = defineSkin({
     "radius-md": "0.25rem",
   },
   wording: { "hello.brand": "High or Low: After Dark" },
-  art: { felt: "art/felt-night.svg" },
+  files: { "art/felt-default.svg": "art/felt-night.svg" },
 });

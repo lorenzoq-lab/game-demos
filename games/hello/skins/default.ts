@@ -18,5 +18,4 @@ export const defaultSkin = defineSkin({
     success: "#9be3a8",
     "radius-md": "0.75rem",
   },
-  art: { felt: "art/felt-default.svg" },
 });

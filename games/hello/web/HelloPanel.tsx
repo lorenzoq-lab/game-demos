@@ -3,6 +3,7 @@
 // host (PanelProps) and styles itself with tokens only, so skins restyle it.
 import { useEffect, useState } from "react";
 import type { PanelProps } from "@game-demos/shared/panel";
+import { FELT } from "../assets/keys";
 import type { Spot } from "../rules/engine";
 import type { HelloView } from "../rules/view";
 
@@ -36,7 +37,7 @@ export function HelloPanel({
   const myBet = playerId ? view.bets[playerId] : undefined;
   const payout = playerId ? view.lastPayouts[playerId] : undefined;
   // The skin's felt, round the die (decoration only, so text stays on tokens).
-  const felt = assets.art("felt");
+  const felt = assets.file(FELT);
 
   const send = async (action: Parameters<typeof act>[0]) => {
     setBusy(true);
