@@ -91,8 +91,8 @@ games/<slug>/                 package @casino/game-<slug>
   dvc.yaml                    processing steps into assets/build/, where a game has them (none yet)
   assets.lock.json            the pinned asset version
 tools/                        check, typecheck, test, seams:check, guards-check, scope-check, validate:env, sdk:diff;
-                              game-docs (docs:check, docs:write), assets-build, -report,
-                              -upload (tsx); setup.ts, assets.ts, bootstrap.ps1, tools.lock.json, assets.drive.example.json
+                              game-docs (docs:check, docs:write), assets-build,
+                              -report (tsx); setup.ts, assets.ts, bootstrap.ps1, tools.lock.json, assets.drive.example.json
                               (plain Node, built-in modules only)
 dist/media/                   gitignored: built asset versions, served at /media locally
 docs/                         ARCHITECTURE.md, TODO.md, DEVELOPMENT.md (how agents develop games), reports/,
@@ -190,7 +190,7 @@ ${NEXT_PUBLIC_MEDIA_URL}/<slug>/<version>/<asset key>
 ```
 
 VCW's loose-file format, a folder per game. The rules are in `packages/shared/src/assets.ts`; the tools are
-`tools/assets-build.ts`, `assets-report.ts` and `assets-upload.ts` (run with tsx).
+`tools/assets-build.ts` and `assets-report.ts` (run with tsx).
 
 - **Keys:** each game lists its keys in `assets/keys.ts`: lowercase paths (a-z, 0-9, `.`, `_`, `-`) with a known
   extension, so they need no URL encoding. Skins' art slots and sound cues name keys (section 15), and the catalog check
@@ -223,15 +223,15 @@ VCW's loose-file format, a folder per game. The rules are in `packages/shared/sr
   can't be loaded shows a notice above the panel.
 - **A missing key is a bug:** a key the manifest doesn't list is logged and counted in `window.__mediaMisses`.
 - **Settings:** `NEXT_PUBLIC_MEDIA_URL` (an http(s) URL or a root-relative path, no trailing slash; `/media` by
-  default) is validated by `validate:env` before the build and baked in at build time. The upload settings
-  (`S3_BUCKET`, `S3_PREFIX`, ...) are in `.env.example`.
-- **Upload:** `npm run assets:upload -- <slug>`, run by a person, uploads the pinned version from `dist/media` after
-  checking every file (and its brotli copy) against the manifest. Every object goes under
-  `${S3_PREFIX}/<slug>/<version>/`; `S3_PREFIX` is required, and every key is checked to stay inside that folder. Files
-  the bucket already has are left alone, files the previous version has are copied inside the bucket, and the
-  manifest goes last. The S3 client it uses can only head, get, put, copy and list objects: it never creates a bucket
-  or calls `PutBucketPolicy` or `PutBucketCors`, which on a shared CDN bucket replace every other app's settings
-  (tech-core `infrastructure/s3.md`). Whoever manages the bucket makes the prefix readable and sets CORS.
+  default) is validated by `validate:env` before the build and baked in at build time.
+- **Upload: shelved until there is a bucket.** An `assets:upload` command (a person's to run) was written and
+  unit-tested but never run, and was taken out with its S3 client so as not to carry it untried: it is in git history
+  up to commit `f51ae33` (`tools/assets-upload.ts`, `tools/lib/upload.ts`, `tools/lib/s3-store.ts`, and the `S3_*`
+  settings in `.env.example`). It uploaded the pinned version from `dist/media` under `${S3_PREFIX}/<slug>/<version>/`
+  after checking every file against the manifest, manifest last, and its client could only head, get, put, copy and
+  list objects: never create a bucket or set its policy or CORS, which on a shared CDN bucket replace every other
+  app's settings (tech-core `infrastructure/s3.md`). Whoever manages the bucket makes the prefix readable and sets
+  CORS.
 - **Integration with VCW:** a game's keys move under a per-game namespace in VCW's deployment manifest, to be agreed with
   VCW's asset step A3 when it is designed.
 
@@ -385,9 +385,9 @@ How the skeleton is put together (phase 2):
   tested with made-up games; replaying sprint-royale's commit (`7a20606`) with its scope and the approved `woff` line
   passes.
 - Framework tests: slug, reserved-path and table-id rules; metadata, skins (contrast in light and dark) and route files; the hub lists only enabled, listed
-  games, in order; uploads stay within the game's prefix and never touch bucket settings; the asset manifest matches the
+  games, in order; the asset manifest matches the
   pin; `/media` serves only listed keys; the browser's reader refuses other versions and counts misses; the setup's
-  downloads, paths and commands; joining a table and full tables. Nothing in the tests reaches S3, the drive or the
+  downloads, paths and commands; joining a table and full tables. Nothing in the tests reaches the drive or the
   network.
 
 ## 12. tech-core and VCW conventions

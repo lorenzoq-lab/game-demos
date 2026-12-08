@@ -11,8 +11,8 @@ removed as work is done.
 3. **Assets:** built. Verified: `assets:build` and `assets:report`, `/media` (brotli, gzip, ranges, only listed
    keys) in dev and in a production build, the skins' felt art on both hello tables, Cache Storage reads on a second
    visit, and `npm run check`. Setup has run on one Windows machine (sign-in, account, team folder, `dvc init`), and
-   live-roulette's sources are on the drive (ARCHITECTURE.md, section 9, "What has run"). Written and unit-tested but
-   never run: `assets:upload` (no bucket yet). Left for a person, in this order:
+   live-roulette's sources are on the drive (ARCHITECTURE.md, section 9, "What has run"). The upload tooling is shelved until
+   there is a bucket (ARCHITECTURE.md, section 8). Left for a person, in this order:
    - Share `tools/assets.drive.json` (secret, not in git) with each developer outside git, and share the Drive folder
      with the developers and artists as editors.
    - Note here whether rclone asked anything during the sign-in, and whether setup had to open the folder's link.
@@ -22,8 +22,8 @@ removed as work is done.
      and `files/md5/81/62c82327c18a29de61ea10af8c940f.dir`, then the empty `files/` folders (nothing refers to them).
    - Hash-lock DVC's Python dependencies: generate a requirements file with hashes (`uv pip compile --generate-hashes`)
      and have setup install from it; today DVC is pinned by version only.
-   - When there is a bucket: set `S3_*` in `.env`, have its manager make the prefix readable and set CORS, then run
-     `npm run assets:upload -- hello` as the first real upload.
+   - When there is a bucket: restore the upload tooling from git history (ARCHITECTURE.md, section 8), set `S3_*` in
+     `.env`, have its manager make the prefix readable and set CORS, then upload hello as the first real upload.
    - A missing key in the browser was proven by a unit test of the reader, not in the browser itself.
    - Not tried: the Docker image since `dist` and the asset folders left its build context, and a container with
      `dist/media` mounted at `/app/dist/media`; a non-default `NEXT_PUBLIC_MEDIA_URL` (Next bakes it into the build,

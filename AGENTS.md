@@ -168,7 +168,8 @@ Some commands are a person's to run, never an agent's: see "Publishing, spending
 - Download checksums in `tools/tools.lock.json` come only from the publishers' own checksum files; a platform without
   one is left out, never guessed. (Setup refuses what it can't check.)
 - Never hand-write `.dvc` pointer files or `.dvc/` config: DVC makes them. (They hold hashes of the data.)
-- Uploads write only under the game's prefix and never change bucket policy or CORS. (The bucket is shared.)
+- Uploads, when the upload tooling returns (it is shelved until there is a bucket), write only under the game's prefix
+  and never change bucket policy or CORS. (The bucket is shared.)
 
 ### Documents and scripts
 
@@ -201,8 +202,8 @@ These add to tech-core's guardrails.
 
 ### Publishing, spending and secrets
 
-- Agents never run `tools/bootstrap.ps1`, `npm run setup` or `npm run assets:upload`: a person does. (They install
-  tools, sign in to Google, or publish.)
+- Agents never run `tools/bootstrap.ps1` or `npm run setup`, nor an upload to the bucket when that tooling returns: a
+  person does. (They install tools, sign in to Google, or publish.)
 - Agents run `npm run assets:push -- <slug>` only after the user's yes for that push, naming the files and their size;
   `assets:add` only records sources on this machine and needs none. (A push writes to the team's shared drive.)
 - Never open or print secrets (`.env`, `.env.local`, `tools/assets.drive.json`, `.tools/rclone.conf`); report only
