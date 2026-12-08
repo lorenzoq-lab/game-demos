@@ -13,10 +13,7 @@ nextEnv.loadEnvConfig(root, process.env.NODE_ENV !== "production");
 
 /** The names of the workspace packages under packages/, games/ and catalog. */
 function workspacePackages() {
-  const dirs = [
-    join(root, "catalog"),
-    join(root, "packages", "sdk", "additions"),
-  ];
+  const dirs = [join(root, "catalog")];
   for (const group of ["packages", "games"]) {
     for (const entry of readdirSync(join(root, group), {
       withFileTypes: true,

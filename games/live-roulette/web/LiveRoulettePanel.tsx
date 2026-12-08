@@ -17,7 +17,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import type { PanelAssets, PanelProps } from "@casino/sdk-additions/panel";
+import type { PanelAssets, PanelProps } from "@game-demos/shared/panel";
 import type { ActionRequest } from "@casino/sdk";
 import { wheelKey } from "../assets/keys";
 import type { Spin } from "../rules/engine";

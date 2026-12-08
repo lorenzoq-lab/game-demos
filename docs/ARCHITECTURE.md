@@ -71,9 +71,9 @@ apps/
 catalog/                      @game-demos/catalog: the one list of games (index.ts) and their hub images (cards.ts)
 packages/
   sdk/                        copy of VCW's @casino/sdk (SOURCE.md records the commit)
-    additions/                @casino/sdk-additions: our proposed additions (the panel props and their assets)
-  shared/                     @game-demos/shared: paths, game metadata and catalog checks, tokens, skins, site skin,
-                              settings (GAMES_ENABLED, GAME_SKINS), hub order, route checks, asset keys and manifests
+  shared/                     @game-demos/shared: the panel contract proposed to VCW (panel.ts), paths, game metadata
+                              and catalog checks, tokens, skins, site skin, settings (GAMES_ENABLED, GAME_SKINS), hub
+                              order, route checks, asset keys and manifests
 games/<slug>/                 package @casino/game-<slug>
   index.ts                    the plugin: { id, kind, def }
   rules/                      pure engine and its tests
@@ -149,11 +149,11 @@ export const thumbnails = { "live-roulette": liveRouletteThumbnail };
 - **Registry:** `services/game` takes the catalog filtered by `GAMES_ENABLED`, opens each game's fixed tables, and names
   no game. It checks the whole catalog (slugs, table ids, skins, wording keys, route files) and `GAME_SKINS` before
   listening, and refuses to start on any problem.
-- **Panel props** (`@casino/sdk-additions/panel`): the view, names, player id, balance, the server's clock, `act`, the
+- **Panel props** (`@game-demos/shared/panel`, proposed to VCW): the view, names, player id, balance, the server's clock, `act`, the
   last refused action's message, `t`, and the game's files (`assets`: art and sounds by slot, other files by key).
 - **SDK copy:** `packages/sdk/SOURCE.md` records the VCW commit it was copied from and lists each addition with its
   reason. Copied files are never edited in place, and Prettier and ESLint skip `packages/sdk/src`; additions go in
-  `packages/sdk/additions/`, linted as usual. `npm run sdk:diff` compares the copy with VCW's committed
+  `packages/shared` (the panel contract in `src/panel.ts`), linted as usual. `npm run sdk:diff` compares the copy with VCW's committed
   `packages/sdk` at its HEAD (`--ref` for another; `VCW_DIR` for another checkout; skipped when VCW is absent) and
   runs in the pre-commit hook, so a change to VCW's SDK blocks commits here until the copy is synced. A sync from VCW is
   its own commit.
@@ -504,7 +504,7 @@ interface, its wording and sounds, and the game's art. It never changes rules, l
   host sets them on the panel's wrapper as `--game-<slot>`, beside the `--skin-*` tokens. Panels use them through
   `var(--game-<slot>)` or Tailwind's arbitrary values (`bg-(color:--game-ink)/80`) and mix alpha with `color-mix`,
   never a literal colour, so `seams:check` still finds no colours outside skins. The contract is written in
-  `packages/sdk/additions/panel.ts`.
+  `packages/shared/src/panel.ts`.
 - **Slots:** a game declares its art and sound slots. Its default skin fills every slot; other skins name only what
   they change. That inheritance happens when the skin is resolved, never as a fallback when a file fails to load: a
   missing asset is still a bug (section 8). Each slot names an asset key; the host loads the resolved skin's files and

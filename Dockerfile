@@ -9,7 +9,6 @@ FROM node:24.15.0-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 COPY packages/sdk/package.json packages/sdk/
-COPY packages/sdk/additions/package.json packages/sdk/additions/
 COPY packages/shared/package.json packages/shared/
 COPY services/game/package.json services/game/
 COPY apps/web/package.json apps/web/

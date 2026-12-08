@@ -14,7 +14,7 @@ import {
   type CSSProperties,
 } from "react";
 import type { ActionRequest, TableResponse, TableViewBase } from "@casino/sdk";
-import type { PanelProps } from "@casino/sdk-additions/panel";
+import type { PanelProps } from "@game-demos/shared/panel";
 import { translator } from "@/i18n/t";
 import { ApiError, actAt, readTable, session } from "./api";
 import type { HostedMedia } from "./media";

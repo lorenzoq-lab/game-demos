@@ -1,7 +1,7 @@
 // Drawing for the betting layout, shared by the flat board and the layout
 // drawn on the filmed table. Everything is in the layout's own units (see
 // geometry/layout.ts). Ported from roulette-demo's LayoutArt.tsx.
-import type { PanelProps } from "@casino/sdk-additions/panel";
+import type { PanelProps } from "@game-demos/shared/panel";
 import { PAYS, pocketColor, type BetSpot } from "../rules/wheel";
 import { inKeyboardOrder, type Layout, type Rect } from "./geometry/layout";
 import { betLabel, defs, slot, url } from "./paint";

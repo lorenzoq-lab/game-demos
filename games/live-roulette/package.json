@@ -14,7 +14,6 @@
   },
   "dependencies": {
     "@casino/sdk": "*",
-    "@casino/sdk-additions": "*",
     "@game-demos/shared": "*"
   },
   "peerDependencies": {

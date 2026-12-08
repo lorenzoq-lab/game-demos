@@ -8,7 +8,6 @@
   },
   "workspaces": [
     "packages/*",
-    "packages/sdk/additions",
     "services/*",
     "apps/*",
     "games/*",

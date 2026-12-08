@@ -1,7 +1,7 @@
 // The panel's paint: its colours are the skin's colour slots (CSS variables
 // the host sets), and the gradients and filters every SVG in the panel shares.
 // Nothing here writes a colour.
-import type { PanelProps } from "@casino/sdk-additions/panel";
+import type { PanelProps } from "@game-demos/shared/panel";
 import { PAYS, RED_NUMBERS, type BetSpot } from "../rules/wheel";
 
 /** A colour slot of the skin, for SVG fills and inline styles. */

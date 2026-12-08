@@ -1,4 +1,4 @@
-// npm run typecheck: tsc on each workspace, the catalog, the SDK additions and
+// npm run typecheck: tsc on each workspace, the catalog and
 // tools/. A workspace (a folder with a package.json) without a tsconfig.json
 // fails: it would otherwise go unchecked. So does a script plain Node runs
 // (`node tools/<name>.ts` in package.json or a git hook) that
@@ -25,7 +25,7 @@ const unchecked = workspaces.filter(
 const projects = workspaces
   .filter((dir) => !unchecked.includes(dir))
   .map((dir) => join(dir, "tsconfig.json"));
-for (const extra of ["catalog", "packages/sdk/additions", "tools"]) {
+for (const extra of ["catalog", "tools"]) {
   projects.push(join(root, extra, "tsconfig.json"));
 }
 // The scripts plain Node runs (setup, the asset wrappers).

@@ -3,7 +3,7 @@
 // out in video pixels; the stage scales it with the video. Ported from
 // roulette-demo's TableLayer.tsx.
 import { useId, useMemo, useState } from "react";
-import type { PanelProps } from "@casino/sdk-additions/panel";
+import type { PanelProps } from "@game-demos/shared/panel";
 import type { BetSpot, Bets } from "../rules/wheel";
 import type { Review } from "./BettingBoard";
 import { chipColor, chipPaint } from "./Chip";

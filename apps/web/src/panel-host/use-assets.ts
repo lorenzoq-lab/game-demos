@@ -3,7 +3,7 @@
 // puts in its art slots and sound cues as soon as the table opens, and hands
 // out their URLs once loaded. Other files are read by key on demand.
 import { useEffect, useMemo, useState } from "react";
-import type { PanelAssets } from "@casino/sdk-additions/panel";
+import type { PanelAssets } from "@game-demos/shared/panel";
 import { gameMedia, MediaError, type HostedMedia } from "./media";
 
 const message = (err: unknown): string => {

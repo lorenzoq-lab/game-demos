@@ -2,7 +2,7 @@
 // hello's panel: seats, the die, and the bet controls. Gets everything from its
 // host (PanelProps) and styles itself with tokens only, so skins restyle it.
 import { useEffect, useState } from "react";
-import type { PanelProps } from "@casino/sdk-additions/panel";
+import type { PanelProps } from "@game-demos/shared/panel";
 import type { Spot } from "../rules/engine";
 import type { HelloView } from "../rules/view";
 

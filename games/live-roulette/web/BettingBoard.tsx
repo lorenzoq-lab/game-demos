@@ -3,7 +3,7 @@
 // right-click to take one back. Hovering shows which numbers a bet covers.
 // Ported from roulette-demo's BettingBoard.tsx.
 import { useState } from "react";
-import type { PanelProps } from "@casino/sdk-additions/panel";
+import type { PanelProps } from "@game-demos/shared/panel";
 import type { BetSpot, Bets } from "../rules/wheel";
 import { Chip, chipColor } from "./Chip";
 import { makeLayout } from "./geometry/layout";

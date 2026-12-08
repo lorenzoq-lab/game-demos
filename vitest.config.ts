@@ -6,7 +6,6 @@ export default defineConfig({
   test: {
     include: [
       "packages/*/src/**/*.test.{ts,tsx}",
-      "packages/sdk/additions/**/*.test.{ts,tsx}",
       "catalog/**/*.test.{ts,tsx}",
       "tools/**/*.test.ts",
       "games/*/**/*.test.{ts,tsx}",

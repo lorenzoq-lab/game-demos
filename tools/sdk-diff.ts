@@ -1,6 +1,6 @@
 // npm run sdk:diff: compares packages/sdk with VCW's committed packages/sdk
 // (at HEAD, or --ref <ref>). Fails on any file that differs or exists on one
-// side only; SOURCE.md and additions/ are ours and are skipped. Line endings
+// side only; SOURCE.md is ours and is skipped. Line endings
 // are normalised. If VCW is not checked out beside this repository (or at
 // VCW_DIR), it says so and passes.
 import { spawnSync } from "node:child_process";
@@ -15,7 +15,7 @@ const refFlag = process.argv.indexOf("--ref");
 const ref = refFlag >= 0 ? process.argv[refFlag + 1] : "HEAD";
 const sdk = join(root, "packages", "sdk");
 const ours = new Set(["SOURCE.md"]);
-const ourDirs = new Set(["additions", "node_modules"]);
+const ourDirs = new Set(["node_modules"]);
 
 function git(args: readonly string[]): string {
   const result = spawnSync("git", ["-C", vcw, ...args], { encoding: "utf8" });
@@ -77,6 +77,6 @@ if (problems.length === 0) {
 say(`sdk:diff: packages/sdk differs from VCW ${ref} (${commit}):`);
 for (const line of problems) say(`  ${line}`);
 say(
-  "Update the copy and packages/sdk/SOURCE.md, or move our changes to additions/."
+  "Update the copy and packages/sdk/SOURCE.md, or move our changes to packages/shared."
 );
 process.exit(1);

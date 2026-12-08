@@ -56,7 +56,7 @@ agent proposes it. Approval is for the change described, in this session; it doe
 
 **Sweeping changes**, framework or not. Stop and ask before any of these:
 
-- The contract: `GameDef`, `PanelProps` and `PanelAssets` (`packages/sdk/additions`), the catalog's `GameEntry`, game
+- The contract: `GameDef`, `PanelProps` and `PanelAssets` (`packages/shared/src/panel.ts`), the catalog's `GameEntry`, game
   metadata, the table API, sessions or the ledger. (`packages/sdk/src` is never edited at all: AGENTS.md.)
 - The skin schema, the tokens, the site skin or Tailwind's theme.
 - Routing, reserved paths, the panel host or the hub.

@@ -53,11 +53,7 @@ for (const file of framework) {
 const COLOUR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/;
 const TOKEN_FILES =
   /^(packages\/shared\/src\/site\.ts|games\/[^/]+\/skins\/[^/]+\.ts)$/;
-const styled = [
-  join(root, "apps"),
-  join(root, "games"),
-  join(root, "packages", "sdk", "additions"),
-].flatMap(files);
+const styled = [join(root, "apps"), join(root, "games")].flatMap(files);
 for (const file of styled) {
   const name = posix(file);
   if (

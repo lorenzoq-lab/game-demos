@@ -82,8 +82,8 @@ this file alone. On a Windows checkout without symlinks, tech-core's own `CLAUDE
   `/<slug>/t/<tableId>` shows the game's panel in the panel host, in the table's skin.
 - **Games** (`games/<slug>`): each brings its own engine, a `GameDef` on the contract in `packages/sdk`, a panel, its
   metadata, its fixed tables, its wording and its skins. `catalog/` is the one list of games.
-- **SDK** (`packages/sdk`): a copy of VCW's `@casino/sdk`. `src/` is VCW's and is never edited here; our additions go
-  in `additions/`, the `@casino/sdk-additions` package (see `packages/sdk/SOURCE.md`).
+- **SDK** (`packages/sdk`): a copy of VCW's `@casino/sdk`. `src/` is VCW's and is never edited here; our additions (the
+  panel contract) are in `packages/shared/src/panel.ts`, proposed to VCW (see `packages/sdk/SOURCE.md`).
 - **Assets**: sources are versioned with DVC in the team's Google Drive folder (named in `tools/assets.drive.json`) through rclone, never in git; delivery files are
   loose files under `<media URL>/<slug>/<version>/`.
 
@@ -92,7 +92,7 @@ this file alone. On a Windows checkout without symlinks, tech-core's own `CLAUDE
 ```
 services/    game: the Fastify service, which mounts Next
 apps/        web: the Next.js app (hub, panel host, site skin, i18n)
-packages/    sdk: the plugin contract (VCW's copy, plus additions); shared: the framework's rules
+packages/    sdk: the plugin contract (VCW's copy); shared: the framework's rules and the panel contract
 catalog/     the one list of games
 games/       one folder per game, named by its slug, with its GAME.md
 tools/       checks, launchers and the asset tooling, run as TypeScript by Node 24

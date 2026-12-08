@@ -42,7 +42,7 @@ const onDisk = (path: string): string | null =>
 /** The repository's own package names, which are not external dependencies. */
 function workspaceNames(): Set<string> {
   const names = new Set<string>();
-  const dirs = ["catalog", "packages/sdk/additions"];
+  const dirs = ["catalog"];
   for (const group of ["apps", "games", "packages", "services"]) {
     if (!existsSync(join(root, group))) continue;
     for (const entry of readdirSync(join(root, group), { withFileTypes: true }))

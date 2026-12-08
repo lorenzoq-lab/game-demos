@@ -2,7 +2,7 @@
 // table opens: which clips exist, what each is for, a URL for each in a format
 // this browser plays, and where the table is in the footage. Adapted from
 // roulette-demo's dealerLibrary.ts: files come through the panel's assets.
-import type { PanelAssets } from "@casino/sdk-additions/panel";
+import type { PanelAssets } from "@game-demos/shared/panel";
 import { DEALER_MANIFEST } from "../../assets/keys";
 import {
   DEALER_MANIFEST_VERSION,

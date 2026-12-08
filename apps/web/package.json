@@ -9,7 +9,6 @@
   },
   "dependencies": {
     "@casino/sdk": "*",
-    "@casino/sdk-additions": "*",
     "@game-demos/catalog": "*",
     "@game-demos/shared": "*",
     "@next/env": "16.2.6",

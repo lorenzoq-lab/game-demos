@@ -1,6 +1,6 @@
 // The game's files read by key rather than by art slot: the characters'
 // atlases (JSON beside their sheets) and the chat's fonts.
-import type { PanelAssets } from "@casino/sdk-additions/panel";
+import type { PanelAssets } from "@game-demos/shared/panel";
 import { PRESENTATION_IDS } from "../rules/slots";
 import { atlasKey, type Atlases, type SpriteAtlas } from "./characters/atlas";
 import { characterIds } from "./config";

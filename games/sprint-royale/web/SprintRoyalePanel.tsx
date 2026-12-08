@@ -11,7 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { PanelAssets, PanelProps } from "@casino/sdk-additions/panel";
+import type { PanelAssets, PanelProps } from "@game-demos/shared/panel";
 import { OPENING_REELS } from "../rules/config";
 import type { SlotsView } from "../rules/view";
 import { createGameAudio } from "./audio/game-audio";
