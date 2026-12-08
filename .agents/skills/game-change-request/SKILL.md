@@ -47,8 +47,8 @@ on parts of the task that don't depend on it, if there are any.
 
 ## 4. Keep it apart
 
-An approved change goes in its own PR, apart from the game work, and lands first (`docs/DEVELOPMENT.md`, section 3).
-While work is on `main`, that means its own commit, made first.
+The rule is in `AGENTS.md` (an approved change lands first, on its own) and `docs/DEVELOPMENT.md` section 3. To carry
+it out:
 
 1. Make the change so it stands alone: its own code, tests and doc lines, nothing from the game. Where the game needs
    it, the game uses it; the change doesn't mention the game.

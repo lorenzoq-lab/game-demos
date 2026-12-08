@@ -16,8 +16,8 @@ How assets work: `docs/ARCHITECTURE.md` sections 8 (delivery) and 9 (sources). S
   `src.dvc`).
 - **After the user's yes, each time:** `npm run assets:push -- <slug>`, which writes to the team's shared drive
   (`AGENTS.md`, Publishing).
-- **Never:** `npm run assets:upload`, `npm run setup`, `tools/bootstrap.ps1` (a person runs them); hand-written
-  `.dvc` files or `.dvc/` config; reading `tools/assets.drive.json` or `.tools/rclone.conf`.
+- **Never:** the commands `AGENTS.md` keeps for a person, hand-written `.dvc` files or `.dvc/` config, or reading the
+  secrets it names (`AGENTS.md`, Publishing, spending and secrets, and Assets).
 
 ## Adding or changing a file
 

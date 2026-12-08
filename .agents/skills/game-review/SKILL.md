@@ -47,8 +47,8 @@ For each point, name the file and line, or say it is clean:
    while their document didn't); a `figures.ts` that works its figures out rather than writing them down; the game's
    section in `docs/ARCHITECTURE.md` (what changed, deviations, "What has run") and `docs/TODO.md` match the change,
    with finished items removed; nothing claimed as run that wasn't.
-9. **Never:** `packages/sdk/src` edited, secrets read or printed, `.dvc` files written by hand, `assets:upload`,
-   `setup` or `bootstrap.ps1` run, a push.
+9. **Never:** nothing `AGENTS.md` forbids happened: `packages/sdk/src` edited, a secret read or printed, a `.dvc`
+   file written by hand, a command kept for a person run, a push.
 
 ## 4. The report
 

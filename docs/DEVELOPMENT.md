@@ -23,10 +23,7 @@ scope is set.
 - It holds for the session. When the user widens it, the agent restates the new list.
 - Every hand-off ends with the scope check (section 8).
 
-Prompt to use when the scope is missing:
-
-> Which games may I modify in this session? Give their slugs (today: `hello`, `live-roulette`, `sprint-royale`), or
-> `new:<slug>` for a new game, or "none" for framework or docs work only. I'll read the others but not change them.
+The question to ask, and the scope line to state back, are in the `game-scope` skill.
 
 ## 2. What the scope covers
 
@@ -159,7 +156,7 @@ When a check seems wrong, say so and propose the change (section 3).
 suppression needs a reason after it (`-- why`) or as a comment on the line above; `@ts-ignore` and `@ts-nocheck` are
 refused, and so is a file-wide `eslint-disable` that names no rules; no focused, skipped or to-do tests, and no
 conditional ones without their reason above; no randomness or clock read in a game's `rules/` or `server/` (section 5);
-and the skills match their stubs and the tables that list them (section 9). The rest of this section is for the
+and the skills match their stubs and AGENTS.md's table of skills (section 9). The rest of this section is for the
 reviewer (`game-review`).
 
 ## 7. The loop
@@ -179,8 +176,8 @@ Each skill in section 9 follows these steps:
 7. **Write it down:** the game's `GAME.md` (its prose, and its figures by `npm run docs:write`), its section in
    ARCHITECTURE.md (what changed, deviations, "What has run") and its TODO items, kept true; finished items are
    removed.
-8. **Review and hand off:** `game-review` reads the change against these rules; then hand off (section 8). No commit unless the user asks; never a push. When asked, the framework change is its own
-   commit or PR, first (section 3).
+8. **Review and hand off:** `game-review` reads the change against these rules; then hand off (section 8). Commit only
+   when the user asks (AGENTS.md, Git).
 
 ## 8. Hand-off
 
@@ -201,21 +198,10 @@ Every agent's last message on a piece of work gives:
 
 The skills are plain Markdown in the open Agent Skills format: one folder per skill under `.agents/skills/`, each with a
 `SKILL.md` (a `name` and `description`, then the steps). Codex, Cursor and other agents are reported to look in
-`.agents/skills/` (not yet tried here); any other agent reads them by path from this table. Claude Code finds them through a stub of each in
-`.claude/skills/`, which only points at the canonical file. This machine can't make symlinks, so the stub stands in for
-one. Change a skill in `.agents/skills/` only, and keep each stub's `name` and `description` the same as its canonical
-file's.
-
-| Skill                 | Use it to                                                                                      |
-| --------------------- | ---------------------------------------------------------------------------------------------- |
-| `game-scope`          | Set the game scope at the start, and check the changed paths against it at the end             |
-| `game-change`         | Change a game in scope: rules, panel, skins, wording, tables                                   |
-| `game-new`            | Add a game, new or ported from a prototype                                                     |
-| `game-assets`         | Add or change a game's asset keys, skin art and sounds, and its sources in DVC                 |
-| `game-verify`         | Play a game in the browser, in development and in a production build                           |
-| `game-change-request` | Propose a framework, sweeping or dependency change, stop for the answer, keep it in its own PR |
-| `game-skin`           | Add or change a skin and put it on a table                                                     |
-| `game-review`         | Review a change against these rules, read-only, before handing off or committing               |
+`.agents/skills/` (not yet tried here); any other agent reads them by path from AGENTS.md's table of skills, which says
+when to use each. Claude Code finds them through a stub of each in `.claude/skills/`, which only points at the
+canonical file. This machine can't make symlinks, so the stub stands in for one. Change a skill in `.agents/skills/`
+only, and keep each stub's `name` and `description` the same as its canonical file's.
 
 Skills hold procedure. The rules stay in AGENTS.md and this file, and a skill links to them rather than restating
 them, so they can't drift apart.

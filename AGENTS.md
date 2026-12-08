@@ -128,8 +128,7 @@ npm run doctor       checks the artist tools and the drive connection (changes n
 npm run assets:pull -- <slug>    also assets:status, assets:add, assets:push: a game's sources, through DVC
 ```
 
-A person, not an agent, runs `tools/bootstrap.ps1`, `npm run setup` and `npm run assets:upload -- <slug>` (see the
-guardrails below).
+Some commands are a person's to run, never an agent's: see "Publishing, spending and secrets" below.
 
 ---
 

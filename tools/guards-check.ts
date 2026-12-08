@@ -64,10 +64,6 @@ problems.push(
         path: "AGENTS.md",
         names: skillTable(read("AGENTS.md") ?? "", "Skills"),
       },
-      {
-        path: "docs/DEVELOPMENT.md",
-        names: skillTable(read("docs/DEVELOPMENT.md") ?? "", "Skills"),
-      },
     ],
   })
 );

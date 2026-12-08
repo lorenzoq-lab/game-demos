@@ -12,11 +12,10 @@ The rules are in `docs/DEVELOPMENT.md`, sections 1, 2 and 8. This skill carries 
 1. Look for the games in the user's request. Only slugs the user named count; "the slots" or "everything" don't.
 2. If there are none, ask before any plan, edit or file-changing command (reading the rules first is fine), and wait:
 
-   > Which games may I modify in this session? Give their slugs (today: `hello`, `live-roulette`, `sprint-royale`),
-   > or `new:<slug>` for a new game, or "none" for framework or docs work only. I'll read the others but not change
-   > them.
+   > Which games may I modify in this session? Give their slugs (today: `<the slugs>`), or `new:<slug>` for a new
+   > game, or "none" for framework or docs work only. I'll read the others but not change them.
 
-   List the current slugs from `catalog/index.ts` (or the folders under `games/`), not from memory.
+   Fill in the current slugs from `catalog/index.ts` (or the folders under `games/`), never from memory.
 
 3. State the scope back in one line, with what it allows beyond the games, which is nothing unless the user said so:
 

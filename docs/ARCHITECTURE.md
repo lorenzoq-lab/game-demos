@@ -374,7 +374,7 @@ How the skeleton is put together (phase 2):
   fails on a suppression without a reason, a file-wide `eslint-disable` that names no rules, `@ts-ignore`, a focused,
   skipped or to-do test (also when the call is split across lines), a conditional one (`skipIf`, `runIf`) without
   its reason on the line above, randomness or the clock read in a game's `rules/` or `server/`, and skills out of
-  step with their stubs and tables. The type check fails a workspace with a `package.json` and no `tsconfig.json`. `scope:check -- <slugs|none>`
+  step with their stubs and AGENTS.md's table of skills. The type check fails a workspace with a `package.json` and no `tsconfig.json`. `scope:check -- <slugs|none>`
   sorts the changes from `HEAD` to the working tree (or between `--base` and `--head` refs, for a commit or a branch)
   against an agent's game scope. It counts a package change only when the install changes: a new game's `react`,
   already in the lockfile at that version, is not one; any spec that isn't an exact version always counts. A game's
@@ -404,10 +404,8 @@ How the skeleton is put together (phase 2):
   the hand-off), carried out by the skills in `.agents/skills/`. Those are in the open Agent Skills format so that any
   agent can use them; Claude Code reads them through stubs in `.claude/skills/`, since this machine can't make
   symlinks.
-- **Guardrails:** agents write and stage changes and commit only when asked; they never read `.env` files and never run
-  commands that change AWS or Terraform; they never run `bootstrap.ps1`, `setup` or `assets:upload`. They modify only
-  the games the user put in scope, propose framework, sweeping and dependency changes before making them, and put each
-  in its own PR (its own commit while work is on `main`), apart from the game work (`docs/DEVELOPMENT.md`).
+- **Guardrails:** tech-core's, plus this repository's own in `AGENTS.md` (the game scope, approvals, separate
+  framework commits, and the commands only a person runs), carried out as in `docs/DEVELOPMENT.md`.
 
 Deviations from tech-core:
 
