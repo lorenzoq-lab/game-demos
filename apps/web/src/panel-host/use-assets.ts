@@ -1,7 +1,8 @@
 "use client";
-// The panel's assets (PanelProps.assets): loads the files the table's skin
-// puts in its art slots and sound cues as soon as the table opens, and hands
-// out their URLs once loaded. Other files are read by key on demand.
+// The panel's assets (PanelProps.assets): loads the game's preloaded keys (with
+// the table's skin's swaps) and the files the skin puts in its art slots and
+// sound cues as soon as the table opens, and hands out their URLs once loaded.
+// Other files are read by key on demand.
 import { useEffect, useMemo, useState } from "react";
 import type { PanelAssets } from "@game-demos/shared/panel";
 import { gameMedia, MediaError, type HostedMedia } from "./media";
@@ -10,6 +11,15 @@ const message = (err: unknown): string => {
   const text = err instanceof Error ? err.message : String(err);
   console.error(`Media: ${text}`);
   return text;
+};
+
+const warned = new Set<string>();
+
+/** A panel asked file() for a key its game doesn't preload: a bug, said once. */
+const notPreloaded = (key: string): void => {
+  if (warned.has(key)) return;
+  warned.add(key);
+  console.error(`Media: ${key} is not in the game's preload list`);
 };
 
 const noAssets = (): Promise<never> =>
@@ -24,6 +34,7 @@ export function useAssets(media: HostedMedia | null): PanelAssets {
     if (!media || !reader) return;
     let stopped = false;
     const wanted = new Set([
+      ...media.preload.map((key) => media.files[key] ?? key),
       ...Object.values(media.art),
       ...Object.values(media.sounds),
     ]);
@@ -51,6 +62,13 @@ export function useAssets(media: HostedMedia | null): PanelAssets {
 
   return useMemo<PanelAssets>(
     () => ({
+      file: (key) => {
+        if (!media?.preload.includes(key)) {
+          notPreloaded(key);
+          return null;
+        }
+        return urls[media.files[key] ?? key] ?? null;
+      },
       art: (slot) => {
         const key = media?.art[slot];
         return key ? (urls[key] ?? null) : null;

@@ -65,6 +65,8 @@ export function tablePage(
           lock: game.assets.lock,
           art: skin.art,
           sounds: skin.sounds,
+          preload: game.assets.preload ?? [],
+          files: skin.files,
         }
       : null,
   };

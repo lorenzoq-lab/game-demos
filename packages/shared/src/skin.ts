@@ -24,6 +24,8 @@ export interface Skin {
   sounds?: Readonly<Record<string, string>>;
   /** Art slot -> asset key. */
   art?: Readonly<Record<string, string>>;
+  /** Asset key -> the asset key this skin uses in its place (a night felt for the day one). */
+  files?: Readonly<Record<string, string>>;
   /**
    * Colour slot -> #rrggbb: the game's own colours beyond the tokens (a
    * roulette pocket's red, a chip's face). The page sets each as the CSS
@@ -52,6 +54,7 @@ export interface ResolvedSkin {
   wording: Record<string, string>;
   sounds: Record<string, string>;
   art: Record<string, string>;
+  files: Record<string, string>;
   colors: Record<string, string>;
 }
 
@@ -101,6 +104,7 @@ export function resolveSkin(
     wording: { ...base.wording, ...chosen.wording },
     sounds: { ...base.sounds, ...chosen.sounds },
     art: { ...base.art, ...chosen.art },
+    files: { ...base.files, ...chosen.files },
     colors: { ...base.colors, ...chosen.colors },
   };
 }

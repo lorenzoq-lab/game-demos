@@ -73,6 +73,7 @@ const spun = view({
 
 const t = (key: string) => key;
 const assets = {
+  file: () => null,
   art: () => null,
   sound: () => null,
   url: () => Promise.reject(new Error("no files in tests")),

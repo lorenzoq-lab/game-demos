@@ -54,6 +54,12 @@ export interface Manifest {
 export interface GameAssets {
   keys: readonly string[];
   lock: AssetLock;
+  /**
+   * The keys loaded as soon as a table opens, so the panel draws and plays
+   * them through `PanelAssets.file` without waiting (a skin may swap each for
+   * another key). Other keys are read on demand.
+   */
+  preload?: readonly string[];
 }
 
 /** `YYYYMMDD-HHMMSS-<hash>`: when the files were built (UTC), then their hash. */

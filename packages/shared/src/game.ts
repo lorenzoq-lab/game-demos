@@ -106,7 +106,18 @@ function assetProblems(game: GameEntry): string[] {
     if (!VERSION_PATTERN.test(lock.version))
       problems.push(`assets.lock.json: ${lock.version} is not a version`);
   }
+  for (const key of game.assets?.preload ?? []) {
+    if (!keys.has(key))
+      problems.push(`preload: ${key} is not one of the game's asset keys`);
+  }
   for (const skin of [game.skins.default, ...game.skins.others]) {
+    for (const [key, swap] of Object.entries(skin.files ?? {})) {
+      for (const one of [key, swap])
+        if (!keys.has(one))
+          problems.push(
+            `skin ${skin.id}: files swaps ${key} for ${swap}; ${one} is not one of the game's asset keys`
+          );
+    }
     for (const [what, map] of [
       ["art slot", skin.art],
       ["sound cue", skin.sounds],

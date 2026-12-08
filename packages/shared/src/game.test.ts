@@ -33,6 +33,47 @@ describe("catalogProblems", () => {
     expect(problems).toMatch(/cards-1: two games list this table/);
     expect(problems).toMatch(/slots.missing is not in the game's dictionary/);
   });
+
+  it("wants the preload list and the skins' swaps among the asset keys", () => {
+    const game = fakeGame(
+      "dice",
+      {},
+      {
+        others: [
+          {
+            id: "alt",
+            nameKey: "dice.skin.alt",
+            files: { "felt.svg": "felt-gone.svg" },
+          },
+        ],
+      }
+    );
+    const lock = {
+      format: 1,
+      version: "20261208-000000-abcdef012345",
+      keysHash: "x",
+    };
+    const problems = catalogProblems(
+      [
+        {
+          ...game,
+          assets: {
+            keys: ["felt.svg"],
+            lock,
+            preload: ["felt.svg", "die.svg"],
+          },
+        },
+      ],
+      siteLight
+    ).join("\n");
+    expect(problems).toMatch(
+      /preload: die.svg is not one of the game's asset keys/
+    );
+    expect(problems).toMatch(
+      /skin alt: files swaps felt.svg for felt-gone.svg; felt-gone.svg is not/
+    );
+    expect(problems).not.toMatch(/felt.svg is not/);
+  });
 });
 
 describe("enabledGames", () => {

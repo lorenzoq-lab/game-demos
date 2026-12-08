@@ -37,6 +37,12 @@ export interface PanelProps<V extends TableViewBase = TableViewBase> {
  * it downloads in the browser's Cache Storage by SHA-256 where it can.
  */
 export interface PanelAssets {
+  /**
+   * A URL for one of the game's preloaded keys (`GameAssets.preload`), or the
+   * key this table's skin uses in its place, once loaded; null until then, if
+   * it can't be, or for a key the game doesn't preload.
+   */
+  file: (key: string) => string | null;
   /** A URL for this skin's file in an art slot, once loaded; null until then, or if it can't be. */
   art: (slot: string) => string | null;
   /** A URL for this skin's file for a sound cue, once loaded; null until then, or if it can't be. */
