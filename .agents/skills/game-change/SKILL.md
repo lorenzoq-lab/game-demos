@@ -1,6 +1,6 @@
 ---
 name: game-change
-description: Change an existing game in game-demos that is in the session's game scope, such as its rules, panel, skins, wording, tables or tests, without touching the framework or adding dependencies. Use for fixes, tuning, new features, restyling and iteration on a game's folder under games/.
+description: Change an existing game in game-demos that is in the session's game scope, such as its rules, panel, skins, wording, tables or tests, without touching the framework or adding dependencies. Use for fixes, tuning, new features, restyling, a new skin, theme or colour scheme, and iteration on a game's folder under games/.
 ---
 
 # Change a game
@@ -41,16 +41,57 @@ Rules: `AGENTS.md` and `docs/DEVELOPMENT.md`. The game's layout: `docs/ARCHITECT
 - **Comments:** each file starts with a summary comment; named exports; no barrel files.
 - Copy patterns from the other games freely; edit only the games in scope.
 
-## 3. Checking it
+## 3. Skins
+
+How skins work: `docs/ARCHITECTURE.md` section 15. The rules: `packages/shared/src/skin.ts` (`skinProblems`), run on
+every game at start-up and in the tests.
+
+### What a skin is
+
+- Each game has `skins/default.ts`, which fills **every** colour token and colour slot, and other skins
+  (`skins/<id>.ts`) that name only what they change; the rest comes from the default. `skins/skins.ts` lists them,
+  with the colour slots.
+- A skin can set:
+  - `tokens`: the site's design tokens (`bg`, `surface`, `text`, `accent`, the fonts and others). Colours are
+    `#rrggbb`.
+  - `colors`: the game's own colour slots, used in the panel as `var(--game-<slot>)`. Slot names are lowercase words
+    joined by hyphens.
+  - `wording`: overrides of the game's own keys (`<slug>.…`), such as a brand line.
+  - `files`: asset key → the asset key this skin uses in its place (another felt, another track). Both are in the
+    game's `assets/keys.ts`; the swapped key is one the game preloads.
+- Contrast: each skin's text and background pairs must reach the minimum ratio in `packages/shared/src/tokens.ts`.
+  A failing pair is fixed by changing the colour, not the check.
+- Which skin a table shows: `?skin=<id>` on the page, else the table's `skin` in `meta.ts`, else the deployment's
+  `GAME_SKINS`, else the default.
+
+### Adding a skin
+
+1. A skin changes the look only: `rules/` and the layout stay as they are.
+2. Write `skins/<id>.ts` with `defineSkin({ id, nameKey, … })`, naming only what changes. Copy the shape of another
+   game's second skin (`games/hello/skins/night.ts`).
+3. Add its name key (`<slug>.skin.<id>`) to `i18n/en_US.ts`, and the skin to `others` in `skins/skins.ts`.
+4. New art or sounds: their files and keys first (`game-assets`); a skin may name only keys the game lists.
+5. To show it: give a table `skin: "<id>"` in `meta.ts`, or add a table (ids start with the slug), or use
+   `?skin=<id>` while trying it out.
+6. Colours go in the skin only: never a literal colour in `web/` (`seams:check`).
+
+### Changing a skin
+
+- Changing the default changes every skin that doesn't override that slot: check the others too.
+- A new slot is added to the default skin and used by the panel; the other skins inherit it.
+- A renamed or removed slot is removed from every skin and from the panel, in one change.
+
+## 4. Checking it
 
 1. While working: `npx vitest run games/<slug>` and `node tools/typecheck.ts`.
 2. Before handing off: `npm run check`, which must pass. Fix failures in the code; never weaken a check
    (`docs/DEVELOPMENT.md` section 6).
-3. Play it: `game-verify`.
+3. Play it: `game-verify`. For a skin, open each table that uses it (or `?skin=<id>`), in light and dark site modes:
+   the game's look shouldn't follow the site's mode, because its default sets every colour.
 
-## 4. Finishing
+## 5. Finishing
 
 1. Update `games/<slug>/GAME.md`: the prose of every section the change touches (mechanics, limits, payouts, how the
    RTP is worked out), and its figures with `npm run docs:write` (`docs:check` fails on stale ones). Then its
-   `NOTES.md` (what changed, deviations, "What has run", "Left to do"). Remove finished items.
+   `NOTES.md` (what changed, deviations, a new skin, "What has run", "Left to do"). Remove finished items.
 2. Run the end of `game-scope`, then hand off as in `docs/DEVELOPMENT.md` section 8. Don't commit unless asked.

@@ -1,6 +1,6 @@
 ---
 name: game-change
-description: Change an existing game in game-demos that is in the session's game scope, such as its rules, panel, skins, wording, tables or tests, without touching the framework or adding dependencies. Use for fixes, tuning, new features, restyling and iteration on a game's folder under games/.
+description: Change an existing game in game-demos that is in the session's game scope, such as its rules, panel, skins, wording, tables or tests, without touching the framework or adding dependencies. Use for fixes, tuning, new features, restyling, a new skin, theme or colour scheme, and iteration on a game's folder under games/.
 ---
 
 <!-- A stub for Claude Code, which finds skills only in .claude/skills/. The skill itself is

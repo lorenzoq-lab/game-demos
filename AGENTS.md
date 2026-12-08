@@ -39,16 +39,15 @@ Step-by-step procedures, in the open Agent Skills format, under `.agents/skills/
 discover skills there (Codex, Cursor; not yet tried here) use them directly; any other agent reads the file named here when the task matches. Claude Code finds
 them through stubs in `.claude/skills/` that point at the same files.
 
-| Skill                 | Read it when                                                          |
-| --------------------- | --------------------------------------------------------------------- |
-| `game-scope`          | Starting any task, the scope changes, and before handing off          |
-| `game-change`         | Changing a game in scope: rules, panel, skins, wording, tables, tests |
-| `game-new`            | Adding a game, new or ported from a prototype                         |
-| `game-assets`         | Adding or changing a game's files, art and sounds, or DVC sources     |
-| `game-verify`         | Playing a game in the browser after a change                          |
-| `game-change-request` | Something needs the framework, another game or a package change       |
-| `game-skin`           | Adding or changing a game's skin                                      |
-| `game-review`         | Reviewing a change before handing off, committing or opening a PR     |
+| Skill                 | Read it when                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| `game-scope`          | Starting any task, the scope changes, and before handing off                         |
+| `game-change`         | Changing a game in scope: rules, panel, skins (new ones too), wording, tables, tests |
+| `game-new`            | Adding a game, new or ported from a prototype                                        |
+| `game-assets`         | Adding or changing a game's files, art and sounds, or DVC sources                    |
+| `game-verify`         | Playing a game in the browser after a change                                         |
+| `game-change-request` | Something needs the framework, another game or a package change                      |
+| `game-review`         | Reviewing a change before handing off, committing or opening a PR                    |
 
 ---
 
@@ -120,6 +119,7 @@ npm run validate:env the settings in .env (see .env.example), against the catalo
 npm run docs:check   each game's GAME.md against the template, its figures against its code (in check)
 npm run docs:write   rewrites the GAME.md figures blocks from each game's figures.ts (no prose)
 npm run guards:check  suppressions with reasons, no skipped tests, pure engines, skills in step (in check)
+npm run new:game -- <slug>  a new game, copied from the sample game (catalog/template.ts), with its catalog lines
 npm run scope:check [-- <slugs|none> --approved <path|package:name>…]  changed files against the scope in .scope.json
 npm run sdk:diff     compares packages/sdk with VCW's committed copy
 npm run assets:build builds each game's asset keys into dist/media and moves its pin (commit assets.lock.json)

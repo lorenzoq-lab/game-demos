@@ -23,10 +23,13 @@ Rules: `AGENTS.md` and `docs/DEVELOPMENT.md`. The contract: `docs/ARCHITECTURE.m
 
 ## 2. The game folder
 
-Build it in this order. Each part has tests before the next starts.
+Start with `npm run new:game -- <slug>`, then `npm install`. It copies the sample game named in `catalog/template.ts`
+under the new slug, without its asset files, adds the game's lines to the catalog (section 3), formats it and fills its
+`GAME.md`'s figures: a working game that passes `npm run check`, with the sample's rules, panel, wording and skins.
+Then make each part the new game's, in this order, each with its tests before the next starts.
 
 1. `package.json` (`@casino/game-<slug>`, exact versions, only the workspace packages already used by the other games)
-   and `tsconfig.json`, copied from the closest game.
+   and `tsconfig.json`: the scaffold's, unchanged unless the game needs more.
 2. `rules/`: a pure engine (state, actions, apply, view), with Vitest tests of the maths and of every action. Chips
    move only through `chipsCommitted` and `chipsPaid` events. Randomness comes from the RNG passed in. A test RNG that
    plays a script makes features testable.
@@ -35,11 +38,12 @@ Build it in this order. Each part has tests before the next starts.
    anything; only `type`, `seat`, `amount` and `spot` reach it. Copy the shape of another game's `parse`.
 4. `index.ts`: the plugin `{ id, kind, def }`.
 5. `i18n/en_US.ts`: every string, keys starting `<slug>.`.
-6. `skins/`: `default.ts`, plus `skins.ts` with the list and its art, sound and colour slots. All colours go here.
-7. `assets/keys.ts` and `assets/assets.ts`, with a keys test (`game-assets`).
+6. `skins/`: `default.ts`, plus `skins.ts` with the list and its colour slots. All colours go here.
+7. `assets/keys.ts` and `assets/assets.ts` (its keys, pin and preload list), with a keys test (`game-assets`); the
+   scaffold has none.
 8. `web/`: the panel on `PanelProps`, with a jsdom test that it sits, renders and sends the right actions.
 9. `meta.ts` (title and summary keys, mode, order, fixed tables with ids starting with the slug) and `thumbnail.svg`.
-10. `GAME.md`, copied from `docs/templates/GAME.md`, and `figures.ts` (`export function figures()`), which works out its
+10. `GAME.md` (the scaffold's follows `docs/templates/GAME.md`) and `figures.ts` (`export function figures()`), which works out its
     blocks from the game's code: the limits and tables, the payouts, the RTP and the levers that move it. Work the RTP
     out exactly where the rules allow, by calling the engine's own functions (as `live-roulette/figures.ts` does);
     where it needs maths of its own (`sprint-royale/rules/rtp.ts`), hold that to the engine with a seeded
@@ -48,7 +52,8 @@ Build it in this order. Each part has tests before the next starts.
 
 ## 3. Wiring it in
 
-These are the scope's allowed edits outside the game folder (`docs/DEVELOPMENT.md` section 2):
+These are the scope's allowed edits outside the game folder (`docs/DEVELOPMENT.md` section 2); `new:game` makes them,
+and the game's `assets` joins its entry in `catalog/index.ts` once it has asset keys:
 
 1. `catalog/index.ts`: the game's imports and entry. `catalog/cards.ts`: its thumbnail. `catalog/panels.ts`: its
    panel's loader. `catalog/package.json`: its workspace dependency. The game's pages need no files: `/<slug>` and
@@ -64,6 +69,6 @@ records them on this machine. `assets:push`, which writes them to the team's dri
 
 1. `npm run check` passes; `npm run seams:check`, `npm run docs:check` and `npm run validate:env` are part of it.
 2. `game-verify`: the hub card, joining, a full round, each feature, in development and in a production build.
-3. Write the game's `NOTES.md`, like live-roulette's and sprint-royale's: what changed from the source and why, the
+3. Write the game's `NOTES.md` (the scaffold starts one), like live-roulette's and sprint-royale's: what changed from the source and why, the
    deviations, the sources, what has run and what hasn't, and what is left to do.
 4. Run the end of `game-scope` and hand off. Don't commit unless asked.

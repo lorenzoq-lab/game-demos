@@ -23,13 +23,15 @@ Read-only: report what you find and change nothing. The rules are `AGENTS.md` an
    the clock read in an engine, and skills out of step) and `docs:check` (each game's `GAME.md` follows the template
    and its figures match its code).
 
-Quote both results.
+Quote both results. If you made the change yourself and `npm run check` passed on this exact tree (no edit since that
+run), quote that run instead of running it again; a reviewer that didn't make the change runs both.
 
 ## 3. What only reading finds
 
 For each point, name the file and line, or say it is clean:
 
-1. **Scope:** a shared file under review (`catalog/`, the docs, the lockfile) changes only the scope's own lines.
+1. **Scope:** a shared file under review (`catalog/`, the lockfile, a game's `package.json` or `tsconfig.json`) changes only
+   the scope's own lines.
 2. **The split:** framework, sweeping and dependency changes are apart from the game work, each able to pass the
    checks alone, and ready as its own PR or commit, first (`docs/DEVELOPMENT.md`, section 3). Look for game code inside
    a framework change, and framework changes hidden in game commits.
