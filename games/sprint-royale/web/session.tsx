@@ -26,7 +26,7 @@ export type Session = {
   audioState: GameAudioState;
   presentation: Presentation;
   t: Translate;
-  /** A URL for an art slot's file once loaded, else null. */
+  /** A URL for a sprite's file (assets/files.ts) once loaded, else null. */
   art: (slot: string) => string | null;
   atlases: Atlases;
   /** The panel's root, outside the scaled stage: dialogs and the chat go here. */
@@ -45,7 +45,7 @@ type ArtProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "src"> & {
   slot: string;
 };
 
-/** An art slot's picture, once its file has loaded. */
+/** A sprite's picture, once its file has loaded. */
 export function Art({ slot, alt = "", draggable = false, ...props }: ArtProps) {
   const { art } = useGameSession();
   const src = art(slot);

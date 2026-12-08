@@ -1,4 +1,4 @@
-// The game's files read by key rather than by art slot: the characters'
+// The game's files read on demand rather than preloaded: the characters'
 // atlases (JSON beside their sheets) and the chat's fonts.
 import type { PanelAssets } from "@game-demos/shared/panel";
 import { PRESENTATION_IDS } from "../rules/slots";

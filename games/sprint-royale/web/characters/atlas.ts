@@ -1,5 +1,5 @@
 // The characters' sprite-sheet atlases (TexturePacker-style JSON, read by key)
-// and the animations made from them. The sheets themselves are art slots.
+// and the animations made from them. The sheets themselves are sprites.
 import type { PresentationId } from "../../rules/slots";
 import type { CharacterId } from "../config";
 
@@ -19,7 +19,7 @@ export type SpriteAtlas = {
   meta: { image: string; size: SpriteSize };
 };
 export type CharacterAnimation = {
-  /** The sheet's art slot. */
+  /** The sheet's sprite name. */
   slot: string;
   frames: readonly SpriteFrame[];
   frameNames: readonly string[];
@@ -40,7 +40,7 @@ const sequences: Record<PresentationId, string> = {
 export const atlasKey = (character: CharacterId, state: PresentationId) =>
   `characters/animations/sheets/${character}/${sequences[state]}.json`;
 
-/** The sheet's art slot. */
+/** The sheet's sprite name. */
 export const sheetSlot = (character: CharacterId, state: PresentationId) =>
   `sheet-${character}-${state}`;
 

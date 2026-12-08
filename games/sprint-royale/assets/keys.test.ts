@@ -1,10 +1,10 @@
-// The asset keys against what uses them: the skin's art and sounds, the
-// files the panel reads by key, and every art slot the panel draws.
+// The asset keys against what uses them: the sprites' and sounds' files
+// (files.ts), the files the panel reads by key, and every sprite the panel
+// draws.
 import { describe, expect, it } from "vitest";
 import { keyProblem } from "@game-demos/shared/assets";
 import { PRESENTATION_IDS } from "../rules/slots";
 import { SYMBOL_IDS } from "../rules/symbols";
-import { sprintRoyaleSkins } from "../skins/skins";
 import { sheetSlot } from "../web/characters/atlas";
 import { characterIds } from "../web/config";
 import { atlasKeys, chatFonts } from "../web/files";
@@ -17,6 +17,7 @@ import {
   ui,
 } from "../web/sprites";
 import { AUDIO_IDS } from "../web/audio/adapter";
+import { ART, SOUNDS } from "./files";
 import { sprintRoyaleAssetKeys } from "./keys";
 
 /** Every slot name in a sprite table: its sprites' slots and its plain names. */
@@ -48,25 +49,18 @@ describe("sprint-royale asset keys", () => {
     expect(keys.size).toBe(sprintRoyaleAssetKeys.length);
   });
 
-  it("include every file a skin names and every file read by key", () => {
-    const skins = [sprintRoyaleSkins.default, ...sprintRoyaleSkins.others];
-    for (const skin of skins) {
-      for (const key of Object.values(skin.art ?? {}))
-        expect(keys).toContain(key);
-      for (const key of Object.values(skin.sounds ?? {}))
-        expect(keys).toContain(key);
-    }
+  it("include every sprite's and sound's file and every file read by key", () => {
+    for (const key of [...Object.values(ART), ...Object.values(SOUNDS)])
+      expect(keys).toContain(key);
     for (const key of [...atlasKeys, ...chatFonts.map((font) => font.key)])
       expect(keys).toContain(key);
   });
 
-  it("give the default skin a file for every slot the panel draws, and no other", () => {
-    expect([...sprintRoyaleSkins.artSlots].sort()).toEqual([...drawn].sort());
+  it("give a file to every sprite the panel draws, and no other", () => {
+    expect(Object.keys(ART).sort()).toEqual([...drawn].sort());
   });
 
-  it("give the default skin a file for every sound cue", () => {
-    expect([...sprintRoyaleSkins.soundSlots].sort()).toEqual(
-      [...AUDIO_IDS].sort()
-    );
+  it("give a file to every sound cue, and no other", () => {
+    expect(Object.keys(SOUNDS).sort()).toEqual([...AUDIO_IDS].sort());
   });
 });

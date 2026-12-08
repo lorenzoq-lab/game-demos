@@ -1,7 +1,7 @@
 "use client";
 // The Paytable: symbol payouts, the special features and the win rules
 // (slots-demo's dialog). Its two background bitmaps reach the stylesheet as
-// custom properties holding their art slots' URLs.
+// custom properties holding their sprites' URLs.
 import {
   useEffect,
   useLayoutEffect,

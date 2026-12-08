@@ -5,6 +5,7 @@
 // every spin and pays it; the panel animates what it is shown and tells the
 // server when the reels have landed (settle).
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -12,6 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { PanelAssets, PanelProps } from "@game-demos/shared/panel";
+import { ART, SOUNDS } from "../assets/files";
 import { OPENING_REELS } from "../rules/config";
 import type { SlotsView } from "../rules/view";
 import { createGameAudio } from "./audio/game-audio";
@@ -110,6 +112,12 @@ function GameStage() {
   );
 }
 
+/** A sound cue's file once the host has loaded it, else null. */
+function soundFile(assets: PanelAssets, cue: string): string | null {
+  const key = SOUNDS[cue];
+  return key ? assets.file(key) : null;
+}
+
 /**
  * A sound cue's bytes once the host has loaded its file. Cues the skin leaves
  * out, or that can't load, reject: the audio carries on without them.
@@ -120,7 +128,7 @@ function useSoundSource(assets: PanelAssets) {
   useEffect(() => {
     latest.current = assets;
     for (const [cue, resolvers] of waiting.current) {
-      const url = assets.sound(cue);
+      const url = soundFile(assets, cue);
       if (url === null && assets.problem === null) continue;
       waiting.current.delete(cue);
       for (const resolve of resolvers) resolve(url);
@@ -129,7 +137,7 @@ function useSoundSource(assets: PanelAssets) {
   const [source] = useState(
     () =>
       async (cue: AudioId): Promise<ArrayBuffer> => {
-        let url = latest.current.sound(cue);
+        let url = soundFile(latest.current, cue);
         if (url === null && latest.current.problem === null)
           url = await new Promise<string | null>((resolve) => {
             const resolvers = waiting.current.get(cue) ?? [];
@@ -260,6 +268,14 @@ export function SprintRoyalePanel({
       : { ...preset, ...common };
   }, [state.preview, state.presentationId, reels, state.win, state.outcome]);
 
+  const art = useCallback(
+    (name: string): string | null => {
+      const key = ART[name];
+      return key ? assets.file(key) : null;
+    },
+    [assets]
+  );
+
   const session: Session = {
     state,
     actions: controller,
@@ -267,7 +283,7 @@ export function SprintRoyalePanel({
     audioState,
     presentation,
     t,
-    art: assets.art,
+    art,
     atlases,
     portal,
   };

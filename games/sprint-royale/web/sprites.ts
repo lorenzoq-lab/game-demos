@@ -1,7 +1,7 @@
-// Sprint Royale's sprites: each art slot the panel draws, at its display size
+// Sprint Royale's sprites: each sprite the panel draws, at its display size
 // (slots-demo's 1× size: half the bitmap for the double-resolution files).
-// The skin puts a file in each slot (skins/default.ts); the layout is
-// measured from these sizes, so a skin's file keeps its slot's canvas.
+// assets/files.ts names each sprite's file; the layout is measured from
+// these sizes, so a skin that swaps a file keeps its canvas.
 
 export type UiSprite = {
   slot: string;
@@ -217,5 +217,5 @@ export const chatArt = {
   },
 } as const;
 
-/** The art slot of a symbol's picture. */
+/** The sprite name of a symbol's picture. */
 export const symbolSlot = (id: string): string => `symbol-${id}`;
