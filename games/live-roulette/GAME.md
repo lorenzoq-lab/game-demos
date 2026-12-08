@@ -6,7 +6,7 @@
 
 European roulette (a single zero) with a filmed dealer: the player puts chips on the layout, spins, and watches the
 dealer launch the ball and a close-up of the wheel land on the number the server drew. Ported from roulette-demo
-(ARCHITECTURE.md, section 13), with its rules and look kept. Each player at a table plays their own rounds at their
+([NOTES.md](NOTES.md)), with its rules and look kept. Each player at a table plays their own rounds at their
 own pace: nobody waits for anyone else's spin. The payouts are the standard European ones.
 
 ## 2. Mechanics

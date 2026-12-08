@@ -6,7 +6,7 @@
 
 A sports-themed video slot: five reels, three rows and three fixed paylines, with a Wild, Free Spins started by
 Scatters (with retriggers) and the Sprint Finish, a pick-the-flags bonus started by Bonus symbols. Ported from
-slots-demo (ARCHITECTURE.md, section 16) with its maths, look and wording kept; one chip is one cent of its credits.
+slots-demo ([NOTES.md](NOTES.md)) with its maths, look and wording kept; one chip is one cent of its credits.
 Each player at a table has a machine of their own.
 
 **The maths are slots-demo's temporary demo values, not a casino game's** (`rules/config.ts` says so): as they stand
