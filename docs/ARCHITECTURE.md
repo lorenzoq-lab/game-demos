@@ -377,8 +377,8 @@ How the skeleton is put together (phase 2):
   fails on a suppression without a reason, a file-wide `eslint-disable` that names no rules, `@ts-ignore`, a focused,
   skipped or to-do test (also when the call is split across lines), a conditional one (`skipIf`, `runIf`) without
   its reason on the line above, randomness or the clock read in a game's `rules/` or `server/`, and skills out of
-  step with their stubs and AGENTS.md's table of skills. The type check fails a workspace with a `package.json` and no `tsconfig.json`. `scope:check -- <slugs|none>`
-  sorts the changes from `HEAD` to the working tree (or between `--base` and `--head` refs, for a commit or a branch)
+  step with their stubs and AGENTS.md's table of skills. The type check fails a workspace with a `package.json` and no `tsconfig.json`. `scope:check` (the scope from
+  `.scope.json`, gitignored, or `-- <slugs|none>`) sorts the changes from `HEAD` to the working tree (or between `--base` and `--head` refs, for a commit or a branch)
   against an agent's game scope. It counts a package change only when the install changes: a new game's `react`,
   already in the lockfile at that version, is not one; any spec that isn't an exact version always counts. A game's
   own `package.json` and `tsconfig.json`, and lockfile changes that come with an approved package, are listed for

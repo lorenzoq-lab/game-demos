@@ -24,10 +24,28 @@ The rules are in `docs/DEVELOPMENT.md`, sections 1, 2 and 8. This skill carries 
 4. Keep that line true for the session. Restate it when the user widens or narrows it. A framework change or
    dependency the user approves is added to it by name, e.g. "framework: `woff` media type in
    `packages/shared/src/assets.ts`".
+5. Write the same scope to `.scope.json` at the repository's root (gitignored), and keep it in step with the line:
+
+   ```json
+   {
+     "games": ["sprint-royale"],
+     "approved": [
+       {
+         "what": "packages/shared/src/assets.ts",
+         "said": "yes, add woff to the media types"
+       }
+     ]
+   }
+   ```
+
+   `games` holds slugs (`new:<slug>` for a new game), empty for none. Each approval is a file, a `folder/` or
+   `package:<name>`, with the user's own words in `said`, quoted, never paraphrased. The file is a record of what the
+   user said, not permission: add nothing to it the user didn't approve.
 
 ## Before handing off
 
-1. Run the scope check with the scope line's games and approvals:
+1. Run the scope check: `npm run scope:check` reads the scope from `.scope.json` and prints it with the user's words.
+   Without the file, name it on the command line:
 
    ```
    npm run scope:check -- <slugs, or none> --approved <each approved file or folder/, and package:<name> for a package>
@@ -37,8 +55,8 @@ The rules are in `docs/DEVELOPMENT.md`, sections 1, 2 and 8. This skill carries 
    `--head <ref>` for a range that ends before the working tree): `--base HEAD~1 --head HEAD` checks the last commit.
 
    It sorts every changed file, untracked ones too, into **in scope**, **review** (a shared file where only the
-   scope's own lines may change: `catalog/`, `docs/ARCHITECTURE.md`, `docs/TODO.md`, a lockfile with no package
-   changes), **approved** and **outside**, and lists every external package added, removed or changed against `HEAD`.
+   scope's own lines may change: `catalog/`, a lockfile with no package changes, a game's own `package.json` or
+   `tsconfig.json`), **approved** and **outside**, and lists every external package added, removed or changed against `HEAD`.
    It fails on any path outside and any package not approved. Under **documents** it lists each game in scope whose
    rules, server, tables or figures changed while its `GAME.md` didn't.
 

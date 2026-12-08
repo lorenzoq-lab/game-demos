@@ -15,8 +15,8 @@ Read-only: report what you find and change nothing. The rules are `AGENTS.md` an
 
 ## 2. The checks that run
 
-1. `npm run scope:check -- <slugs | none> --approved <paths and package:names the user approved>`, for the working
-   tree; with `--base <ref> --head <ref>` for a commit (`--base <commit>~1 --head <commit>`) or a branch
+1. `npm run scope:check` (the scope from `.scope.json`; check its approvals against what the user said in the
+   conversation), or `-- <slugs | none> --approved <paths and package:names the user approved>`, for the working tree; with `--base <ref> --head <ref>` for a commit (`--base <commit>~1 --head <commit>`) or a branch
    (`--base <the commit it started from, from git merge-base main <branch>> --head <branch>`). Every path outside the scope or the approvals is a finding. Run it once per
    commit when framework and game work are meant to be apart: each commit should pass with its own scope.
 2. `npm run check`, which includes `guards:check` (suppressions with no reason, skipped or focused tests, randomness or

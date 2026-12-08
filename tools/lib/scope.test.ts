@@ -9,7 +9,9 @@ import {
   lockIndex,
   manifestChanges,
   nulPaths,
+  namesScope,
   parseScopeArgs,
+  scopeFileArgs,
   type Scope,
 } from "./scope.ts";
 
@@ -336,5 +338,48 @@ describe("parseScopeArgs", () => {
     expect(parseScopeArgs(["none", "dice-duel"], known).problems).toHaveLength(
       1
     );
+  });
+});
+
+describe("the scope file", () => {
+  it("turns games and approvals into arguments, keeping the user's words", () => {
+    const file = scopeFileArgs({
+      games: ["dice-duel"],
+      approved: [
+        { what: "tools/", said: "yes, change the tools" },
+        { what: "package:zod", said: "add zod" },
+      ],
+    });
+    expect(file.problems).toEqual([]);
+    expect(file.args).toEqual([
+      "dice-duel",
+      "--approved",
+      "tools/",
+      "package:zod",
+    ]);
+    expect(file.approvals.map((a) => a.said)).toEqual([
+      "yes, change the tools",
+      "add zod",
+    ]);
+  });
+
+  it("reads no games as none", () => {
+    expect(scopeFileArgs({ games: [] }).args).toEqual(["none"]);
+  });
+
+  it("refuses an approval without the user's words, and a bad shape", () => {
+    expect(
+      scopeFileArgs({ games: [], approved: [{ what: "tools/", said: " " }] })
+        .problems
+    ).toEqual([".scope.json: tools/: no words of the user's (said)"]);
+    expect(scopeFileArgs({ games: "dice-duel" }).problems).toHaveLength(1);
+    expect(scopeFileArgs(null).problems).toHaveLength(1);
+  });
+
+  it("is read only when the command line names no scope", () => {
+    expect(namesScope([])).toBe(false);
+    expect(namesScope(["--base", "HEAD~1", "--head", "HEAD"])).toBe(false);
+    expect(namesScope(["none"])).toBe(true);
+    expect(namesScope(["--base", "main", "dice-duel"])).toBe(true);
   });
 });

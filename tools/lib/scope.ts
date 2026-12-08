@@ -316,3 +316,67 @@ export function parseScopeArgs(
     problems,
   };
 }
+
+/** The scope file's name, at the repository's root (gitignored). */
+export const SCOPE_FILE = ".scope.json";
+
+/** One approval in the scope file: what the user approved, in their own words. */
+export type ScopeApproval = { what: string; said: string };
+
+/**
+ * The scope file as arguments: `games` (slugs, `new:<slug>`, or none when
+ * empty) and `approved` (a file, a folder/ or package:<name>, each with the
+ * user's words). A record the agent keeps of what the user said, not proof
+ * of it: the user reads the printed scope.
+ */
+export function scopeFileArgs(json: unknown): {
+  args: string[];
+  approvals: ScopeApproval[];
+  problems: string[];
+} {
+  const problems: string[] = [];
+  const file = (json ?? {}) as { games?: unknown; approved?: unknown };
+  const games = Array.isArray(file.games) ? file.games : null;
+  if (!games || !games.every((g) => typeof g === "string"))
+    problems.push(
+      `${SCOPE_FILE}: games must be a list of slugs (empty for none)`
+    );
+  const approvals: ScopeApproval[] = [];
+  const approved = file.approved ?? [];
+  if (!Array.isArray(approved)) {
+    problems.push(`${SCOPE_FILE}: approved must be a list`);
+  } else {
+    for (const entry of approved as unknown[]) {
+      const { what, said } = (entry ?? {}) as {
+        what?: unknown;
+        said?: unknown;
+      };
+      if (typeof what !== "string" || what === "")
+        problems.push(`${SCOPE_FILE}: an approval without what`);
+      else if (typeof said !== "string" || said.trim() === "")
+        problems.push(`${SCOPE_FILE}: ${what}: no words of the user's (said)`);
+      else approvals.push({ what, said });
+    }
+  }
+  const slugs = (games ?? []) as string[];
+  const args = [
+    ...(slugs.length > 0 ? slugs : ["none"]),
+    ...(approvals.length > 0
+      ? ["--approved", ...approvals.map((a) => a.what)]
+      : []),
+  ];
+  return { args, approvals, problems };
+}
+
+/** Whether the command line names a scope (games, none or approvals) rather than leaving it to the file. */
+export function namesScope(args: readonly string[]): boolean {
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i]!;
+    if (arg === "--base" || arg === "--head") {
+      i += 1;
+      continue;
+    }
+    return true;
+  }
+  return false;
+}

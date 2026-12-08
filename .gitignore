@@ -22,6 +22,9 @@ coverage/
 .dvc/tmp/
 .dvc/config.local
 
+# An agent's game scope and the user's approvals (tools/scope-check.ts)
+.scope.json
+
 # Env files: only the example is tracked
 .env
 .env.*

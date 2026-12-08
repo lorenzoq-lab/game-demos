@@ -30,8 +30,8 @@ supersedes them. The procedure is in `docs/DEVELOPMENT.md`.
   judged on both.)
 - **Never weaken a check to pass it:** no unexplained suppressions, skipped tests, loosened assertions, check
   exceptions or `--no-verify` (`guards:check` catches some). (The checks are the guardrails.)
-- **End every hand-off with the scope check:** `npm run scope:check` with the scope's games and approvals
-  (`docs/DEVELOPMENT.md`, section 8). (The user sees what was touched.)
+- **End every hand-off with the scope check:** `npm run scope:check`, with the scope's games and approvals kept in
+  `.scope.json` (`game-scope`; `docs/DEVELOPMENT.md`, section 8). (The user sees what was touched.)
 
 ### Skills
 
@@ -120,7 +120,7 @@ npm run validate:env the settings in .env (see .env.example), against the catalo
 npm run docs:check   each game's GAME.md against the template, its figures against its code (in check)
 npm run docs:write   rewrites the GAME.md figures blocks from each game's figures.ts (no prose)
 npm run guards:check  suppressions with reasons, no skipped tests, pure engines, skills in step (in check)
-npm run scope:check -- <slugs|none> [--approved <path|package:name>…]  changed files against an agent's scope
+npm run scope:check [-- <slugs|none> --approved <path|package:name>…]  changed files against the scope in .scope.json
 npm run sdk:diff     compares packages/sdk with VCW's committed copy
 npm run assets:build builds each game's asset keys into dist/media and moves its pin (commit assets.lock.json)
 npm run assets:report each game's pin, whether it is built here, and its sizes

@@ -1,5 +1,10 @@
 // npm run scope:check -- <slug…|none> [--approved <path|folder/|package:name>…]
 //   [--base <ref>] [--head <ref>]
+// With no games named, the scope comes from .scope.json (gitignored), which
+// the agent keeps as the user sets it:
+//   { "games": ["dice-duel"],
+//     "approved": [{ "what": "package:zod", "said": "<the user's words>" }] }
+// A record of what the user said, printed for them to read, not proof of it.
 // The changed files (by default from HEAD to the working tree, untracked files
 // included; or between two refs, to check a commit or a branch) against a game
 // scope (docs/DEVELOPMENT.md, section 2): in scope, to review (a game's lines
@@ -19,7 +24,10 @@ import {
   lockIndex,
   manifestChanges,
   nulPaths,
+  namesScope,
   parseScopeArgs,
+  SCOPE_FILE,
+  scopeFileArgs,
   type LockState,
   type PackageChange,
 } from "./lib/scope.ts";
@@ -61,14 +69,38 @@ function workspaceNames(): Set<string> {
   return names;
 }
 
+/** The command line's arguments, or the scope file's before them when it names no scope. */
+function scopeArgs(): string[] {
+  const args = process.argv.slice(2);
+  if (namesScope(args)) return args;
+  const text = onDisk(SCOPE_FILE);
+  if (text === null) return args;
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    say(`scope:check: ${SCOPE_FILE} is not JSON`);
+    process.exit(2);
+  }
+  const file = scopeFileArgs(json);
+  if (file.problems.length > 0) {
+    for (const problem of file.problems) say(`scope:check: ${problem}`);
+    process.exit(2);
+  }
+  say(`scope:check: the scope from ${SCOPE_FILE}: ${file.args.join(" ")}`);
+  for (const { what, said } of file.approvals)
+    say(`  approved ${what}: "${said}"`);
+  return [...file.args, ...args];
+}
+
 const { scope, range, problems } = parseScopeArgs(
-  process.argv.slice(2),
+  scopeArgs(),
   gameFolders().map((game) => game.slug)
 );
 if (problems.length > 0) {
   for (const problem of problems) say(`scope:check: ${problem}`);
   say(
-    "usage: npm run scope:check -- <slug…|none> [--approved <path|folder/|package:name>…] [--base <ref>] [--head <ref>]"
+    `usage: npm run scope:check -- <slug…|none> [--approved <path|folder/|package:name>…] [--base <ref>] [--head <ref>], or the scope in ${SCOPE_FILE}`
   );
   process.exit(2);
 }
