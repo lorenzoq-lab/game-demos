@@ -206,7 +206,7 @@ VCW's loose-file format, a folder per game. The rules are in `packages/shared/sr
   checks the built manifest against the pin when `dist/media` has it, and the browser refuses a manifest of another
   version, game or format. `npm run assets:report` shows each pin, whether it is built here, and its sizes.
 - **Compression:** brotli at level 11 at build time for compressible types (SVG, JSON, text, glTF), kept as a `.br`
-  file beside the original and uploaded with `Content-Encoding: br`. Already-compressed files (mp4, mp3, jpg, png,
+  file beside the original and served with `Content-Encoding: br`. Already-compressed files (mp4, mp3, jpg, png,
   webp, woff, woff2) are kept as they are, since an encoded video can't be seeked.
 - **Local serving:** with `NEXT_PUBLIC_MEDIA_URL=/media` (the default) the service serves `dist/media` itself
   (`services/game/src/modules/media/media.ts`): only the manifest and the keys it lists, never a path built from the
