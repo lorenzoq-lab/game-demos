@@ -85,6 +85,48 @@ export function classify(path: string, scope: Scope, lock: LockState): Verdict {
   return { kind: "outside" };
 }
 
+/** A game's paths that its document describes: its rules, server, tables and figures (tests aside). */
+const DESCRIBED =
+  /^(?:rules|server)\/(?!.*\.test\.tsx?$)|^(?:meta|figures)\.ts$/;
+
+/** A GAME.md without its generated figures blocks: the prose a person writes. */
+export const docProse = (doc: string | null): string | null =>
+  doc === null
+    ? null
+    : doc.replace(
+        /<!-- figures:([a-z0-9-]+) -->[\s\S]*?<!-- \/figures:\1 -->/g,
+        ""
+      );
+
+/**
+ * The games in scope whose rules, server, tables or figures changed while
+ * the prose of their GAME.md didn't: docs:check holds the figures to the
+ * code (and docs:write rewrites them, so a changed figure alone says
+ * nothing), but only a reader can tell whether the prose still says what
+ * the game does. `prose(path)` gives a document's prose before and after.
+ */
+export function docNotes(
+  paths: readonly string[],
+  slugs: readonly string[],
+  prose: (path: string) => { before: string | null; after: string | null }
+): string[] {
+  const notes: string[] = [];
+  for (const slug of slugs) {
+    const prefix = `games/${slug}/`;
+    const own = paths
+      .filter((path) => path.startsWith(prefix))
+      .map((path) => path.slice(prefix.length));
+    const described = own.filter((path) => DESCRIBED.test(path));
+    if (described.length === 0) continue;
+    const doc = prose(`${prefix}GAME.md`);
+    if (doc.before !== doc.after) continue;
+    notes.push(
+      `${prefix}GAME.md's prose unchanged while ${described.join(", ")} changed: reread its sections against the change`
+    );
+  }
+  return notes;
+}
+
 const DEPENDENCY_FIELDS = [
   "dependencies",
   "devDependencies",

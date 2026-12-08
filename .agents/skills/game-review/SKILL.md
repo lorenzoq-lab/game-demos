@@ -19,8 +19,9 @@ Read-only: report what you find and change nothing. The rules are `AGENTS.md` an
    tree; with `--base <ref> --head <ref>` for a commit (`--base <commit>~1 --head <commit>`) or a branch
    (`--base <the commit it started from, from git merge-base main <branch>> --head <branch>`). Every path outside the scope or the approvals is a finding. Run it once per
    commit when framework and game work are meant to be apart: each commit should pass with its own scope.
-2. `npm run check`, which includes `guards:check`: suppressions with no reason, skipped or focused tests, randomness or
-   the clock read in an engine, and skills out of step.
+2. `npm run check`, which includes `guards:check` (suppressions with no reason, skipped or focused tests, randomness or
+   the clock read in an engine, and skills out of step) and `docs:check` (each game's `GAME.md` follows the template
+   and its figures match its code).
 
 Quote both results.
 
@@ -41,8 +42,11 @@ For each point, name the file and line, or say it is clean:
    of behaviour; no test was deleted to pass.
 7. **The game's rules:** colours in skins, wording through `t()`, files by asset key, keys tested, `data-testid`
    values dotted, a summary comment at the top of each new file.
-8. **Docs kept true:** the game's section in `docs/ARCHITECTURE.md` (what changed, deviations, "What has run") and
-   `docs/TODO.md` match the change, with finished items removed; nothing claimed as run that wasn't.
+8. **Docs kept true:** the prose of the game's `GAME.md` still says what the code does (the mechanics, the limits, how
+   the RTP is worked out: `docs:check` holds only the figures, and `scope:check` lists the games whose rules changed
+   while their document didn't); a `figures.ts` that works its figures out rather than writing them down; the game's
+   section in `docs/ARCHITECTURE.md` (what changed, deviations, "What has run") and `docs/TODO.md` match the change,
+   with finished items removed; nothing claimed as run that wasn't.
 9. **Never:** `packages/sdk/src` edited, secrets read or printed, `.dvc` files written by hand, `assets:upload`,
    `setup` or `bootstrap.ps1` run, a push.
 

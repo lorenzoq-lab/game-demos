@@ -13,6 +13,8 @@ import { gameFolders } from "./lib/games.ts";
 import { root, say } from "./lib/run.ts";
 import {
   classify,
+  docNotes,
+  docProse,
   lockChanges,
   lockIndex,
   manifestChanges,
@@ -163,6 +165,15 @@ for (const kind of ["review", "approved", "outside"] as const) {
   if (groups[kind].length === 0) continue;
   say(`${kind === "review" ? "review" : kind} (${groups[kind].length}):`);
   for (const line of groups[kind]) say(`  ${line}`);
+}
+
+const notes = docNotes(paths, scope.slugs, (path) => ({
+  before: docProse(before(path)),
+  after: docProse(after(path)),
+}));
+if (notes.length > 0) {
+  say(`documents (${notes.length}):`);
+  for (const note of notes) say(`  ${note}`);
 }
 
 const show = (p: PackageChange): string =>

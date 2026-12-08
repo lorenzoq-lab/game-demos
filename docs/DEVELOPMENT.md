@@ -122,8 +122,15 @@ it can be reverted, or sent to VCW, on its own.
 - **The rules are the server's.** `rules/` holds the maths: odds, pay tables, bet limits, RTP, outcomes. Randomness
   comes only from the RNG the service passes in; the client never decides an outcome (AGENTS.md).
 - **Logic changes only when asked.** A change of payouts, odds, limits or flow needs the user's request for that game,
-  and the hand-off gives the figures before and after (an RTP, a pay table, a limit). Tests change with it, to the new
-  values; they are not loosened.
+  and the hand-off gives the figures before and after (an RTP, a pay table, a limit), from the game's `GAME.md` before
+  the change and after `npm run docs:write`. Tests change with it, to the new values; they are not loosened.
+- **The game's document says what the game does.** `games/<slug>/GAME.md` follows `docs/templates/GAME.md` (overview,
+  mechanics, bets, limits and tables, payouts, RTP, the RTP's levers). Its figures blocks come from the game's
+  `figures.ts`, which works them out from the rules' own constants and functions (the engine's settle, its pay table,
+  a simulation-checked RTP), never writes them down; `npm run docs:write` rewrites them and `docs:check` fails when one
+  is stale. The prose is the agent's: a change to `rules/`, `server/` or `meta.ts` updates every section it touches, in
+  the same change, and `scope:check` names a game whose rules changed while its document didn't. The RTP is reported as
+  the rules give it: a low or odd figure is raised with the user, never tuned unasked.
 - **A visual request doesn't touch `rules/`, and a rules request doesn't restyle.** When one needs the other, say so
   first.
 - **Ports keep the logic and the look.** Anything that had to change is a deviation, listed in the game's section of
@@ -142,6 +149,8 @@ To make a check pass, fix the code. Never:
   comment on the line above);
 - edit a check's tool or configuration (`tools/check-seams.ts`, ESLint, tsconfig, Prettier's ignore list), add a
   `seams:check` exception, or move a colour or a game name somewhere the check doesn't look;
+- edit a `GAME.md` figures block by hand, or have a `figures.ts` write a figure down instead of working it out, to get
+  past `docs:check`;
 - commit with `--no-verify`, or run a narrower command and report it as `npm run check`.
 
 When a check seems wrong, say so and propose the change (section 3).
@@ -167,8 +176,9 @@ Each skill in section 9 follows these steps:
 5. **Check:** `npm run check` passes. Run the narrower commands while working; the hand-off needs the full one.
 6. **See it run:** play it in a browser on the dev server, port 3300 (`game-verify`). What was not tried is said, not
    implied.
-7. **Write it down:** the game's section in ARCHITECTURE.md (what changed, deviations, "What has run") and its TODO
-   items, kept true; finished items are removed.
+7. **Write it down:** the game's `GAME.md` (its prose, and its figures by `npm run docs:write`), its section in
+   ARCHITECTURE.md (what changed, deviations, "What has run") and its TODO items, kept true; finished items are
+   removed.
 8. **Review and hand off:** `game-review` reads the change against these rules; then hand off (section 8). No commit unless the user asks; never a push. When asked, the framework change is its own
    commit or PR, first (section 3).
 
@@ -181,7 +191,8 @@ Every agent's last message on a piece of work gives:
   framework or dependency changes with the user's approval. A path outside both is reverted, or named as a mistake.
 - **The split:** the approved changes as their own PR or commit, listed apart from the game work, with any file that
   holds both and which lines go where (section 3).
-- **What changed**, per game, and every deviation and new line-level suppression (section 6).
+- **What changed**, per game, and every deviation and new line-level suppression (section 6); for a change of rules,
+  the figures before and after (section 5), and for each `documents` line of the scope check, what was updated.
 - **Checks:** `npm run check`'s result, quoted.
 - **What ran** in the browser, and what was **not tried**.
 - **Found, not fixed:** problems seen outside the scope, as notes or TODO proposals; not fixed in passing.

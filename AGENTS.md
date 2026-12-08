@@ -94,9 +94,9 @@ services/    game: the Fastify service, which mounts Next
 apps/        web: the Next.js app (hub, panel host, site skin, i18n)
 packages/    sdk: the plugin contract (VCW's copy, plus additions); shared: the framework's rules
 catalog/     the one list of games
-games/       one folder per game, named by its slug
+games/       one folder per game, named by its slug, with its GAME.md
 tools/       checks, launchers and the asset tooling, run as TypeScript by Node 24
-docs/        ARCHITECTURE.md, TODO.md, DEVELOPMENT.md
+docs/        ARCHITECTURE.md, TODO.md, DEVELOPMENT.md, and templates/GAME.md for the games' documents
 .agents/     skills: the agents' shared procedures (stubs for Claude Code in .claude/skills/)
 ```
 
@@ -112,10 +112,12 @@ docs/        ARCHITECTURE.md, TODO.md, DEVELOPMENT.md
 npm install          once
 npm run dev          the service, the hub and the games on http://localhost:3300 (Next in dev mode)
 npm run build        the web app's production build; npm start then serves it
-npm run check        format, lint, type checks, tests, seams:check, validate:env and sdk:diff
+npm run check        format, lint, type checks, tests, seams:check, docs:check, guards:check, validate:env and sdk:diff
 npm test             Vitest, then Jest for services/game
 npm run seams:check  no game named in framework code, no colours outside tokens, every game's route files
 npm run validate:env the settings in .env (see .env.example), against the catalog
+npm run docs:check   each game's GAME.md against the template, its figures against its code (in check)
+npm run docs:write   rewrites the GAME.md figures blocks from each game's figures.ts (no prose)
 npm run guards:check  suppressions with reasons, no skipped tests, pure engines, skills in step (in check)
 npm run scope:check -- <slugs|none> [--approved <path|package:name>…]  changed files against an agent's scope
 npm run sdk:diff     compares packages/sdk with VCW's committed copy
@@ -175,6 +177,11 @@ guardrails below).
   in this file; `CLAUDE.md` only imports it. Skills hold procedure only and link to the rules rather than restating
   them; each is changed in `.agents/skills/`, with its `.claude/skills/` stub's name and description kept the same.
   (Owner's rule, as in VCW; one source for each rule.)
+- The one exception is each game's own document, `games/<slug>/GAME.md`, which travels with the game to VCW. It
+  follows `docs/templates/GAME.md`: overview, mechanics, bets, limits and tables, payouts, RTP, and the RTP's levers.
+  Its figures blocks are worked out from the game's code by its `figures.ts` and written by `npm run docs:write`, never
+  by hand; its prose changes in the same change as the rules it describes. `docs:check`, in `npm run check`, fails on
+  a missing section or a stale figure. (Owner's decision, 2026-12-08: each document always says what its game does.)
 - A fixed command is an npm script run from the root: one program (`node tools/<name>.ts`), no shell operators, pass or
   fail in its exit code. (Scripts run the same for anyone and in CI.)
 - Pull requests use the shared sections in `../tech-core/processes/pull-requests.md`.

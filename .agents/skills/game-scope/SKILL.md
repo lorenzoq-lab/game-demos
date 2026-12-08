@@ -40,9 +40,12 @@ The rules are in `docs/DEVELOPMENT.md`, sections 1, 2 and 8. This skill carries 
    It sorts every changed file, untracked ones too, into **in scope**, **review** (a shared file where only the
    scope's own lines may change: `catalog/`, `docs/ARCHITECTURE.md`, `docs/TODO.md`, a lockfile with no package
    changes), **approved** and **outside**, and lists every external package added, removed or changed against `HEAD`.
-   It fails on any path outside and any package not approved.
+   It fails on any path outside and any package not approved. Under **documents** it lists each game in scope whose
+   rules, server, tables or figures changed while its `GAME.md` didn't.
 
-2. For each **review** line, read that file's diff and confirm it changes only the scope's own lines.
+2. For each **review** line, read that file's diff and confirm it changes only the scope's own lines. For each
+   **documents** line, reread that game's `GAME.md` against the change and update it, or say in the hand-off why it
+   still holds.
 3. Revert anything outside the scope that you changed by mistake, or name it plainly as a mistake if it can't be
    reverted safely. Never leave it unmentioned, and never add a path to `--approved` that the user didn't approve.
 4. Put the result in the hand-off: the scope line and the check's output. The approved changes are their own PR or

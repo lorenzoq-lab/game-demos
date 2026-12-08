@@ -5,6 +5,7 @@
   "exports": {
     "./assets": "./src/assets.ts",
     "./game": "./src/game.ts",
+    "./game-doc": "./src/gameDoc.ts",
     "./hub": "./src/hub.ts",
     "./paths": "./src/paths.ts",
     "./routes": "./src/routes.ts",

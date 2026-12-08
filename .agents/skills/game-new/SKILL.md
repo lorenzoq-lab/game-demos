@@ -39,6 +39,12 @@ Build it in this order. Each part has tests before the next starts.
 7. `assets/keys.ts` and `assets/assets.ts`, with a keys test (`game-assets`).
 8. `web/`: the panel on `PanelProps`, with a jsdom test that it sits, renders and sends the right actions.
 9. `meta.ts` (title and summary keys, mode, order, fixed tables with ids starting with the slug) and `thumbnail.svg`.
+10. `GAME.md`, copied from `docs/templates/GAME.md`, and `figures.ts` (`export function figures()`), which works out its
+    blocks from the game's code: the limits and tables, the payouts, the RTP and the levers that move it. Work the RTP
+    out exactly where the rules allow, by calling the engine's own functions (as `live-roulette/figures.ts` does);
+    where it needs maths of its own (`sprint-royale/rules/rtp.ts`), hold that to the engine with a seeded
+    simulation test. `npm run docs:write` fills the blocks; write the prose of every section. A port's RTP is the
+    source's, whatever it is: report it, don't tune it.
 
 ## 3. Wiring it in
 
@@ -57,7 +63,7 @@ records them on this machine. `assets:push`, which writes them to the team's dri
 
 ## 5. Checking and writing down
 
-1. `npm run check` passes; `npm run seams:check` and `npm run validate:env` are part of it.
+1. `npm run check` passes; `npm run seams:check`, `npm run docs:check` and `npm run validate:env` are part of it.
 2. `game-verify`: the hub card, joining, a full round, each feature, in development and in a production build.
 3. Add a section for the game to `docs/ARCHITECTURE.md`, like sections 13 and 16: what it is, what changed from the
    source and why, the deviations, the sources, what has run and what hasn't. Add its follow-ups to `docs/TODO.md`.

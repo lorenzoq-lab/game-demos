@@ -84,16 +84,19 @@ games/<slug>/                 package @casino/game-<slug>
   i18n/en_US.ts               the game's wording, keys starting with <slug>.
   meta.ts                     staging only: hub card, fixed tables (each may name a skin)
   thumbnail.svg               hub card image
+  GAME.md                     the game's document (docs/templates/GAME.md), its figures blocks generated from:
+  figures.ts                  the document's figures, worked out from the rules (docs:check, section 11)
   assets/                     keys.ts and assets.ts (the keys and the pin, for the catalog), src.dvc, generated.dvc,
                               src/, generated/ and build/ (gitignored, except hello's src/)
   dvc.yaml                    processing steps into assets/build/, where a game has them
   assets.lock.json            the pinned asset version
 tools/                        check, typecheck, test, seams:check, guards-check, scope-check, validate:env, sdk:diff;
-                              assets-build, -report,
+                              game-docs (docs:check, docs:write), assets-build, -report,
                               -upload (tsx); setup.ts, assets.ts, bootstrap.ps1, tools.lock.json, assets.drive.example.json
                               (plain Node, built-in modules only)
 dist/media/                   gitignored: built asset versions, served at /media locally
-docs/                         ARCHITECTURE.md, TODO.md, DEVELOPMENT.md (how agents develop games), reports/
+docs/                         ARCHITECTURE.md, TODO.md, DEVELOPMENT.md (how agents develop games), reports/,
+                              templates/GAME.md (each game's document)
 .agents/skills/               the agents' shared skills, one SKILL.md each (open Agent Skills format)
 .claude/skills/               a stub per skill, pointing at .agents/skills/, for Claude Code
 .tools/                       gitignored: pinned Node (if needed), uv, Python, DVC, rclone, rclone.conf
@@ -349,8 +352,18 @@ How the skeleton is put together (phase 2):
   explicit imports and dotted `data-testid` values. This is VCW's split: its SDK and game tests import Vitest, and
   games move there unchanged.
 - `npm test` runs Vitest, then Jest. `npm run check` runs Prettier, ESLint, type checks (the plain-Node scripts
-  with `erasableSyntaxOnly` too), both runners, `seams:check`, `guards:check`, `validate:env` and `sdk:diff`. It passes with no
-  `dist/media`, no DVC and no drive.
+  with `erasableSyntaxOnly` too), both runners, `seams:check`, `docs:check`, `guards:check`, `validate:env` and
+  `sdk:diff`. It passes with no `dist/media`, no DVC and no drive.
+- **The games' documents:** each game has `GAME.md`, which follows `docs/templates/GAME.md` (overview, mechanics,
+  bets, limits and tables, payouts, RTP, RTP levers), and `figures.ts`, whose `figures()` returns the Markdown of each
+  `<!-- figures:<name> -->` block, worked out from the game's own constants and functions. `docs:check` (tsx, since it
+  loads the games; in `check` and the pre-commit hook) fails on a missing document, a section missing or out of order,
+  a section with no prose of its own, a template block missing or outside its section, and a block that differs from
+  what `figures()` gives now, after Prettier; `docs:write` rewrites the blocks. Its rules are pure functions in
+  `packages/shared/src/gameDoc.ts`, which also renders the tables so every game's read alike. The prose can't be
+  checked: `scope:check` lists a game whose `rules/`, `server/`, `meta.ts` or `figures.ts` changed while its `GAME.md`
+  didn't, for the reader. Where a game's RTP needs maths of its own (sprint-royale's `rules/rtp.ts`), a test holds
+  them to the engine.
 - **The agents' guardrails** (`docs/DEVELOPMENT.md`): `guards:check` (in `check` and the pre-commit hook; plain Node)
   fails on a suppression without a reason, a file-wide `eslint-disable` that names no rules, `@ts-ignore`, a focused,
   skipped or to-do test (also when the call is split across lines), a conditional one (`skipIf`, `runIf`) without

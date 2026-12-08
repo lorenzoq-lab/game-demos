@@ -63,8 +63,6 @@ removed as work is done.
   of another make (Codex or Cursor, which are reported to read `.agents/skills/`) and note here whether it found them.
   Cursor may list each skill twice, as it is reported to read `.claude/skills/` too.
 - Guardrails proposed, not built (each needs the owner's yes):
-  - Fixed-figure tests of each game's maths (pay tables, an RTP simulated with a fixed seed), so an unrequested change of
-    logic fails; written per game, with that game in scope.
   - An ESLint rule requiring a reason on every disable (a plugin: a new dependency), and Playwright screenshots of each
     game's preview states (a new dependency).
   - A Claude Code hook refusing edits outside a scope file: stronger, but Claude-only, and it blocks every edit if it

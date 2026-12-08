@@ -3,6 +3,8 @@
 import { describe, expect, it } from "vitest";
 import {
   classify,
+  docNotes,
+  docProse,
   lockChanges,
   lockIndex,
   manifestChanges,
@@ -104,6 +106,80 @@ describe("classify", () => {
     expect(classify("packages/shared/src/skin.ts", s, "clean").kind).toBe(
       "outside"
     );
+  });
+});
+
+describe("docNotes", () => {
+  const doc = (prose: string, figure: string): string =>
+    `# Dice duel
+
+${prose}
+
+<!-- figures:rtp -->
+
+${figure}
+
+<!-- /figures:rtp -->
+`;
+  /** The documents before and after, by path; any other is the same on both sides. */
+  const docs =
+    (changes: Record<string, [string, string]>) =>
+    (path: string): { before: string | null; after: string | null } => {
+      const [before, after] = changes[path] ?? [
+        doc("same", "1"),
+        doc("same", "1"),
+      ];
+      return { before: docProse(before), after: docProse(after) };
+    };
+
+  it("names a game whose rules changed while its document's prose didn't", () => {
+    expect(
+      docNotes(
+        [
+          "games/dice-duel/rules/engine.ts",
+          "games/dice-duel/rules/engine.test.ts",
+          "games/dice-duel/meta.ts",
+          "games/dice-duel/GAME.md",
+          "games/coin-flip/rules/engine.ts",
+        ],
+        ["dice-duel", "coin-flip"],
+        docs({
+          // docs:write rewrote a figure; nobody touched the prose.
+          "games/dice-duel/GAME.md": [
+            doc("Pays 1 to 1.", "97%"),
+            doc("Pays 1 to 1.", "95%"),
+          ],
+        })
+      )
+    ).toEqual([
+      "games/dice-duel/GAME.md's prose unchanged while rules/engine.ts, meta.ts changed: reread its sections against the change",
+      "games/coin-flip/GAME.md's prose unchanged while rules/engine.ts changed: reread its sections against the change",
+    ]);
+  });
+
+  it("says nothing when the prose changed too, or only tests and the panel did", () => {
+    expect(
+      docNotes(
+        ["games/dice-duel/rules/engine.ts", "games/dice-duel/GAME.md"],
+        ["dice-duel"],
+        docs({
+          "games/dice-duel/GAME.md": [
+            doc("Pays 1 to 1.", "97%"),
+            doc("Pays 2 to 1.", "130%"),
+          ],
+        })
+      )
+    ).toEqual([]);
+    expect(
+      docNotes(
+        [
+          "games/dice-duel/rules/engine.test.ts",
+          "games/dice-duel/web/Panel.tsx",
+        ],
+        ["dice-duel"],
+        docs({})
+      )
+    ).toEqual([]);
   });
 });
 
