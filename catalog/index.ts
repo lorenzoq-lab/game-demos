@@ -26,6 +26,8 @@ export const games: readonly GameEntry[] = [
     skins: helloSkins,
     dictionary: helloWording,
     assets: helloAssets,
+    // The framework's sample game: development only.
+    devOnly: true,
   },
   {
     plugin: liveRoulettePlugin,
