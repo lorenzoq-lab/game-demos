@@ -112,7 +112,8 @@ docs/        ARCHITECTURE.md, TODO.md, DEVELOPMENT.md, and templates/GAME.md for
 npm install          once
 npm run dev          the service, the hub and the games on http://localhost:3300 (Next in dev mode)
 npm run build        the web app's production build; npm start then serves it
-npm run check        format, lint, type checks, tests, seams:check, docs:check, guards:check, validate:env and sdk:diff
+npm run check        format, lint, type checks, tests, seams:check, docs:check, guards:check, validate:env, build and
+                     sdk:diff: the pre-commit hook runs it
 npm test             Vitest, then Jest for services/game
 npm run seams:check  no game named in framework code, no colours outside tokens, every game's route files
 npm run validate:env the settings in .env (see .env.example), against the catalog

@@ -1,7 +1,16 @@
 // npm run check: every check before a commit, in order: format, lint, types,
-// tests, the seams, the games' documents, the guardrails, the settings and the
-// SDK comparison. All run; the exit code says if any failed.
+// tests, the seams, the games' documents, the guardrails, the settings, the
+// production build and the SDK comparison. The pre-commit hook runs it, so this
+// is the one list. All run; the exit code says if any failed.
 import { bin, runNode, say } from "./lib/run.ts";
+
+// npm says where its own CLI is; the build runs through it (npm run build),
+// never through a shell.
+const npm = process.env.npm_execpath;
+if (!npm) {
+  say("check: run it as npm run check");
+  process.exit(2);
+}
 
 const steps: readonly [string, string, readonly string[]][] = [
   ["format:check", bin("prettier", "bin/prettier.cjs"), ["--check", "."]],
@@ -12,6 +21,7 @@ const steps: readonly [string, string, readonly string[]][] = [
   ["docs:check", bin("tsx", "dist/cli.mjs"), ["tools/game-docs.ts"]],
   ["guards:check", "tools/guards-check.ts", []],
   ["validate:env", bin("tsx", "dist/cli.mjs"), ["tools/validate-env.ts"]],
+  ["build", npm, ["run", "build"]],
   ["sdk:diff", "tools/sdk-diff.ts", []],
 ];
 
