@@ -1,6 +1,6 @@
 ---
 name: game-change-request
-description: Propose a change outside the game scope in game-demos, such as a framework edit, a sweeping change or a new, removed or upgraded dependency, stop until the user answers, then keep the approved change in its own PR apart from the game work. Use when game work seems to need services/, packages/, apps/web outside the game's route folder, tools/, root configuration, another game, or any package change.
+description: Propose a change outside the game scope in game-demos, such as a framework edit, a sweeping change or a new, removed or upgraded dependency, stop until the user answers, then keep the approved change in its own PR apart from the game work. Use when game work seems to need services/, packages/, apps/web, tools/, root configuration, another game, or any package change.
 ---
 
 # Propose a change outside the scope

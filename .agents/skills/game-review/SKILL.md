@@ -47,8 +47,7 @@ For each point, name the file and line, or say it is clean:
 8. **Docs kept true:** the prose of the game's `GAME.md` still says what the code does (the mechanics, the limits, how
    the RTP is worked out: `docs:check` holds only the figures, and `scope:check` lists the games whose rules changed
    while their document didn't); a `figures.ts` that works its figures out rather than writing them down; the game's
-   section in `docs/ARCHITECTURE.md` (what changed, deviations, "What has run") and `docs/TODO.md` match the change,
-   with finished items removed; nothing claimed as run that wasn't.
+   `NOTES.md` (what changed, deviations, what has run, what is left, finished items removed) matches the change; nothing claimed as run that wasn't.
 9. **Never:** nothing `AGENTS.md` forbids happened: `packages/sdk/src` edited, a secret read or printed, a `.dvc`
    file written by hand, a command kept for a person run, a push.
 

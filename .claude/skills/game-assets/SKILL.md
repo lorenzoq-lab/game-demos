@@ -1,6 +1,6 @@
 ---
 name: game-assets
-description: Add, replace or remove a game-demos game's files (art, sounds, fonts, data) as asset keys, wire them to skin slots, build and pin them, and keep their sources in DVC. Use when a game in scope needs a new or changed file, or when its sources need pulling, adding or pushing.
+description: Add, replace or remove a game-demos game's files (art, sounds, fonts, data) as asset keys, preload them or swap them in a skin, build and pin them, and keep their sources in DVC. Use when a game in scope needs a new or changed file, or when its sources need pulling, adding or pushing.
 ---
 
 <!-- A stub for Claude Code, which finds skills only in .claude/skills/. The skill itself is
