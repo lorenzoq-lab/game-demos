@@ -88,7 +88,7 @@ games/<slug>/                 package @casino/game-<slug>
   figures.ts                  the document's figures, worked out from the rules (docs:check, section 11)
   assets/                     keys.ts and assets.ts (the keys and the pin, for the catalog), src.dvc, generated.dvc,
                               src/, generated/ and build/ (gitignored, except hello's src/)
-  dvc.yaml                    processing steps into assets/build/, where a game has them
+  dvc.yaml                    processing steps into assets/build/, where a game has them (none yet)
   assets.lock.json            the pinned asset version
 tools/                        check, typecheck, test, seams:check, guards-check, scope-check, validate:env, sdk:diff;
                               game-docs (docs:check, docs:write), assets-build, -report,
@@ -115,21 +115,25 @@ Boundaries:
 
 ```ts
 // games/<slug>/index.ts: what moves to VCW
-export const liveRoulette: PanelPlugin<State, Action, View> = {
-  id: "live-roulette",
-  kind: "panel", // added in our SDK copy; proposed back to VCW
+export const liveRoulettePlugin: TablePlugin = {
+  id: GAME_ID, // "live-roulette"
+  kind: "table", // VCW's own kind; a kind for 2D panel games is still a proposal (docs/TODO.md)
   def: liveRouletteGame, // GameDef from server/
 };
+// The panel is not part of the plugin: the game's route folder imports it from web/.
 
 // games/<slug>/meta.ts: stays in game-demos
 export const meta = defineGameMeta({
   slug: "live-roulette",
   titleKey: "live-roulette.meta.title", // keys start with the slug
   summaryKey: "live-roulette.meta.summary",
-  mode: "single", // 'single' | 'multi': hub badge
+  mode: "multi", // 'single' | 'multi': hub badge
   listed: true,
   order: 10,
-  tables: [{ id: "live-roulette-1" }, { id: "live-roulette-2", skin: "noir" }],
+  tables: [
+    { id: "live-roulette-1" },
+    { id: "live-roulette-2", skin: "burgundy" },
+  ],
 });
 
 // catalog/cards.ts: the hub card's image, kept apart because the service can't import images
@@ -146,7 +150,7 @@ export const thumbnails = { "live-roulette": liveRouletteThumbnail };
   no game. It checks the whole catalog (slugs, table ids, skins, wording keys, route files) and `GAME_SKINS` before
   listening, and refuses to start on any problem.
 - **Panel props** (`@casino/sdk-additions/panel`): the view, names, player id, balance, the server's clock, `act`, the
-  last refused action's message, and `t`.
+  last refused action's message, `t`, and the game's files (`assets`: art and sounds by slot, other files by key).
 - **SDK copy:** `packages/sdk/SOURCE.md` records the VCW commit it was copied from and lists each addition with its
   reason. Copied files are never edited in place, and Prettier and ESLint skip `packages/sdk/src`; additions go in
   `packages/sdk/additions/`, linted as usual. `npm run sdk:diff` compares the copy with VCW's committed
@@ -234,8 +238,9 @@ VCW's loose-file format, a folder per game. The rules are in `packages/shared/sr
 ## 9. Assets: sources and artist setup
 
 - **Per game:** `assets/src.dvc` (hand-made sources); `assets/generated.dvc` (ElevenLabs and AI output, never
-  regenerated automatically); `dvc.yaml` (processing steps into `assets/build/`, such as live-roulette's dealer clip
-  analysis and processing). The pointer files are made by DVC (`npm run assets:add`), never by hand.
+  regenerated automatically); later, `dvc.yaml` (processing steps into `assets/build/`; none yet: live-roulette's
+  dealer clip tools are the first planned, `docs/TODO.md`). The pointer files are made by DVC (`npm run assets:add`),
+  never by hand.
 - **Exception:** hello's sources are two hand-made SVGs of a few hundred bytes, committed in `games/hello/assets/src/`
   (owner's decision, 2026-12-07), so the asset pipeline runs on a fresh clone and in CI without the drive. Every real
   game keeps its sources in DVC.
@@ -391,8 +396,8 @@ How the skeleton is put together (phase 2):
   symlinks. `.claude/settings.json` runs tech-core's prompt hook and denies reading live env files. `.cursorignore`.
 - The PR template (Summary / Test plan / Config-env) once there is a remote. A README with stack, setup, artist setup,
   scripts, env and architecture.
-- Standard script names (`validate:env`, `deps:check`, `deps:audit`, `check`, `doctor`, `new:game`) and a documented,
-  unique dev port.
+- Standard script names (`validate:env`, `deps:check`, `deps:audit`, `check`, `doctor`) and a documented, unique dev
+  port. tech-core's `new:game` has no script yet: a game is added with the `game-new` skill.
 - A summary comment at the top of each file, named exports, no barrel files.
 - `docs/` holds `ARCHITECTURE.md` (how and why), `TODO.md` (what is left) and `reports/`, as in VCW, and
   `DEVELOPMENT.md`: how AI agents develop games (the game scope, the changes that need the owner's yes, the loop and
