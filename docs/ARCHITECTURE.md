@@ -522,7 +522,9 @@ interface, its wording and sounds, and the game's art. It never changes rules, l
 Moved over from slots-demo in phase 5, at `/sprint-royale/`: a sports-themed video slot (five reels, three rows, three
 fixed paylines) with Wild, Scatter (Free Spins, with retriggers) and Bonus (the Sprint Finish pick), Lina and Hanea
 beside the cabinet, and a mock chat. Two tables, `sprint-royale-1` and `sprint-royale-2`, of six machines each. The
-game logic and the look are slots-demo's; what changed is where things run.
+game logic and the look are slots-demo's; what changed is where things run. Its rules, pay table, RTP (worked out
+exactly in `rules/rtp.ts`) and the RTP's levers are in its document,
+[games/sprint-royale/GAME.md](../games/sprint-royale/GAME.md).
 
 | From slots-demo                                              | Becomes                                                                                                                          |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |

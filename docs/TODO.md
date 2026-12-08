@@ -47,6 +47,9 @@ removed as work is done.
      has run), and try a phone, Safari and two players at one table.
    - Add MP3 copies of the sound cues for browsers without Ogg (slots-demo had them; they would be new keys and a
      second source per cue, which the skin's sounds don't express yet).
+   - Its RTP is far below a casino slot's ([GAME.md](../games/sprint-royale/GAME.md), section 5): slots-demo's
+     temporary demo maths, ported as they are. The owner decides the target RTP; section 6 of the same document prices
+     each lever.
    - Trackside Chat is a mock: a real one needs a chat backend, which is a VCW question.
    - `npm run assets:pull -- sprint-royale` on another machine, once `src.dvc` is committed.
 6. **Integration into VCW:** per game, once VCW's plugin kinds and asset step A3 are ready. Agree the asset key
