@@ -4,8 +4,8 @@
 // All come from games/sprint-royale/assets/src/ (in DVC, not git): slots-demo's
 // public/assets/sprint-royale files the game uses, each named as it was there,
 // lowercased, and without the "@2x" of the double-resolution sprites (only
-// those are used). The art and sounds are the default skin's slots
-// (skins/default.ts); the character atlases and the chat fonts are read by key
+// those are used). The sprites' and sounds' files are named in
+// files.ts; the character atlases and the chat fonts are read by key
 // (web/files.ts). Pure data, so tools and tests can import it. The build takes
 // the one exported list of strings as the keys.
 

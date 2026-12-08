@@ -26,9 +26,8 @@ How assets work: `docs/ARCHITECTURE.md` sections 8 (delivery) and 9 (sources). S
    framework change (`game-change-request`).
 2. Add the key to `assets/keys.ts`.
 3. Reach it from the code:
-   - **Art or a sound the skins may change:** add a slot to the default skin (`skins/default.ts`, `art` or `sounds`:
-     slot → key). Other skins inherit it from the default and name a file only where they change it. The panel asks `assets.art(slot)` or
-     `assets.sound(cue)`.
+   - **Art or a sound drawn or played at once:** add the key to the game's `preload` list (`assets/assets.ts`), and
+     the panel asks `assets.file(key)`. A skin that wants another file swaps the key in its `files` (key → key).
    - **A file read as data** (an atlas, a font, a video): the panel asks `assets.url(key)` or `assets.bytes(key)`,
      with the key in one exported list so the keys test can see it.
 4. Update the game's keys test (see `games/sprint-royale/assets/keys.test.ts`): every key is valid and listed once,

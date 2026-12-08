@@ -82,7 +82,7 @@ games/<slug>/                 package @casino/game-<slug>
   server/                     GameDef: how the game service runs it
   table/                      only for 3D table games (geometry, dealer station)
   web/                        the game's React UI, written as a panel
-  skins/                      default.ts and the other skins, skins.ts (the list, and the art and sound slots)
+  skins/                      default.ts and the other skins, skins.ts (the list, and the colour slots)
   i18n/en_US.ts               the game's wording, keys starting with <slug>.
   meta.ts                     staging only: hub card, fixed tables (each may name a skin)
   thumbnail.svg               hub card image
@@ -152,7 +152,7 @@ export const thumbnails = { "live-roulette": liveRouletteThumbnail };
   no game. It checks the whole catalog (slugs, table ids, skins, wording keys, asset pins) and `GAME_SKINS` before
   listening, and refuses to start on any problem.
 - **Panel props** (`@game-demos/shared/panel`, proposed to VCW): the view, names, player id, balance, the server's clock, `act`, the
-  last refused action's message, `t`, and the game's files (`assets`: art and sounds by slot, other files by key).
+  last refused action's message, `t`, and the game's files (`assets`: preloaded files by key, after the skin's swaps; others streamed or read by key).
 - **SDK copy:** `packages/sdk/SOURCE.md` records the VCW commit it was copied from and lists each addition with its
   reason. Copied files are never edited in place, and Prettier and ESLint skip `packages/sdk/src`; additions go in
   `packages/shared` (the panel contract in `src/panel.ts`), linted as usual. `npm run sdk:diff` compares the copy with VCW's committed
@@ -195,8 +195,8 @@ VCW's loose-file format, a folder per game. The rules are in `packages/shared/sr
 `tools/assets-build.ts` and `assets-report.ts` (run with tsx).
 
 - **Keys:** each game lists its keys in `assets/keys.ts`: lowercase paths (a-z, 0-9, `.`, `_`, `-`) with a known
-  extension, so they need no URL encoding. Skins' art slots and sound cues name keys (section 15), and the catalog check
-  fails on a skin key the game doesn't list.
+  extension, so they need no URL encoding. The game's preload list and its skins' swaps name keys (section 15), and the
+  catalog check fails on one the game doesn't list.
 - **Build:** `npm run assets:build [-- <slug>]` finds each key in `games/<slug>/assets/build/`, `generated/` or `src/`
   (a key in two of them is an error), stops on a missing key without writing anything, and writes
   `dist/media/<slug>/<version>/` through a `.partial` folder.
@@ -217,9 +217,10 @@ VCW's loose-file format, a folder per game. The rules are in `packages/shared/sr
   disk answers 404 and never stops the process. A container gets `dist/media` mounted at `/app/dist/media`: the image
   holds no assets (`.dockerignore`).
 - **Reading:** the panel host (`apps/web/src/panel-host/media.ts`, `use-assets.ts`) loads the pinned manifest, then
-  the files the table's skin puts in its art slots and sound cues, and hands the panel `PanelProps.assets`:
-  `art(slot)` and `sound(cue)` give object URLs once loaded, `bytes(key)` any file's bytes, and `url(key)` a plain URL
-  for video and audio the browser streams and seeks. Downloaded files are kept in Cache Storage under their SHA-256,
+  the game's preload list (`GameAssets.preload`, in `assets/assets.ts`), each key after the table's skin's swaps,
+  and hands the panel `PanelProps.assets`: `file(key)` gives a preloaded key's object URL once loaded, `bytes(key)` any
+  file's bytes, and `url(key)` a plain URL for video and audio the browser streams and seeks. A panel that asks
+  `file()` for a key the game doesn't preload gets null and a console error. Downloaded files are kept in Cache Storage under their SHA-256,
   one cache per game, so a new version only fetches changed files; files the pinned manifest no longer has are dropped.
   Without Cache Storage (plain HTTP on a phone, some private windows) every visit reads the network. A file that
   can't be loaded shows a notice above the panel.
@@ -411,18 +412,18 @@ How the skeleton is put together (phase 2):
 
 Deviations from tech-core:
 
-| Deviation                                                                                          | Why                                                                                                                                                                                                                                                                                                                                                                                     |
-| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Source assets in DVC in a Google Drive folder, not Perforce (infrastructure guide, stack baseline) | Perforce licensing grows with the team; it is a second version-control system beside git, where DVC versions assets as pointer files committed with the code that uses them; DVC and rclone run from npm scripts and CI with nothing new to host. Accepted: command line only (no artist GUI), no exclusive locking (say in chat before editing a shared source file), Drive API quotas |
-| `games/*` packages added to the single-process layout                                              | One folder per game, as VCW's plugins are laid out                                                                                                                                                                                                                                                                                                                                      |
-| The table API is served on the page's own origin by Fastify, with no Next API proxy                | The single-process guide's shape                                                                                                                                                                                                                                                                                                                                                        |
-| Vitest, not Jest, outside `services/`                                                              | VCW's split: its SDK and game tests import Vitest, and copied files are never edited                                                                                                                                                                                                                                                                                                    |
-| Several skins per game, with art and sound (VCW: one interface-only skin per table plugin)         | Owner's decision (2026-12-07): prototypes are shown in more than one look; proposed to VCW with the `panel` kind                                                                                                                                                                                                                                                                        |
-| Routes registered explicitly, not with `@fastify/autoload`                                         | Four route files don't need it, and autoload's run-time imports are untried under Jest's CommonJS transform; revisit if routes multiply                                                                                                                                                                                                                                                 |
-| Awilix without `@fastify/awilix`; Zod in the routes without `fastify-type-provider-zod`            | Neither is needed yet: the container is built per app (tests get their own), and the type provider pulls in Swagger for OpenAPI docs, which come later                                                                                                                                                                                                                                  |
-| `.env` at the repository root, not `apps/web/.env`                                                 | One process and one set of settings for the service and the web app; the env-file deny rules cover the root                                                                                                                                                                                                                                                                             |
-| Asset artist tooling on plain Node, outside the npm workspaces                                     | Artists run setup and the asset commands without `npm ci`; the scripts use built-in modules only                                                                                                                                                                                                                                                                                        |
-| A copy of VCW's SDK, with additions                                                                | game-demos has to build games before VCW defines every plugin kind; additions are proposed back                                                                                                                                                                                                                                                                                         |
+| Deviation                                                                                             | Why                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source assets in DVC in a Google Drive folder, not Perforce (infrastructure guide, stack baseline)    | Perforce licensing grows with the team; it is a second version-control system beside git, where DVC versions assets as pointer files committed with the code that uses them; DVC and rclone run from npm scripts and CI with nothing new to host. Accepted: command line only (no artist GUI), no exclusive locking (say in chat before editing a shared source file), Drive API quotas |
+| `games/*` packages added to the single-process layout                                                 | One folder per game, as VCW's plugins are laid out                                                                                                                                                                                                                                                                                                                                      |
+| The table API is served on the page's own origin by Fastify, with no Next API proxy                   | The single-process guide's shape                                                                                                                                                                                                                                                                                                                                                        |
+| Vitest, not Jest, outside `services/`                                                                 | VCW's split: its SDK and game tests import Vitest, and copied files are never edited                                                                                                                                                                                                                                                                                                    |
+| Several skins per game, which may swap a game's files (VCW: one interface-only skin per table plugin) | Owner's decision (2026-12-07): prototypes are shown in more than one look; proposed to VCW with the `panel` kind                                                                                                                                                                                                                                                                        |
+| Routes registered explicitly, not with `@fastify/autoload`                                            | Four route files don't need it, and autoload's run-time imports are untried under Jest's CommonJS transform; revisit if routes multiply                                                                                                                                                                                                                                                 |
+| Awilix without `@fastify/awilix`; Zod in the routes without `fastify-type-provider-zod`               | Neither is needed yet: the container is built per app (tests get their own), and the type provider pulls in Swagger for OpenAPI docs, which come later                                                                                                                                                                                                                                  |
+| `.env` at the repository root, not `apps/web/.env`                                                    | One process and one set of settings for the service and the web app; the env-file deny rules cover the root                                                                                                                                                                                                                                                                             |
+| Asset artist tooling on plain Node, outside the npm workspaces                                        | Artists run setup and the asset commands without `npm ci`; the scripts use built-in modules only                                                                                                                                                                                                                                                                                        |
+| A copy of VCW's SDK, with additions                                                                   | game-demos has to build games before VCW defines every plugin kind; additions are proposed back                                                                                                                                                                                                                                                                                         |
 
 ## 13. live-roulette (first game)
 
@@ -455,7 +456,7 @@ id, package and path don't collide with it. Its rules, payouts, RTP and the RTP'
   settles at once. `leave` is refused while a spin is unpaid, and hands back chips still on the layout. The table's
   `ref` names the round last paid (`live-roulette-1#<round>`).
 - **Media:** the keys are the dealer manifest, 17 dealer clips in WebM and MP4, a close-up of the wheel for each
-  pocket (`wheel/0.webm` to `wheel/36.webm`, WebM only) and two music tracks, the skins' sound cues. The panel reads
+  pocket (`wheel/0.webm` to `wheel/36.webm`, WebM only) and two music tracks (`MUSIC`, preloaded). The panel reads
   the manifest with `bytes()`, picks WebM or MP4 by what the browser can play, and streams with `url()`. Sources:
   `assets/src/` (the raw dealer footage, the wheel close-ups and the music: 56 files, 189 MB) in `src.dvc`;
   `assets/generated/dealer/` (the processed clips and their manifest: 35 files, 27 MB) in `generated.dvc`. A test
@@ -485,7 +486,7 @@ id, package and path don't collide with it. Its rules, payouts, RTP and the RTP'
 ## 15. Skins
 
 A game can have several skins: looks a table or a deployment picks, such as a brand or a theme. A skin changes the
-interface, its wording and sounds, and the game's art. It never changes rules, layout or what the server sends.
+interface, its wording, the game's own colours, and any of its files it swaps. It never changes rules, layout or what the server sends.
 
 | Level        | Set by                                                      | Applies                                 |
 | ------------ | ----------------------------------------------------------- | --------------------------------------- |
@@ -493,13 +494,13 @@ interface, its wording and sounds, and the game's art. It never changes rules, l
 | Game default | The game's `default` skin                                   | Every table of the game                 |
 | Chosen skin  | The first of: `?skin=` (preview), the table, the deployment | One table's page                        |
 
-- **Nearer wins, by name:** a level overrides only the tokens, wording keys, sounds and art slots it names; the rest
+- **Nearer wins, by name:** a level overrides only the tokens, wording keys, colour slots and file swaps it names; the rest
   come from the level above. The order is fixed and tested: `?skin=`, then the table's `skin` in `meta.ts`, then the
   deployment's `GAME_SKINS` (`<slug>=<skin>,...`, server-only, read at request time), then the game's default, then
   the site.
 - **What a skin holds** (`games/<slug>/skins/<id>.ts`, with `defineSkin`): an id and a name key; colour, type, shape
-  and motion tokens; the brand mark; wording overrides of the game's own i18n keys; sound cues and art slots, each an
-  asset key; the game's own colours.
+  and motion tokens; the brand mark; wording overrides of the game's own i18n keys; the game's own colours; and `files`,
+  swaps of one asset key for another.
 - **Game colours:** a game that draws its own pictures (live-roulette's printed layout, chips and wheel, in SVG) needs
   colours the interface tokens don't name. It declares colour slots (`colorSlots` in `skins/skins.ts`, lowercase words
   joined by `-`); its default skin gives each a `#rrggbb`, and other skins override them by slot, as with tokens. The
@@ -507,10 +508,11 @@ interface, its wording and sounds, and the game's art. It never changes rules, l
   `var(--game-<slot>)` or Tailwind's arbitrary values (`bg-(color:--game-ink)/80`) and mix alpha with `color-mix`,
   never a literal colour, so `seams:check` still finds no colours outside skins. The contract is written in
   `packages/shared/src/panel.ts`.
-- **Slots:** a game declares its art and sound slots. Its default skin fills every slot; other skins name only what
-  they change. That inheritance happens when the skin is resolved, never as a fallback when a file fails to load: a
-  missing asset is still a bug (section 8). Each slot names an asset key; the host loads the resolved skin's files and
-  the panel asks for them by slot (`assets.art("felt")`), never by file. hello's two tables show two felts this way.
+- **Files:** a panel asks for its files by key (`assets.file(FELT)`), and the game lists the keys loaded as a table
+  opens (`preload`). A skin that wants another picture or sound swaps a key for another (`files`), and the host loads
+  the swapped key in its place: hello's night skin swaps its felt this way. A swap is resolved with the skin, never
+  as a fallback when a file fails to load: a missing asset is still a bug (section 8). Skins had art and sound slots
+  until 2026-12-08; only hello's felt ever varied, so the slots were dropped for keys (owner's decision).
 - **Applying it:** the panel host resolves the skin on the server and sets its tokens as CSS variables on the panel's
   wrapper, not on `:root`, so the hub and shell keep the site skin. Panels use tokens only (Tailwind's theme holds
   nothing else), so a panel is reskinned without knowing it. Wording reaches the panel through the `t()` it is given.
@@ -532,15 +534,15 @@ game logic and the look are slots-demo's; what changed is where things run. Its 
 exactly in `rules/rtp.ts`) and the RTP's levers are in its document,
 [games/sprint-royale/GAME.md](../games/sprint-royale/GAME.md).
 
-| From slots-demo                                              | Becomes                                                                                                                          |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Browser engine (`slot-engine.ts`, `bonus-engine.ts`, config) | `rules/slots.ts` (draws, wins, the bonus board) and `rules/engine.ts` (seats, spins, Free Spins, the bonus queue), with Vitest   |
-| A controller that drew and paid in the browser               | `web/controller.ts`: sends intents, animates the spin the server drew, and sends `settle` when the reels land                    |
-| Dollars and cents                                            | Whole chips, 1 chip = 1 cent: bets from 100, starting at 200, steps 100 to 10,000, and no decimal point anywhere                 |
-| `next/image`, `next/font`, `useSearchParams`                 | Plain `<img>` from art slots, fonts loaded with `FontFace` from asset keys, `window.location` (the game package imports no Next) |
-| Files under `public/assets/sprint-royale/`                   | 200 asset keys (`assets/keys.ts`): 170 art slots and 16 sound cues in the default skin, the atlases and fonts read by key        |
-| Colours in Tailwind classes and CSS                          | 103 colour slots in the default skin, used as `var(--game-<slot>)`; the stylesheet is scoped to the panel's root                 |
-| English strings in the components                            | `t()`, with every string under `sprint-royale.*` in `i18n/en_US.ts`                                                              |
+| From slots-demo                                              | Becomes                                                                                                                               |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser engine (`slot-engine.ts`, `bonus-engine.ts`, config) | `rules/slots.ts` (draws, wins, the bonus board) and `rules/engine.ts` (seats, spins, Free Spins, the bonus queue), with Vitest        |
+| A controller that drew and paid in the browser               | `web/controller.ts`: sends intents, animates the spin the server drew, and sends `settle` when the reels land                         |
+| Dollars and cents                                            | Whole chips, 1 chip = 1 cent: bets from 100, starting at 200, steps 100 to 10,000, and no decimal point anywhere                      |
+| `next/image`, `next/font`, `useSearchParams`                 | Plain `<img>` from preloaded keys, fonts loaded with `FontFace` from asset keys, `window.location` (the game package imports no Next) |
+| Files under `public/assets/sprint-royale/`                   | 200 asset keys (`assets/keys.ts`): 170 sprites and 16 sound cues (`assets/files.ts`, preloaded), the atlases and fonts read by key    |
+| Colours in Tailwind classes and CSS                          | 103 colour slots in the default skin, used as `var(--game-<slot>)`; the stylesheet is scoped to the panel's root                      |
+| English strings in the components                            | `t()`, with every string under `sprint-royale.*` in `i18n/en_US.ts`                                                                   |
 
 - **The server deals:** `spin` takes the Total Bet (`chipsCommitted`) and draws the grid; a qualifying spin's Sprint
   Finish board is shuffled on the server too. Nothing is paid until the panel's reels land and it sends `settle` (`chipsPaid`). A spin nobody settles is
@@ -557,7 +559,7 @@ exactly in `rules/rtp.ts`) and the RTP's levers are in its document,
   show over the machine (`PanelProps.error`).
 - **Audio is Ogg only:** the sound cues are slots-demo's `.ogg` files; its MP3 and WAV fallbacks are not keys, so a
   browser that can't decode Ogg (older Safari) plays no sound and the game goes on (`docs/TODO.md`).
-- **Characters:** the sprite-sheet animation as in slots-demo (the sheets are art slots, their atlas JSON is read by
+- **Characters:** the sprite-sheet animation as in slots-demo (the sheets are sprites, their atlas JSON is read by
   key with `bytes()`); the expression preloads it used for a second static pose are dropped, being unused by its own
   playback.
 - **Chat:** Trackside Chat is slots-demo's local mock, kept as a mock (owner's choice): nothing is sent anywhere, and

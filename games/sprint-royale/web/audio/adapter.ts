@@ -1,6 +1,6 @@
 // slots-demo's optional Web Audio adapter (its integration/SprintRoyaleAudio.js)
 // in TypeScript. No game, payout or Autoplay logic. It reads each clip through
-// `source`, the skin's sound cue, instead of fetching files by path.
+// `source`, by sound cue (assets/files.ts), instead of fetching files by path.
 
 export const AUDIO_IDS = [
   "music-main-loop",

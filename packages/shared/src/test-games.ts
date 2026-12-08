@@ -47,8 +47,6 @@ export function fakeGame(
           tokens: { accent: "#00ccff" },
         },
       ],
-      artSlots: [],
-      soundSlots: [],
       colorSlots: [],
       ...skins,
     },

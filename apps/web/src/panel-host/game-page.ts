@@ -63,9 +63,7 @@ export function tablePage(
           base: env.NEXT_PUBLIC_MEDIA_URL,
           slug,
           lock: game.assets.lock,
-          art: skin.art,
-          sounds: skin.sounds,
-          preload: game.assets.preload ?? [],
+          preload: game.assets.preload,
           files: skin.files,
         }
       : null,

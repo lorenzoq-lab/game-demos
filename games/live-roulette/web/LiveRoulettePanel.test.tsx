@@ -35,8 +35,6 @@ const t = (key: string, vars?: Readonly<Record<string, string | number>>) =>
 
 const assets = {
   file: () => null,
-  art: () => null,
-  sound: () => null,
   url: () => Promise.reject(new Error("no files in tests")),
   bytes: () => Promise.reject(new Error("no files in tests")),
   problem: null,

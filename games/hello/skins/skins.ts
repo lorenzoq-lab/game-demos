@@ -6,7 +6,5 @@ import { nightSkin } from "./night";
 export const helloSkins: GameSkins = {
   default: defaultSkin,
   others: [nightSkin],
-  artSlots: [],
-  soundSlots: [],
   colorSlots: [],
 };

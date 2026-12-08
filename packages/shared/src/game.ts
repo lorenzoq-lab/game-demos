@@ -118,17 +118,6 @@ function assetProblems(game: GameEntry): string[] {
             `skin ${skin.id}: files swaps ${key} for ${swap}; ${one} is not one of the game's asset keys`
           );
     }
-    for (const [what, map] of [
-      ["art slot", skin.art],
-      ["sound cue", skin.sounds],
-    ] as const) {
-      for (const [name, key] of Object.entries(map ?? {})) {
-        if (!keys.has(key))
-          problems.push(
-            `skin ${skin.id}: ${what} ${name} is ${key}, not one of the game's asset keys`
-          );
-      }
-    }
   }
   return problems;
 }

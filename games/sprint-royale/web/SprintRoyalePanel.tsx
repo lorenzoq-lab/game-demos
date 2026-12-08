@@ -119,8 +119,8 @@ function soundFile(assets: PanelAssets, cue: string): string | null {
 }
 
 /**
- * A sound cue's bytes once the host has loaded its file. Cues the skin leaves
- * out, or that can't load, reject: the audio carries on without them.
+ * A sound cue's bytes once the host has loaded its file. Cues without a file,
+ * or that can't load, reject: the audio carries on without them.
  */
 function useSoundSource(assets: PanelAssets) {
   const latest = useRef(assets);

@@ -7,7 +7,5 @@ import { defaultSkin } from "./default";
 export const sprintRoyaleSkins: GameSkins = {
   default: defaultSkin,
   others: [],
-  artSlots: [],
-  soundSlots: [],
   colorSlots: Object.keys(defaultSkin.colors ?? {}),
 };

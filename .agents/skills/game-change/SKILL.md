@@ -31,8 +31,8 @@ Rules: `AGENTS.md` and `docs/DEVELOPMENT.md`. The game's layout: `docs/ARCHITECT
   pay table, the RTP, the limits), then run `npm run docs:write` and give both in the hand-off. A new parameter that
   moves the RTP goes into the game's `figures.ts` levers too.
 - **Panels:** `PanelProps` only (view, names, player id, balance, server clock, `act`, error, `t`, assets). No `next/*`
-  imports in the game package. Art and sounds by the skin's slot names (`assets.art(slot)`, `assets.sound(cue)`),
-  other files by key (`assets.url(key)`, `assets.bytes(key)`). New files: `game-assets`.
+  imports in the game package. Files by key: preloaded art and sounds with `assets.file(key)`,
+  others with `assets.url(key)` or `assets.bytes(key)`. New files: `game-assets`.
 - **Colours:** in the game's skins only, as tokens or colour slots, used as `var(--game-<slot>)` or the `--skin-*`
   tokens. `seams:check` rejects them anywhere else.
 - **Wording:** every visible string through `t()`; add the key to `i18n/en_US.ts`.

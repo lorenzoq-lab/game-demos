@@ -1,6 +1,6 @@
 ---
 name: game-skin
-description: Add or change a skin for a game-demos game in scope (its tokens, colour slots, wording overrides, art and sounds) and put it on a table, keeping the game's logic and layout as they are. Use when the user asks for a new look, theme, colour scheme or branded variant of a game, or to restyle one of its skins.
+description: Add or change a skin for a game-demos game in scope (its tokens, colour slots, wording overrides and file swaps) and put it on a table, keeping the game's logic and layout as they are. Use when the user asks for a new look, theme, colour scheme or branded variant of a game, or to restyle one of its skins.
 ---
 
 # A game's skins
@@ -10,16 +10,17 @@ every game at start-up and in the tests.
 
 ## What a skin is
 
-- Each game has `skins/default.ts`, which fills **every** slot, and other skins (`skins/<id>.ts`) that name only what
-  they change; the rest comes from the default. `skins/skins.ts` lists them, with the art, sound and colour slots taken
-  from the default.
+- Each game has `skins/default.ts`, which fills **every** colour token and colour slot, and other skins
+  (`skins/<id>.ts`) that name only what they change; the rest comes from the default. `skins/skins.ts` lists them,
+  with the colour slots.
 - A skin can set:
   - `tokens`: the site's design tokens (`bg`, `surface`, `text`, `accent`, the fonts and others). Colours are
     `#rrggbb`.
   - `colors`: the game's own colour slots, used in the panel as `var(--game-<slot>)`. Slot names are lowercase words
     joined by hyphens.
   - `wording`: overrides of the game's own keys (`<slug>.…`), such as a brand line.
-  - `art` and `sounds`: slot or cue → asset key.
+  - `files`: asset key → the asset key this skin uses in its place (another felt, another track). Both are in the
+    game's `assets/keys.ts`; the swapped key is one the game preloads.
 - Contrast: each skin's text and background pairs must reach the minimum ratio in `packages/shared/src/tokens.ts`.
   A failing pair is fixed by changing the colour, not the check.
 - Which skin a table shows: `?skin=<id>` on the page, else the table's `skin` in `meta.ts`, else the deployment's

@@ -26,9 +26,6 @@ export interface HostedMedia {
   base: string;
   slug: string;
   lock: AssetLock;
-  /** The resolved skin's art slots and sound cues, as asset keys. */
-  art: Readonly<Record<string, string>>;
-  sounds: Readonly<Record<string, string>>;
   /** The keys to load when the table opens, and the skin's swaps (key -> key). */
   preload: readonly string[];
   files: Readonly<Record<string, string>>;

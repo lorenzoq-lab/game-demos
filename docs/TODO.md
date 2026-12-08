@@ -53,8 +53,8 @@ removed as work is done.
    - Trackside Chat is a mock: a real one needs a chat backend, which is a VCW question.
    - `npm run assets:pull -- sprint-royale` on another machine, once `src.dvc` is committed.
 6. **Integration into VCW:** per game, once VCW's plugin kinds and asset step A3 are ready. Agree the asset key
-   namespace; submit the SDK additions (the panel props and kind) and propose several skins per game, with art and
-   sound, against VCW's one interface-only table skin.
+   namespace; submit the SDK additions (the panel props and kind) and propose several skins per game, which may swap
+   a game's files, against VCW's one interface-only table skin.
 7. **Later (deferred):** choose the cost group, then infrastructure and deployment: Terraform, the CDN and its CORS,
    SSM, the Bitbucket deploy pipeline, tags, the hostname.
 

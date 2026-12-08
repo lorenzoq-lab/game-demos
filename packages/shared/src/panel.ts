@@ -32,9 +32,9 @@ export interface PanelProps<V extends TableViewBase = TableViewBase> {
 
 /**
  * A game's files (its asset keys), as the host loads them for this table's
- * skin. Art and sounds are asked for by the skin's slot and cue names, so a
- * panel never names a skin's files; other files by key. The host keeps what
- * it downloads in the browser's Cache Storage by SHA-256 where it can.
+ * skin. A panel names its own keys; a skin may swap one for another, which the
+ * host resolves, so a panel never names a skin's files. The host keeps what it
+ * downloads in the browser's Cache Storage by SHA-256 where it can.
  */
 export interface PanelAssets {
   /**
@@ -43,10 +43,6 @@ export interface PanelAssets {
    * it can't be, or for a key the game doesn't preload.
    */
   file: (key: string) => string | null;
-  /** A URL for this skin's file in an art slot, once loaded; null until then, or if it can't be. */
-  art: (slot: string) => string | null;
-  /** A URL for this skin's file for a sound cue, once loaded; null until then, or if it can't be. */
-  sound: (cue: string) => string | null;
   /**
    * A plain URL for any of the game's asset keys, for video and audio the
    * browser streams and seeks (not kept in Cache Storage). Rejects for a key

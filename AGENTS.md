@@ -39,16 +39,16 @@ Step-by-step procedures, in the open Agent Skills format, under `.agents/skills/
 discover skills there (Codex, Cursor; not yet tried here) use them directly; any other agent reads the file named here when the task matches. Claude Code finds
 them through stubs in `.claude/skills/` that point at the same files.
 
-| Skill                 | Read it when                                                           |
-| --------------------- | ---------------------------------------------------------------------- |
-| `game-scope`          | Starting any task, the scope changes, and before handing off           |
-| `game-change`         | Changing a game in scope: rules, panel, skins, wording, tables, tests  |
-| `game-new`            | Adding a game, new or ported from a prototype                          |
-| `game-assets`         | Adding or changing a game's files, skin art and sounds, or DVC sources |
-| `game-verify`         | Playing a game in the browser after a change                           |
-| `game-change-request` | Something needs the framework, another game or a package change        |
-| `game-skin`           | Adding or changing a game's skin                                       |
-| `game-review`         | Reviewing a change before handing off, committing or opening a PR      |
+| Skill                 | Read it when                                                          |
+| --------------------- | --------------------------------------------------------------------- |
+| `game-scope`          | Starting any task, the scope changes, and before handing off          |
+| `game-change`         | Changing a game in scope: rules, panel, skins, wording, tables, tests |
+| `game-new`            | Adding a game, new or ported from a prototype                         |
+| `game-assets`         | Adding or changing a game's files, art and sounds, or DVC sources     |
+| `game-verify`         | Playing a game in the browser after a change                          |
+| `game-change-request` | Something needs the framework, another game or a package change       |
+| `game-skin`           | Adding or changing a game's skin                                      |
+| `game-review`         | Reviewing a change before handing off, committing or opening a PR     |
 
 ---
 
@@ -163,7 +163,7 @@ Some commands are a person's to run, never an agent's: see "Publishing, spending
 - Source assets never go in git. Artists commit their own sources through DVC; the dev setup is automated. (Git LFS
   storage is limited.) The one exception is hello's few hundred bytes of hand-made SVG in `games/hello/assets/src`, so
   the pipeline runs without the drive. (Owner's decision, 2026-12-07.)
-- A panel gets its files through `PanelProps.assets`, art and sounds by the skin's slot names, never by a skin's file;
+- A panel gets its files through `PanelProps.assets`, by its own keys, never by a skin's file (a skin swaps keys);
   every key it asks for is in its game's `assets/keys.ts`. (A missing key is a bug, counted in `window.__mediaMisses`.)
 - Download checksums in `tools/tools.lock.json` come only from the publishers' own checksum files; a platform without
   one is left out, never guessed. (Setup refuses what it can't check.)

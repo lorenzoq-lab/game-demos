@@ -1,8 +1,7 @@
 "use client";
-// The panel's assets (PanelProps.assets): loads the game's preloaded keys (with
-// the table's skin's swaps) and the files the skin puts in its art slots and
-// sound cues as soon as the table opens, and hands out their URLs once loaded.
-// Other files are read by key on demand.
+// The panel's assets (PanelProps.assets): loads the game's preloaded keys, with
+// the table's skin's swaps, as soon as the table opens, and hands out their
+// URLs once loaded. Other files are read by key on demand.
 import { useEffect, useMemo, useState } from "react";
 import type { PanelAssets } from "@game-demos/shared/panel";
 import { gameMedia, MediaError, type HostedMedia } from "./media";
@@ -35,8 +34,6 @@ export function useAssets(media: HostedMedia | null): PanelAssets {
     let stopped = false;
     const wanted = new Set([
       ...media.preload.map((key) => media.files[key] ?? key),
-      ...Object.values(media.art),
-      ...Object.values(media.sounds),
     ]);
     reader.manifest().then(
       () => {
@@ -68,14 +65,6 @@ export function useAssets(media: HostedMedia | null): PanelAssets {
           return null;
         }
         return urls[media.files[key] ?? key] ?? null;
-      },
-      art: (slot) => {
-        const key = media?.art[slot];
-        return key ? (urls[key] ?? null) : null;
-      },
-      sound: (cue) => {
-        const key = media?.sounds[cue];
-        return key ? (urls[key] ?? null) : null;
       },
       url: (key) => (reader ? reader.streamUrl(key) : noAssets()),
       bytes: (key) => (reader ? reader.bytes(key) : noAssets()),

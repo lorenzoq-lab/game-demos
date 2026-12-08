@@ -112,8 +112,6 @@ const coin: GameEntry = {
   skins: {
     default: { id: "default", nameKey: "coin.skin" },
     others: [],
-    artSlots: [],
-    soundSlots: [],
     colorSlots: [],
   },
   dictionary: {},

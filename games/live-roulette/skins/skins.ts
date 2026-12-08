@@ -7,8 +7,6 @@ import { defaultSkin } from "./default";
 export const liveRouletteSkins: GameSkins = {
   default: defaultSkin,
   others: [burgundySkin],
-  artSlots: [],
-  soundSlots: [],
   colorSlots: [
     // The casino trim, the board's felt and the overlays' backing.
     "ink",

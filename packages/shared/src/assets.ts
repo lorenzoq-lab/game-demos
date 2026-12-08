@@ -59,7 +59,7 @@ export interface GameAssets {
    * them through `PanelAssets.file` without waiting (a skin may swap each for
    * another key). Other keys are read on demand.
    */
-  preload?: readonly string[];
+  preload: readonly string[];
 }
 
 /** `YYYYMMDD-HHMMSS-<hash>`: when the files were built (UTC), then their hash. */

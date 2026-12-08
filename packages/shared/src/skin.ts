@@ -1,6 +1,6 @@
 // Game skins: looks a table or a deployment picks for a game. A skin names the
-// tokens, wording, sounds, art and game colours it changes; the game's default
-// skin fills every slot, and the chosen skin overrides it by name
+// tokens, wording, game colours and files it changes; the game's default skin
+// fills every colour slot, and the chosen skin overrides it by name
 // (ARCHITECTURE.md, 15).
 import {
   COLOR_TOKENS,
@@ -20,10 +20,6 @@ export interface Skin {
   tokens?: Partial<Record<TokenName, string>>;
   /** Overrides of the game's own i18n keys (its brand line, say). */
   wording?: Readonly<Record<string, string>>;
-  /** Sound cue -> asset key. */
-  sounds?: Readonly<Record<string, string>>;
-  /** Art slot -> asset key. */
-  art?: Readonly<Record<string, string>>;
   /** Asset key -> the asset key this skin uses in its place (a night felt for the day one). */
   files?: Readonly<Record<string, string>>;
   /**
@@ -34,12 +30,10 @@ export interface Skin {
   colors?: Readonly<Record<string, string>>;
 }
 
-/** A game's skins: the default fills every slot; the others change some. */
+/** A game's skins: the default fills every colour slot; the others change some. */
 export interface GameSkins {
   default: Skin;
   others: readonly Skin[];
-  artSlots: readonly string[];
-  soundSlots: readonly string[];
   colorSlots: readonly string[];
 }
 
@@ -47,13 +41,11 @@ export const defineSkin = (skin: Skin): Skin => skin;
 
 export const DEFAULT_SKIN = "default";
 
-/** A skin resolved for one table's page: every token, slot and override. */
+/** A skin resolved for one table's page: every token, colour, swap and override. */
 export interface ResolvedSkin {
   id: string;
   tokens: Tokens;
   wording: Record<string, string>;
-  sounds: Record<string, string>;
-  art: Record<string, string>;
   files: Record<string, string>;
   colors: Record<string, string>;
 }
@@ -102,8 +94,6 @@ export function resolveSkin(
     id: chosen.id,
     tokens: { ...site, ...base.tokens, ...chosen.tokens },
     wording: { ...base.wording, ...chosen.wording },
-    sounds: { ...base.sounds, ...chosen.sounds },
-    art: { ...base.art, ...chosen.art },
     files: { ...base.files, ...chosen.files },
     colors: { ...base.colors, ...chosen.colors },
   };
@@ -161,14 +151,6 @@ export function skinProblems(
       if (!gameKeys.has(key))
         problems.push(`${at}: unknown wording key ${key}`);
     }
-    for (const slot of Object.keys(skin.art ?? {})) {
-      if (!skins.artSlots.includes(slot))
-        problems.push(`${at}: unknown art slot ${slot}`);
-    }
-    for (const cue of Object.keys(skin.sounds ?? {})) {
-      if (!skins.soundSlots.includes(cue))
-        problems.push(`${at}: unknown sound cue ${cue}`);
-    }
     for (const [slot, value] of Object.entries(skin.colors ?? {})) {
       if (!skins.colorSlots.includes(slot))
         problems.push(`${at}: unknown colour slot ${slot}`);
@@ -192,14 +174,6 @@ export function skinProblems(
   for (const name of COLOR_TOKENS) {
     if (!skins.default.tokens?.[name])
       problems.push(`default skin: colour token ${name} is not set`);
-  }
-  for (const slot of skins.artSlots) {
-    if (!skins.default.art?.[slot])
-      problems.push(`default skin: art slot ${slot} is empty`);
-  }
-  for (const cue of skins.soundSlots) {
-    if (!skins.default.sounds?.[cue])
-      problems.push(`default skin: sound cue ${cue} is empty`);
   }
   for (const slot of skins.colorSlots) {
     if (!SLOT.test(slot))
