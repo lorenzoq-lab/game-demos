@@ -32,6 +32,7 @@
     "guards:check": "node tools/guards-check.ts",
     "docs:check": "tsx tools/game-docs.ts",
     "docs:write": "tsx tools/game-docs.ts --write",
+    "new:game": "node tools/new-game.ts",
     "scope:check": "node tools/scope-check.ts",
     "assets:build": "tsx tools/assets-build.ts",
     "assets:report": "tsx tools/assets-report.ts",

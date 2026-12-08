@@ -69,7 +69,7 @@ apps/
     src/app/page.tsx          game hub
     src/app/[slug]/           page.tsx (joins a free table), t/[tableId]/page.tsx (the panel from catalog/panels.ts, in the host)
 catalog/                      @game-demos/catalog: the one list of games (index.ts), their hub images (cards.ts) and
-                              their panels' loaders (panels.ts, one chunk per game)
+                              their panels' loaders (panels.ts, one chunk per game); template.ts names the game new:game copies
 packages/
   sdk/                        copy of VCW's @casino/sdk (SOURCE.md records the commit)
   shared/                     @game-demos/shared: the panel contract proposed to VCW (panel.ts), paths, game metadata
@@ -91,7 +91,8 @@ games/<slug>/                 package @casino/game-<slug>
                               src/, generated/ and build/ (gitignored, except hello's src/)
   dvc.yaml                    processing steps into assets/build/, where a game has them (none yet)
   assets.lock.json            the pinned asset version
-tools/                        check, typecheck, test, seams:check, guards-check, scope-check, validate:env, sdk:diff;
+tools/                        check, typecheck, test, seams:check, guards-check, scope-check, new-game, validate:env,
+                              sdk:diff;
                               game-docs (docs:check, docs:write), assets-build,
                               -report (tsx); setup.ts, assets.ts, bootstrap.ps1, tools.lock.json, assets.drive.example.json
                               (plain Node, built-in modules only)

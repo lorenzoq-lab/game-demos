@@ -16,6 +16,7 @@
     "check.ts",
     "deps-check.ts",
     "guards-check.ts",
+    "new-game.ts",
     "prepare.ts",
     "scope-check.ts",
     "sdk-diff.ts",
