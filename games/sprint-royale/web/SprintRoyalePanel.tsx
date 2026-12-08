@@ -293,7 +293,7 @@ export function SprintRoyalePanel({
     <GameSession.Provider value={session}>
       <div
         ref={setPortal}
-        className="sprint-royale bg-(color:--game-navy) relative h-[calc(100dvh-3.75rem)] min-h-[20rem] w-full overflow-hidden"
+        className="sprint-royale bg-(color:--game-navy) relative h-dvh min-h-[20rem] w-full overflow-hidden"
         data-testid="sprint-royale.panel"
       >
         <div
