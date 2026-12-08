@@ -5,8 +5,8 @@
 // VCW_DIR), it says so and passes.
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
-import { root, say } from "./lib/run.ts";
+import { join, resolve } from "node:path";
+import { posixPath, root, say } from "./lib/run.ts";
 
 const vcw = resolve(
   process.env.VCW_DIR ?? join(root, "..", "virtual-casino-world")
@@ -30,7 +30,7 @@ function localFiles(dir: string): string[] {
     const path = join(dir, entry.name);
     if (entry.isDirectory())
       return ourDirs.has(entry.name) ? [] : localFiles(path);
-    const name = relative(sdk, path).replaceAll("\\", "/");
+    const name = posixPath(sdk, path);
     return ours.has(name) ? [] : [name];
   });
 }

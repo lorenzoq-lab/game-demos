@@ -21,8 +21,7 @@ import {
   mkdirSync,
 } from "node:fs";
 import { createConnection, createServer } from "node:net";
-import { delimiter, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { delimiter, join } from "node:path";
 import {
   DVC_REMOTE,
   dvcRemoteUrl,
@@ -37,8 +36,8 @@ import {
   toolPaths,
   type DriveSettings,
 } from "./lib/toolbox.ts";
+import { root, say } from "./lib/run.ts";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // The drive's settings are kept out of git: missing on a fresh clone until a
 // developer on the project shares the file.
 const driveFile = join(root, "tools", "assets.drive.json");
@@ -48,7 +47,6 @@ const loaded = loadDriveSettings(
 const drive: DriveSettings | null = "drive" in loaded ? loaded.drive : null;
 const paths = toolPaths(root, platformKey(process.platform, process.arch));
 const env = toolEnv(process.env, paths, delimiter);
-const say = (line: string): void => void process.stdout.write(`${line}\n`);
 
 const USAGE = "usage: npm run assets:<pull|status|add|push> -- <slug>";
 

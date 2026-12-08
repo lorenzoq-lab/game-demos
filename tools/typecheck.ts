@@ -6,8 +6,8 @@
 // strip, and the script would fail only when run. Every project is checked;
 // the exit code is non-zero if any fails.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
-import { bin, root, runNode, say } from "./lib/run.ts";
+import { join } from "node:path";
+import { bin, posixPath, root, runNode, say } from "./lib/run.ts";
 
 const workspaces = ["packages", "services", "apps", "games"].flatMap(
   (group) => {
@@ -63,13 +63,13 @@ for (const script of missing) {
   failed += 1;
 }
 for (const project of projects) {
-  const name = relative(root, project).replaceAll("\\", "/");
+  const name = posixPath(root, project);
   say(`> tsc -p ${name}`);
   if (runNode(tsc, ["-p", project]) !== 0) failed += 1;
 }
 for (const dir of unchecked) {
   say(
-    `typecheck: ${relative(root, dir).replaceAll("\\", "/")} has a package.json but no tsconfig.json`
+    `typecheck: ${posixPath(root, dir)} has a package.json but no tsconfig.json`
   );
   failed += 1;
 }

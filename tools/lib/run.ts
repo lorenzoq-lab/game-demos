@@ -2,7 +2,7 @@
 // binaries, and running one with the current Node (never through a shell).
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -29,3 +29,7 @@ export function runNode(script: string, args: readonly string[]): number {
 export function say(line: string): void {
   process.stdout.write(`${line}\n`);
 }
+
+/** A path relative to `from` with forward slashes, as git and the docs write it. */
+export const posixPath = (from: string, path: string): string =>
+  relative(from, path).replaceAll("\\", "/");

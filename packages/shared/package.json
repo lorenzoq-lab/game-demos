@@ -14,9 +14,6 @@
     "./skin": "./src/skin.ts",
     "./tokens": "./src/tokens.ts"
   },
-  "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
-  },
   "dependencies": {
     "@casino/sdk": "*"
   }

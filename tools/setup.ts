@@ -33,9 +33,8 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { basename, delimiter, dirname, join, resolve } from "node:path";
+import { basename, delimiter, dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { fileURLToPath } from "node:url";
 import {
   ACCOUNT_URL,
   accountProblem,
@@ -59,8 +58,8 @@ import {
   type FolderAccess,
   type ToolsLock,
 } from "./lib/toolbox.ts";
+import { root, say } from "./lib/run.ts";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const checkOnly = process.argv.includes("--check");
 const signInAgain = process.argv.includes("--sign-in");
 const lock = JSON.parse(
@@ -82,8 +81,6 @@ const platform = platformKey(process.platform, process.arch);
 const windows = process.platform === "win32";
 const paths = toolPaths(root, platform);
 const env = toolEnv(process.env, paths, delimiter);
-
-const say = (line: string): void => void process.stdout.write(`${line}\n`);
 
 /** Runs a program (never through a shell) in the tools' environment. */
 function run(

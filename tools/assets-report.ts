@@ -3,12 +3,11 @@
 // files, and whether keys.ts still matches the pin. Reads only; passes unless
 // a pin is missing or stale. Run with tsx.
 import { join } from "node:path";
-import { keysHash, readLock, readManifest } from "./lib/assets.ts";
+import { kb, keysHash, readLock, readManifest } from "./lib/assets.ts";
 import { gamesWithAssets, loadKeys } from "./lib/games.ts";
 import { say } from "./lib/run.ts";
 
 const slug = process.argv.slice(2).find((a) => !a.startsWith("-"));
-const kb = (n: number): string => `${(n / 1024).toFixed(1)} KB`;
 let failed = false;
 
 const games = gamesWithAssets(slug);

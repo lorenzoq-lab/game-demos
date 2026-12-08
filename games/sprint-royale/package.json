@@ -12,9 +12,6 @@
     "./assets": "./assets/assets.ts",
     "./asset-keys": "./assets/keys.ts"
   },
-  "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
-  },
   "dependencies": {
     "@casino/sdk": "*",
     "@casino/sdk-additions": "*",

@@ -6,10 +6,10 @@
 //   3. Each game in the catalog has its route files and no reserved paths.
 // Run with tsx (it reads the catalog).
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { games } from "@game-demos/catalog";
 import { routeProblems } from "@game-demos/shared/routes";
-import { root, say } from "./lib/run.ts";
+import { posixPath, root, say } from "./lib/run.ts";
 
 const CODE = /\.(ts|tsx|mts|mjs|css)$/;
 const SKIP_DIRS = new Set([
@@ -21,8 +21,7 @@ const SKIP_DIRS = new Set([
   "coverage",
 ]);
 const slugs = games.map((g) => g.meta.slug);
-const posix = (path: string): string =>
-  relative(root, path).replaceAll("\\", "/");
+const posix = (path: string): string => posixPath(root, path);
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

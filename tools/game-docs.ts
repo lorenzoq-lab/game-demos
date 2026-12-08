@@ -4,7 +4,7 @@
 // blocks (and formats the document); it changes no prose. Run with tsx (it
 // loads the games' code). Every game folder needs both files.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { format, resolveConfig } from "prettier";
 import {
@@ -13,7 +13,7 @@ import {
   type Figures,
 } from "@game-demos/shared/game-doc";
 import { gameFolders } from "./lib/games.ts";
-import { root, say } from "./lib/run.ts";
+import { posixPath, root, say } from "./lib/run.ts";
 
 const write = process.argv.includes("--write");
 const template = readFileSync(join(root, "docs/templates/GAME.md"), "utf8");
@@ -23,7 +23,7 @@ let written = 0;
 for (const game of gameFolders()) {
   const docFile = join(game.dir, "GAME.md");
   const figuresFile = join(game.dir, "figures.ts");
-  const name = relative(root, docFile).replaceAll("\\", "/");
+  const name = posixPath(root, docFile);
   if (!existsSync(docFile)) {
     problems.push(`${name}: missing (copy docs/templates/GAME.md)`);
     continue;

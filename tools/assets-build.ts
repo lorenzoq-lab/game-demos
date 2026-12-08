@@ -6,12 +6,11 @@
 // files again keeps the version. Run with tsx.
 import { writeFileSync } from "node:fs";
 import { relative } from "node:path";
-import { AssetError, buildAssets, readLock } from "./lib/assets.ts";
+import { AssetError, buildAssets, kb, readLock } from "./lib/assets.ts";
 import { gamesWithAssets, loadKeys } from "./lib/games.ts";
 import { root, say } from "./lib/run.ts";
 
 const slug = process.argv.slice(2).find((a) => !a.startsWith("-"));
-const kb = (n: number): string => `${(n / 1024).toFixed(1)} KB`;
 
 try {
   const games = gamesWithAssets(slug);

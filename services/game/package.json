@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --clear-screen=false --exclude \"../../apps/web/**\" src/main.ts",
-    "start": "tsx src/main.ts --prod",
-    "typecheck": "tsc -p tsconfig.json"
+    "start": "tsx src/main.ts --prod"
   },
   "dependencies": {
     "@casino/sdk": "*",

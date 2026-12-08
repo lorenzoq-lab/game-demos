@@ -47,6 +47,9 @@ export async function fileSha256(path: string): Promise<string> {
 export const keysHash = (keys: readonly string[]): string =>
   sha256(keysSource(keys)).slice(0, 12);
 
+/** A size for people: 1536 → "1.5 KB". */
+export const kb = (bytes: number): string => `${(bytes / 1024).toFixed(1)} KB`;
+
 export class AssetError extends Error {}
 
 /** Each key's file under `assetsDir`/{build,generated,src}; every key must be in exactly one. */

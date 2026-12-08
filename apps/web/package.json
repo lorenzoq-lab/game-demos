@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "prebuild": "tsx ../../tools/validate-env.ts",
-    "build": "next build",
-    "typecheck": "tsc -p tsconfig.json"
+    "build": "next build"
   },
   "dependencies": {
     "@casino/sdk": "*",

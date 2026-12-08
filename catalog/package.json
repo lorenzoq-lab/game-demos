@@ -6,9 +6,6 @@
     ".": "./index.ts",
     "./cards": "./cards.ts"
   },
-  "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
-  },
   "dependencies": {
     "@casino/sdk": "*",
     "@game-demos/shared": "*",
