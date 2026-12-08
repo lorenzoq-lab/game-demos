@@ -48,4 +48,4 @@ every game at start-up and in the tests.
 1. `npm run check`: the skin rules, contrast and the keys test run in it.
 2. `game-verify`: open each table that uses the skin (or `?skin=<id>`), in light and dark site modes. The game's
    look shouldn't follow the site's mode, because its default sets every colour.
-3. Write the skin into the game's section of `docs/ARCHITECTURE.md`, then hand off (`game-scope`).
+3. Write the skin into the game's `NOTES.md`, then hand off (`game-scope`).

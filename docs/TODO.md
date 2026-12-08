@@ -28,33 +28,14 @@ removed as work is done.
    - Not tried: the Docker image since `dist` and the asset folders left its build context, and a container with
      `dist/media` mounted at `/app/dist/media`; a non-default `NEXT_PUBLIC_MEDIA_URL` (Next bakes it into the build,
      the service reads it at start, so build and run must use the same value).
-4. **live-roulette:** moved over ([ARCHITECTURE.md](ARCHITECTURE.md), section 13): two tables, each player's own
-   rounds, the dealer footage streamed from sources in DVC. Verified by `npm run check` and in the browser on a
-   desktop. Left:
-   - Move roulette-demo's dealer clip tools (the Python/ffmpeg analysis and processing, and its dealer-clips skill)
-     into `games/live-roulette/dvc.yaml`, so the processed clips and their manifest are built from `src/` instead of
-     kept as generated sources.
+4. **Games:** each game's own items are under "Left to do" in its `games/<slug>/NOTES.md` (live-roulette,
+   sprint-royale). Framework items they raised:
    - `npm run assets:build` with no slug builds every game and stops at the first missing key, so a clone without
      live-roulette's sources pulled can build only `hello`. CI will need to pull them (read-only) before building.
-   - Try it on a phone and with touch, in Safari (the wheel close-ups are WebM only), and with two players at a table.
-   - A `settle` lost on the way leaves the spin unpaid until a reload (or `tick`'s timeout) and the next spin refused:
-     ask again while the views still show it unpaid, as sprint-royale does (section 16 of ARCHITECTURE.md).
-   - Propose the `panel` kind and the game colour slots to VCW (phase 6).
-5. **Further games:** one PR each, following an intake checklist: stack, rules, `GameDef`, panel, metadata, tables,
-   asset keys, tests. **sprint-royale** (from slots-demo) is moved over ([ARCHITECTURE.md](ARCHITECTURE.md), section
-   16), verified by `npm run check` and in the browser on a desktop, in development and in a production build. Left:
-   - Play a live Free Spins round in the browser (the controller test and the preview cover it; a live Sprint Finish
-     has run), and try a phone, Safari and two players at one table.
-   - Add MP3 copies of the sound cues for browsers without Ogg (slots-demo had them; they would be new keys and a
-     second source per cue, which the skin's sounds don't express yet).
-   - Its RTP is far below a casino slot's ([GAME.md](../games/sprint-royale/GAME.md), section 5): slots-demo's
-     temporary demo maths, ported as they are. The owner decides the target RTP; section 6 of the same document prices
-     each lever.
-   - Trackside Chat is a mock: a real one needs a chat backend, which is a VCW question.
-   - `npm run assets:pull -- sprint-royale` on another machine, once `src.dvc` is committed.
+5. **Further games:** one PR each, following `game-new`.
 6. **Integration into VCW:** per game, once VCW's plugin kinds and asset step A3 are ready. Agree the asset key
-   namespace; submit the SDK additions (the panel props and kind) and propose several skins per game, which may swap
-   a game's files, against VCW's one interface-only table skin.
+   namespace; submit the SDK additions (the panel props and kind, and the game colour slots) and propose several skins
+   per game, which may swap a game's files, against VCW's one interface-only table skin.
 7. **Later (deferred):** choose the cost group, then infrastructure and deployment: Terraform, the CDN and its CORS,
    SSM, the Bitbucket deploy pipeline, tags, the hostname.
 

@@ -41,8 +41,8 @@ on parts of the task that don't depend on it, if there are any.
 - **Yes:** make exactly that change and add it to the scope line ("framework: …" or "dependency: …"). Record it in
   `docs/ARCHITECTURE.md`: a dependency in section 10, a framework change where it is described. It is its own PR
   (step 4).
-- **No:** take the alternative, or record what couldn't be done as a deviation in the game's section or as a
-  `docs/TODO.md` item. Never work around the answer.
+- **No:** take the alternative, or record what couldn't be done in the game's `NOTES.md`, as a deviation or an
+  item left to do. Never work around the answer.
 - **Changed:** what the user approves is what you do.
 
 ## 4. Keep it apart

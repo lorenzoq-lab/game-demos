@@ -6,7 +6,7 @@ description: Add a game to game-demos, either written fresh or ported from an ex
 # Add a game
 
 Rules: `AGENTS.md` and `docs/DEVELOPMENT.md`. The contract: `docs/ARCHITECTURE.md` sections 4 and 5. Worked examples:
-`hello` (the smallest), `live-roulette` (section 13) and `sprint-royale` (section 16).
+`hello` (the smallest), `live-roulette` and `sprint-royale` (each with its `NOTES.md`).
 
 ## 1. Before writing anything
 
@@ -64,6 +64,6 @@ records them on this machine. `assets:push`, which writes them to the team's dri
 
 1. `npm run check` passes; `npm run seams:check`, `npm run docs:check` and `npm run validate:env` are part of it.
 2. `game-verify`: the hub card, joining, a full round, each feature, in development and in a production build.
-3. Add a section for the game to `docs/ARCHITECTURE.md`, like sections 13 and 16: what it is, what changed from the
-   source and why, the deviations, the sources, what has run and what hasn't. Add its follow-ups to `docs/TODO.md`.
+3. Write the game's `NOTES.md`, like live-roulette's and sprint-royale's: what changed from the source and why, the
+   deviations, the sources, what has run and what hasn't, and what is left to do.
 4. Run the end of `game-scope` and hand off. Don't commit unless asked.

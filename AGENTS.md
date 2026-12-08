@@ -16,8 +16,8 @@ supersedes them. The procedure is in `docs/DEVELOPMENT.md`.
   for a new game, or none for framework or docs work). Read the rules first if you like; if the request doesn't name
   the games, ask before any plan, edit or file-changing command, and state the scope back. It never widens by inference. (Games are separate plugins; one task must not drift into
   another.)
-- **Modify only the scope's paths** (`docs/DEVELOPMENT.md`, section 2): the games' folders, their
-  own catalog lines and their own sections of the docs. Read anything; edit nothing else. (Everything else is shared.)
+- **Modify only the scope's paths** (`docs/DEVELOPMENT.md`, section 2): the games' folders (their
+  `GAME.md` and `NOTES.md` included) and their own catalog lines. Read anything; edit nothing else. (Everything else is shared.)
 - **Framework, sweeping and dependency changes need the user's yes first**, one change at a time, proposed with the
   `game-change-request` skill: anything outside the scope's paths, a change to the contract, skins, routing, assets
   pipeline or tooling, the same change across games, and adding, removing or upgrading any package. Installing the
@@ -178,7 +178,9 @@ Some commands are a person's to run, never an agent's: see "Publishing, spending
   in this file; `CLAUDE.md` only imports it. Skills hold procedure only and link to the rules rather than restating
   them; each is changed in `.agents/skills/`, with its `.claude/skills/` stub's name and description kept the same.
   (Owner's rule, as in VCW; one source for each rule.)
-- The one exception is each game's own document, `games/<slug>/GAME.md`, which travels with the game to VCW. It
+- The exceptions are each game's own two documents, which travel with the game to VCW. Its notes,
+  `games/<slug>/NOTES.md`: what changed from its prototype and why, what has run, and what is left to do (finished
+  items removed). (A game change touches only its folder.) And its document, `games/<slug>/GAME.md`, which
   follows `docs/templates/GAME.md`: overview, mechanics, bets, limits and tables, payouts, RTP, and the RTP's levers.
   Its figures blocks are worked out from the game's code by its `figures.ts` and written by `npm run docs:write`, never
   by hand; its prose changes in the same change as the rules it describes. `docs:check`, in `npm run check`, fails on

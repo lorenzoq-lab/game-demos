@@ -1,9 +1,8 @@
 # game-demos: architecture
 
-Written on 2026-12-07. **Status:** phases 1 (repository setup), 2 (skeleton, with skins) and 3 (assets, sections 8 and 9)
-are built, and the artist setup in section 9 has run on one machine. live-roulette (section 13) and sprint-royale
-(section 16) are moved over. `packages/sdk/src` was re-synced to VCW after VCW's Prettier commit (`d349922`, formatting
-only). What is still to do, and in what order, is in [TODO.md](TODO.md).
+Written on 2026-12-07. **Status:** phases 1 (repository setup), 2 (skeleton, with skins) and 3 (assets, sections 8 and 9) are built, and the artist setup in section 9 has run on one machine. live-roulette and sprint-royale are moved over
+(their notes: `games/<slug>/NOTES.md`, section 13). `packages/sdk/src` was re-synced to VCW after VCW's Prettier commit
+(`d349922`, formatting only). What is still to do, and in what order, is in [TODO.md](TODO.md).
 
 ## 1. Purpose
 
@@ -426,50 +425,12 @@ Deviations from tech-core:
 | Asset artist tooling on plain Node, outside the npm workspaces                                        | Artists run setup and the asset commands without `npm ci`; the scripts use built-in modules only                                                                                                                                                                                                                                                                                        |
 | A copy of VCW's SDK, with additions                                                                   | game-demos has to build games before VCW defines every plugin kind; additions are proposed back                                                                                                                                                                                                                                                                                         |
 
-## 13. live-roulette (first game)
+## 13. The games' own notes
 
-Moved over from roulette-demo in phase 4, at `/live-roulette/`, with two tables: `live-roulette-1` in the default
-green and gold, `live-roulette-2` in the `burgundy` skin. It keeps its own engine, separate from VCW's `roulette`; its
-id, package and path don't collide with it. Its rules, payouts, RTP and the RTP's levers are in its document,
-[games/live-roulette/GAME.md](../games/live-roulette/GAME.md).
-
-| From roulette-demo                                           | Becomes                                                                                                                                                              |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Browser engine (`engine.ts`)                                 | `rules/wheel.ts` (pockets, bet spots, payouts) and `rules/engine.ts`, pure and tested with Vitest; `server/def.ts`, the `GameDef`. The server's RNG draws the number |
-| Single-player screen                                         | The panel in `web/` (`LiveRoulettePanel.tsx`) at fixed tables of six seats, each player playing their own rounds                                                     |
-| Dealer and wheel clip choice (`dealerLibrary`, `shuffleBag`) | Stays in the browser (`web/stage/`), choosing clips for the server's result                                                                                          |
-| Radix, `@fontsource`, lucide, oxlint/oxfmt                   | Plain elements, a few inline icons (`web/Icon.tsx`), Cinzel through `next/font`, ESLint/Prettier. No component library was needed                                    |
-| Loose S3 files under `NEXT_PUBLIC_MEDIA_URL`                 | 74 asset keys in `assets/keys.ts`, delivered under `/live-roulette/<version>/`, video streamed through `assets.url()`                                                |
-| Python/ffmpeg dealer clip tools in Docker                    | Their outputs, as generated sources in `generated.dvc`; the tools stay in roulette-demo until they move to `dvc.yaml` (`docs/TODO.md`)                               |
-| Colours written in the components                            | 28 colour slots in the skins (section 15)                                                                                                                            |
-| Amplify hosting                                              | The game-demos service                                                                                                                                               |
-
-- **Each player's own rounds:** a table seats six, but nobody waits for anyone: each seated player bets and spins at
-  their own pace (owner's choice, phase 4). The state keeps a round per player, and `view` sends each player only
-  their own bets, spin and history, with the seat count.
-- **One chip, one action:** VCW's `ActionRequest` carries only `type`, `seat`, `amount` and `spot` (Zod drops any other
-  field), so a whole layout of bets can't go in one request. Each chip is a `bet` with a spot and an amount, debited
-  through `chipsCommitted`; `unbet`, `undo` and `clear` hand chips back through `chipsPaid`; `rebet` puts the last
-  round's bets back on an empty layout in one action. A round's stake is capped at 10,000.
-- **Spin, then settle:** `spin` draws the number (`rng.int(37)`), moves the bets into the spin and opens the next round,
-  but pays nothing yet. The panel plays the dealer and the wheel, then sends `settle` as the ball lands, and the balance
-  changes then, not before. A spin nobody settles (a closed tab) is paid by `tick` after 30 s; a reload during a spin
-  settles at once. `leave` is refused while a spin is unpaid, and hands back chips still on the layout. The table's
-  `ref` names the round last paid (`live-roulette-1#<round>`).
-- **Media:** the keys are the dealer manifest, 17 dealer clips in WebM and MP4, a close-up of the wheel for each
-  pocket (`wheel/0.webm` to `wheel/36.webm`, WebM only) and two music tracks (`MUSIC`, preloaded). The panel reads
-  the manifest with `bytes()`, picks WebM or MP4 by what the browser can play, and streams with `url()`. Sources:
-  `assets/src/` (the raw dealer footage, the wheel close-ups and the music: 56 files, 189 MB) in `src.dvc`;
-  `assets/generated/dealer/` (the processed clips and their manifest: 35 files, 27 MB) in `generated.dvc`. A test
-  checks the keys against the dealer manifest where it has been pulled, and is skipped where it hasn't.
-- **What has run:** `npm run check` (the engine, the `GameDef`, the geometry, the keys and the panel in jsdom), and both
-  tables in the browser at 1440×900: the seat, chips on the filmed table, a winning and a losing spin with the dealer
-  and the wheel close-up, the payout at the ball's landing, rebet, the board view, the keyboard shortcuts, leaving
-  with chips down, and the burgundy skin; no console errors and no media misses. Not tried: a phone or touch screen,
-  Safari, and two players at one table.
-- **When the footage fails:** a spin whose dealer clip or close-up fails is still settled, and its result shown,
-  and betting opens again. The keyboard shortcuts take keys pressed in the panel or on the bare page only, never in
-  a field or on a control elsewhere. A refused seat shows its reason in the seat gate.
+Each ported game keeps its notes in its own folder, `games/<slug>/NOTES.md`, beside its `GAME.md`: what changed from
+the prototype and why (its deviations), what has run, and what is left to do. They travel to VCW with the game, and a
+change to one game touches only its folder. live-roulette came from roulette-demo in phase 4, sprint-royale from
+slots-demo in phase 5.
 
 ## 14. Risks
 
@@ -525,57 +486,3 @@ interface, its wording, the game's own colours, and any of its files it swaps. I
   VCW's.
 - **VCW:** VCW's table skin is one per plugin and changes the interface only. Several skins per game, and art in a
   skin, go beyond it; they are proposed to VCW with the `panel` kind (phase 6).
-
-## 16. sprint-royale (second game)
-
-Moved over from slots-demo in phase 5, at `/sprint-royale/`: a sports-themed video slot (five reels, three rows, three
-fixed paylines) with Wild, Scatter (Free Spins, with retriggers) and Bonus (the Sprint Finish pick), Lina and Hanea
-beside the cabinet, and a mock chat. Two tables, `sprint-royale-1` and `sprint-royale-2`, of six machines each. The
-game logic and the look are slots-demo's; what changed is where things run. Its rules, pay table, RTP (worked out
-exactly in `rules/rtp.ts`) and the RTP's levers are in its document,
-[games/sprint-royale/GAME.md](../games/sprint-royale/GAME.md).
-
-| From slots-demo                                              | Becomes                                                                                                                               |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Browser engine (`slot-engine.ts`, `bonus-engine.ts`, config) | `rules/slots.ts` (draws, wins, the bonus board) and `rules/engine.ts` (seats, spins, Free Spins, the bonus queue), with Vitest        |
-| A controller that drew and paid in the browser               | `web/controller.ts`: sends intents, animates the spin the server drew, and sends `settle` when the reels land                         |
-| Dollars and cents                                            | Whole chips, 1 chip = 1 cent: bets from 100, starting at 200, steps 100 to 10,000, and no decimal point anywhere                      |
-| `next/image`, `next/font`, `useSearchParams`                 | Plain `<img>` from preloaded keys, fonts loaded with `FontFace` from asset keys, `window.location` (the game package imports no Next) |
-| Files under `public/assets/sprint-royale/`                   | 200 asset keys (`assets/keys.ts`): 170 sprites and 16 sound cues (`assets/files.ts`, preloaded), the atlases and fonts read by key    |
-| Colours in Tailwind classes and CSS                          | 103 colour slots in the default skin, used as `var(--game-<slot>)`; the stylesheet is scoped to the panel's root                      |
-| English strings in the components                            | `t()`, with every string under `sprint-royale.*` in `i18n/en_US.ts`                                                                   |
-
-- **The server deals:** `spin` takes the Total Bet (`chipsCommitted`) and draws the grid; a qualifying spin's Sprint
-  Finish board is shuffled on the server too. Nothing is paid until the panel's reels land and it sends `settle` (`chipsPaid`). A spin nobody settles is
-  paid by `tick` after 30 s, and a panel that opens on an unpaid spin settles it unseen. Free Spins cost nothing and
-  run with the triggering bet locked. The Sprint Finish board stays on the server: `pick` (the flag's index as the
-  `spot`) reveals one reward, already paid; `continue` closes a finished board. `leave` pays everything still owed
-  (an unsettled spin, the Free Spins left, unpicked flags), so the service can always stand up an absent player.
-- **No refund on unmount, no retry buttons:** slots-demo refunded a spin abandoned mid-air and had "Retry Bonus" and
-  "Retry Free Spins" for a browser engine that could fail. With the server holding the spin, neither is needed. A
-  step lost on the way is asked again by itself: a settle while the views still show its spin unpaid, and a Free
-  Spin or the closing `continue` while Free Spins wait on nothing (`timing.retryMs`, 2 s).
-- **The panel sits down by itself:** there is no seat screen; the panel takes the free seat as it opens, and says so
-  when a table is full. A refused seat shows the reason, with "Take a machine" to ask again; refusals while seated
-  show over the machine (`PanelProps.error`).
-- **Audio is Ogg only:** the sound cues are slots-demo's `.ogg` files; its MP3 and WAV fallbacks are not keys, so a
-  browser that can't decode Ogg (older Safari) plays no sound and the game goes on (`docs/TODO.md`).
-- **Characters:** the sprite-sheet animation as in slots-demo (the sheets are sprites, their atlas JSON is read by
-  key with `bytes()`); the expression preloads it used for a second static pose are dropped, being unused by its own
-  playback.
-- **Chat:** Trackside Chat is slots-demo's local mock, kept as a mock (owner's choice): nothing is sent anywhere, and
-  its wording says so. A real chat would replace `web/chat/mock.ts` with a transport.
-- **Development previews:** `?state=<id>` (and the DEV button) shows each overlay, and `?chat=<scenario>` each chat
-  state, in development builds only; they change what is drawn, never the table.
-- **Settings:** the Settings button does nothing, as in slots-demo.
-- **Sources:** `assets/src/` (slots-demo's public files: 200 files, 47 MB) in `src.dvc`, pushed to the drive (section
-  9). `woff` was added to the asset types for the chat's Open Sans.
-- **What has run:** `npm run check` (the slot maths, the engine, the keys, the panel in jsdom, and the panel's
-  controller against the real engine through a paid spin, a whole Free Spins feature and a Sprint Finish), and the
-  browser at 1024×768 on a desktop. In development: the table, a paid spin and its settle, five autoplay spins in
-  Turbo with the balance matching the host's, each overlay through the preview, the Paytable and Game Information,
-  Autoplay, the chat with its fonts, and sound ready; no console errors and no media misses. In a production build
-  (`npm run build`, `npm start`): the same styles, no DEV button, `?state=` and `?chat=` ignored, and a live Sprint
-  Finish from autoplay (three picks, the balance matching the host's, Continue back to the base game). Not tried: a
-  live Free Spins round in the browser (the controller test plays one), a phone, Safari, and a second player at the
-  table.

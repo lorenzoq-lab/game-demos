@@ -35,7 +35,6 @@ A game in scope covers these paths, and only these:
 | `catalog/index.ts`, `catalog/cards.ts`, `catalog/panels.ts`, `catalog/package.json` | The game's own entry, imports and workspace line: adding, changing or removing them                                          |
 | `package-lock.json`                                                                 | Only the workspace lines npm writes for `games/<slug>`: no external package changes                                          |
 | `games/<slug>/assets.lock.json`, `games/<slug>/assets/*.dvc`                        | Through `assets:build` and the DVC commands only, never by hand                                                              |
-| `docs/ARCHITECTURE.md`, `docs/TODO.md`                                              | The game's own section and its TODO items; the status line where it names the game                                           |
 
 Everything else is **framework**: `services/`, `packages/`, `apps/`, `tools/`,
 `catalog/`'s structure, the root configuration (`package.json`, `.npmrc`, `tsconfig*.json`, `eslint.config.mjs`,
@@ -109,7 +108,7 @@ it can be reverted, or sent to VCW, on its own.
 - The proposal also gives: the exact version, the package's size and licence, whether VCW uses it (then the same
   version as VCW), and why the existing stack can't do the job.
 - Once approved: exact pins (`.npmrc` has `save-exact`), in the narrowest `package.json` that needs it (a game's own
-  when only that game uses it), and recorded in ARCHITECTURE.md (section 10, or the game's section).
+  when only that game uses it), and recorded in ARCHITECTURE.md (section 10), or in the game's `NOTES.md` when only it uses the package.
 - Never: a dependency added to get past a type error or a lint rule, a CDN `<script>`, a package from outside the npm
   registry, or a download whose checksum isn't from its publisher (AGENTS.md).
 
@@ -129,8 +128,8 @@ it can be reverted, or sent to VCW, on its own.
   the rules give it: a low or odd figure is raised with the user, never tuned unasked.
 - **A visual request doesn't touch `rules/`, and a rules request doesn't restyle.** When one needs the other, say so
   first.
-- **Ports keep the logic and the look.** Anything that had to change is a deviation, listed in the game's section of
-  ARCHITECTURE.md with its reason.
+- **Ports keep the logic and the look.** Anything that had to change is a deviation, listed in the game's `NOTES.md`
+  with its reason.
 - **Look through the skin.** Colours are skin slots, wording goes through `t()` and files are asset keys (AGENTS.md);
   `seams:check` and the keys test enforce it.
 
@@ -163,7 +162,7 @@ reviewer (`game-review`).
 Each skill in section 9 follows these steps:
 
 1. **Scope:** set it (section 1).
-2. **Read:** AGENTS.md, this file, the game's section in ARCHITECTURE.md and its TODO items, the game's code and its
+2. **Read:** AGENTS.md, this file, the game's `GAME.md` and `NOTES.md`, the game's code and its
    tests. For a port, the source project too.
 3. **Plan:** say what will change, grouped by folder, before changing it. Anything in section 3 is named here, as a
    proposal, not discovered halfway.
@@ -172,9 +171,8 @@ Each skill in section 9 follows these steps:
 5. **Check:** `npm run check` passes. Run the narrower commands while working; the hand-off needs the full one.
 6. **See it run:** play it in a browser on the dev server, port 3300 (`game-verify`). What was not tried is said, not
    implied.
-7. **Write it down:** the game's `GAME.md` (its prose, and its figures by `npm run docs:write`), its section in
-   ARCHITECTURE.md (what changed, deviations, "What has run") and its TODO items, kept true; finished items are
-   removed.
+7. **Write it down:** the game's `GAME.md` (its prose, and its figures by `npm run docs:write`), its `NOTES.md`
+   (what changed, deviations, "What has run", "Left to do"), kept true; finished items are removed.
 8. **Review and hand off:** `game-review` reads the change against these rules; then hand off (section 8). Commit only
    when the user asks (AGENTS.md, Git).
 

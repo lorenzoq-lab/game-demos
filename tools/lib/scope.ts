@@ -24,8 +24,6 @@ const CATALOG = [
   "catalog/panels.ts",
   "catalog/package.json",
 ];
-/** Docs where a game has its own section. */
-const GAME_DOCS = ["docs/ARCHITECTURE.md", "docs/TODO.md"];
 
 /** The paths in NUL-separated git output (`git diff --name-only -z`, `git ls-files -z`), each once, sorted. */
 export function nulPaths(...outputs: readonly string[]): string[] {
@@ -65,8 +63,6 @@ export function classify(path: string, scope: Scope, lock: LockState): Verdict {
   const games = scope.slugs.join(", ");
   if (scope.slugs.length > 0 && CATALOG.includes(path))
     return { kind: "review", note: `only the lines of ${games}` };
-  if (scope.slugs.length > 0 && GAME_DOCS.includes(path))
-    return { kind: "review", note: `only the sections and items of ${games}` };
   if (path === "package-lock.json") {
     if (lock === "approved")
       return {

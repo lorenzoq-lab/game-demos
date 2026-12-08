@@ -56,9 +56,12 @@ describe("classify", () => {
     expect(classify("AGENTS.md", scope(), "clean").kind).toBe("outside");
   });
 
-  it("sends the catalog, the docs and a clean lockfile to review", () => {
+  it("sends the catalog and a clean lockfile to review, and the docs outside", () => {
     expect(classify("catalog/index.ts", scope(), "clean").kind).toBe("review");
-    expect(classify("docs/TODO.md", scope(), "clean").kind).toBe("review");
+    expect(classify("docs/TODO.md", scope(), "clean").kind).toBe("outside");
+    expect(classify("games/dice-duel/NOTES.md", scope(), "clean").kind).toBe(
+      "in-scope"
+    );
     expect(classify("package-lock.json", scope(), "clean").kind).toBe("review");
   });
 

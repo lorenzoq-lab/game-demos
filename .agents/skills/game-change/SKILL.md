@@ -10,8 +10,8 @@ Rules: `AGENTS.md` and `docs/DEVELOPMENT.md`. The game's layout: `docs/ARCHITECT
 ## 1. Before changing anything
 
 1. The game must be in scope (`game-scope`). If it isn't, stop and ask.
-2. Read the game's document (`games/<slug>/GAME.md`), its section in `docs/ARCHITECTURE.md`, its items in
-   `docs/TODO.md`, and the folders you will touch, with their tests.
+2. Read the game's document (`games/<slug>/GAME.md`), its notes (`games/<slug>/NOTES.md`), and the folders you will
+   touch, with their tests.
 3. Sort the request:
    - **Rules or maths** (odds, pay tables, limits, flow): `rules/` and `server/`. Only when the user asked for it.
    - **Look** (layout, art, animation, colours, sound): `web/`, `skins/`, asset keys. Leaves `rules/` alone.
@@ -51,7 +51,6 @@ Rules: `AGENTS.md` and `docs/DEVELOPMENT.md`. The game's layout: `docs/ARCHITECT
 ## 4. Finishing
 
 1. Update `games/<slug>/GAME.md`: the prose of every section the change touches (mechanics, limits, payouts, how the
-   RTP is worked out), and its figures with `npm run docs:write` (`docs:check` fails on stale ones). Then the game's
-   section of `docs/ARCHITECTURE.md` (what changed, deviations, "What has run") and its TODO items. Remove finished
-   items.
+   RTP is worked out), and its figures with `npm run docs:write` (`docs:check` fails on stale ones). Then its
+   `NOTES.md` (what changed, deviations, "What has run", "Left to do"). Remove finished items.
 2. Run the end of `game-scope`, then hand off as in `docs/DEVELOPMENT.md` section 8. Don't commit unless asked.
