@@ -20,7 +20,7 @@ Tests prove the code; this proves the game. Report only what you saw.
 1. Open `http://localhost:3300/`: the game's card is on the hub, with its title, summary and thumbnail.
 2. Open `/<slug>/`: it joins the first table with a free seat. `/<slug>/t/<tableId>` joins that table.
 3. Play what changed, then one ordinary round:
-   - the balance in the site's bar (`[data-testid="host.balance"]`) and the game's own agree after every round;
+   - the game's own balance follows every round (the host draws nothing around the game);
    - each feature, bonus or overlay the change touches;
    - each skin's table, if skins changed (`meta.ts` lists them);
    - dialogs, buttons and keyboard use for what changed.

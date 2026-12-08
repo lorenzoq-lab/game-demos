@@ -1,9 +1,11 @@
 "use client";
 // The panel host: starts this tab's guest session, polls one table about once
 // a second, sends the panel's actions, and draws the game's panel inside the
-// table's skin (its tokens as CSS variables on the wrapper). The same panel
-// mounts in VCW's rail, where VCW is the host.
-import Link from "next/link";
+// table's skin (its tokens as CSS variables on the wrapper). The game shows as
+// it is: no bar or frame of the site's around it. Only a problem (the server
+// out of reach, the table gone, files that won't load) shows a notice, over
+// the game so it doesn't move it. The same panel mounts in VCW's rail, where
+// VCW is the host.
 import {
   useCallback,
   useEffect,
@@ -124,33 +126,27 @@ export function TableHost<V extends TableViewBase>({
       data-testid="host.table"
       data-skin={skinId}
     >
-      <nav className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 pt-4">
-        <Link
-          href="/"
-          className="flex min-h-11 items-center text-text-muted underline"
-        >
-          ← {t("site.host.back")}
-        </Link>
-        {response?.balance != null ? (
-          <span className="font-display" data-testid="host.balance">
-            {t("site.host.balance", { balance: response.balance })}
-          </span>
-        ) : null}
-      </nav>
-      {problem ? (
-        <p role="status" className="mx-auto max-w-3xl px-4 py-2 text-danger">
-          {t(problem === "gone" ? "site.host.gone" : "site.host.offline")}
-        </p>
-      ) : null}
-      {assets.problem ? (
-        <p
-          role="status"
-          className="mx-auto max-w-3xl px-4 py-2 text-danger"
-          data-testid="host.media"
-          title={assets.problem}
-        >
-          {t("site.host.media")}
-        </p>
+      {problem || assets.problem ? (
+        <div className="pointer-events-none fixed inset-x-0 top-2 z-50 flex flex-col items-center gap-2 px-4">
+          {problem ? (
+            <p
+              role="status"
+              className="rounded-md border border-border bg-surface px-3 py-2 text-danger"
+            >
+              {t(problem === "gone" ? "site.host.gone" : "site.host.offline")}
+            </p>
+          ) : null}
+          {assets.problem ? (
+            <p
+              role="status"
+              className="rounded-md border border-border bg-surface px-3 py-2 text-danger"
+              data-testid="host.media"
+              title={assets.problem}
+            >
+              {t("site.host.media")}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       {response ? (
         <Panel

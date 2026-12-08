@@ -10,7 +10,6 @@ export const en_US: Readonly<Record<string, string>> = {
   "site.hub.multi": "Multiplayer",
   "site.hub.play": "Play",
   "site.host.back": "All games",
-  "site.host.balance": "{balance} chips",
   "site.host.joining": "Finding a table…",
   "site.host.full": "Every table is full. Try again in a moment.",
   "site.host.loading": "Loading the table…",

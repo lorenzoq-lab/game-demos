@@ -146,8 +146,9 @@ export const thumbnails = { "live-roulette": liveRouletteThumbnail };
   `summary`. The engine is pure; the service passes the clock and a cryptographic RNG in; chips move only through
   `chipsCommitted` and `chipsPaid` events in the ledger.
 - **Panels:** `web/` exports a component taking the table view, names, balance and an `act(action)` callback. It doesn't
-  depend on Next routing, so the same component mounts in VCW's rail or 2D panel; here a route shows it full screen and
-  does the polling.
+  depend on Next routing, so the same component mounts in VCW's rail or 2D panel; here a route shows it full screen, with
+  no bar or frame of the site's around it, and does the polling. Only a problem (the server out of reach, the table
+  gone, files that won't load) shows a notice, floated over the game.
 - **Registry:** `services/game` takes the catalog filtered by `GAMES_ENABLED`, opens each game's fixed tables, and names
   no game. It checks the whole catalog (slugs, table ids, skins, wording keys, asset pins) and `GAME_SKINS` before
   listening, and refuses to start on any problem.
@@ -488,11 +489,11 @@ id, package and path don't collide with it. Its rules, payouts, RTP and the RTP'
 A game can have several skins: looks a table or a deployment picks, such as a brand or a theme. A skin changes the
 interface, its wording, the game's own colours, and any of its files it swaps. It never changes rules, layout or what the server sends.
 
-| Level        | Set by                                                      | Applies                                 |
-| ------------ | ----------------------------------------------------------- | --------------------------------------- |
-| Site         | `apps/web` (light and dark)                                 | The hub and the shell around every game |
-| Game default | The game's `default` skin                                   | Every table of the game                 |
-| Chosen skin  | The first of: `?skin=` (preview), the table, the deployment | One table's page                        |
+| Level        | Set by                                                      | Applies                         |
+| ------------ | ----------------------------------------------------------- | ------------------------------- |
+| Site         | `apps/web` (light and dark)                                 | The hub, and the host's notices |
+| Game default | The game's `default` skin                                   | Every table of the game         |
+| Chosen skin  | The first of: `?skin=` (preview), the table, the deployment | One table's page                |
 
 - **Nearer wins, by name:** a level overrides only the tokens, wording keys, colour slots and file swaps it names; the rest
   come from the level above. The order is fixed and tested: `?skin=`, then the table's `skin` in `meta.ts`, then the
@@ -514,7 +515,7 @@ interface, its wording, the game's own colours, and any of its files it swaps. I
   as a fallback when a file fails to load: a missing asset is still a bug (section 8). Skins had art and sound slots
   until 2026-12-08; only hello's felt ever varied, so the slots were dropped for keys (owner's decision).
 - **Applying it:** the panel host resolves the skin on the server and sets its tokens as CSS variables on the panel's
-  wrapper, not on `:root`, so the hub and shell keep the site skin. Panels use tokens only (Tailwind's theme holds
+  wrapper, not on `:root`, so the hub keeps the site skin. Panels use tokens only (Tailwind's theme holds
   nothing else), so a panel is reskinned without knowing it. Wording reaches the panel through the `t()` it is given.
 - **Checks:** a skin may name only known tokens, slots, colour slots and wording keys, and colours as `#rrggbb`; the
   default skin fills every slot and colour slot; text and
