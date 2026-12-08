@@ -29,16 +29,15 @@ The question to ask, and the scope line to state back, are in the `game-scope` s
 
 A game in scope covers these paths, and only these:
 
-| Path                                                           | What may change                                                                                                              |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `games/<slug>/**`                                              | Anything, within the rules below and AGENTS.md; `scope:check` lists the game's `package.json` and `tsconfig.json` for review |
-| `apps/web/src/app/<slug>/**`                                   | The game's route folder                                                                                                      |
-| `catalog/index.ts`, `catalog/cards.ts`, `catalog/package.json` | The game's own entry, imports and workspace line: adding, changing or removing them                                          |
-| `package-lock.json`                                            | Only the workspace lines npm writes for `games/<slug>`: no external package changes                                          |
-| `games/<slug>/assets.lock.json`, `games/<slug>/assets/*.dvc`   | Through `assets:build` and the DVC commands only, never by hand                                                              |
-| `docs/ARCHITECTURE.md`, `docs/TODO.md`                         | The game's own section and its TODO items; the status line where it names the game                                           |
+| Path                                                                                | What may change                                                                                                              |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `games/<slug>/**`                                                                   | Anything, within the rules below and AGENTS.md; `scope:check` lists the game's `package.json` and `tsconfig.json` for review |
+| `catalog/index.ts`, `catalog/cards.ts`, `catalog/panels.ts`, `catalog/package.json` | The game's own entry, imports and workspace line: adding, changing or removing them                                          |
+| `package-lock.json`                                                                 | Only the workspace lines npm writes for `games/<slug>`: no external package changes                                          |
+| `games/<slug>/assets.lock.json`, `games/<slug>/assets/*.dvc`                        | Through `assets:build` and the DVC commands only, never by hand                                                              |
+| `docs/ARCHITECTURE.md`, `docs/TODO.md`                                              | The game's own section and its TODO items; the status line where it names the game                                           |
 
-Everything else is **framework**: `services/`, `packages/`, `apps/web` outside the game's route folder, `tools/`,
+Everything else is **framework**: `services/`, `packages/`, `apps/`, `tools/`,
 `catalog/`'s structure, the root configuration (`package.json`, `.npmrc`, `tsconfig*.json`, `eslint.config.mjs`,
 `vitest.config.ts`, `.prettier*`, `.gitignore`, `.dvcignore`, `.husky/`, `Dockerfile`), `.claude/`, `.agents/`,
 `AGENTS.md`, `CLAUDE.md` and the other sections of the docs. Other games are framework too, for this purpose: read them

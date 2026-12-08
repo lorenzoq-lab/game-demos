@@ -16,7 +16,7 @@ supersedes them. The procedure is in `docs/DEVELOPMENT.md`.
   for a new game, or none for framework or docs work). Read the rules first if you like; if the request doesn't name
   the games, ask before any plan, edit or file-changing command, and state the scope back. It never widens by inference. (Games are separate plugins; one task must not drift into
   another.)
-- **Modify only the scope's paths** (`docs/DEVELOPMENT.md`, section 2): the games' folders, their route folders, their
+- **Modify only the scope's paths** (`docs/DEVELOPMENT.md`, section 2): the games' folders, their
   own catalog lines and their own sections of the docs. Read anything; edit nothing else. (Everything else is shared.)
 - **Framework, sweeping and dependency changes need the user's yes first**, one change at a time, proposed with the
   `game-change-request` skill: anything outside the scope's paths, a change to the contract, skins, routing, assets
@@ -115,7 +115,7 @@ npm run build        the web app's production build; npm start then serves it
 npm run check        format, lint, type checks, tests, seams:check, docs:check, guards:check, validate:env, build and
                      sdk:diff: the pre-commit hook runs it
 npm test             Vitest, then Jest for services/game
-npm run seams:check  no game named in framework code, no colours outside tokens, every game's route files
+npm run seams:check  no game named in framework code, no colours outside tokens
 npm run validate:env the settings in .env (see .env.example), against the catalog
 npm run docs:check   each game's GAME.md against the template, its figures against its code (in check)
 npm run docs:write   rewrites the GAME.md figures blocks from each game's figures.ts (no prose)
@@ -150,7 +150,7 @@ Some commands are a person's to run, never an agent's: see "Publishing, spending
 - Versions are pinned exactly (`.npmrc` has `save-exact`). (tech-core.)
 - Tests: Jest in `services/`, Vitest everywhere else, as in VCW. (VCW's copied SDK and game tests import Vitest.)
 - Framework versus content: nothing in `services/`, `packages/`, `tools/` or `apps/` may name a game, except
-  `catalog/` and each game's route folder `apps/web/src/app/<slug>/`. (Games are plugins; `seams:check` enforces it.)
+  `catalog/`. (Games are plugins; `seams:check` enforces it.)
 - Styles use tokens only: Tailwind's theme holds only the `--skin-*` tokens, and colours are written only in the site
   skin (`packages/shared/src/site.ts`) and the games' skins. (Skins restyle every panel; `seams:check` enforces it.)
 - Every user-facing string goes through `t()`: the site's in `apps/web/src/i18n/en_US.ts`, a game's in its own

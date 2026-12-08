@@ -37,12 +37,9 @@ describe("nulPaths", () => {
 });
 
 describe("classify", () => {
-  it("puts the game's folder and route folder in scope", () => {
+  it("puts the game's folder in scope", () => {
     expect(
       classify("games/dice-duel/rules/engine.ts", scope(), "clean").kind
-    ).toBe("in-scope");
-    expect(
-      classify("apps/web/src/app/dice-duel/page.tsx", scope(), "clean").kind
     ).toBe("in-scope");
   });
 

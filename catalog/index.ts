@@ -1,6 +1,6 @@
 // The catalog: every game game-demos has, in one list. The service and the web
-// app take their games from here (filtered by GAMES_ENABLED), so this file and
-// the per-game route folders in apps/web are the only framework-side places
+// app take their games from here (filtered by GAMES_ENABLED), so the catalog's
+// files (this one, cards.ts and panels.ts) are the only framework-side places
 // that name games. Server-safe: no images or React.
 import { helloPlugin } from "@casino/game-hello";
 import { helloAssets } from "@casino/game-hello/assets";

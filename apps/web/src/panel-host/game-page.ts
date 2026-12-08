@@ -1,4 +1,4 @@
-// Server helpers for a game's route files: the game if it is enabled (else
+// Server helpers for the game pages (app/[slug]): the game if it is enabled (else
 // 404), and everything a table's page needs, its skin resolved on the server.
 import { notFound } from "next/navigation";
 import type { GameEntry } from "@game-demos/shared/game";

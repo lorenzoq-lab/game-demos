@@ -1,14 +1,14 @@
 // The real catalog passes every check: slugs, tables, skins (with contrast in
-// the site's light and dark), wording, and its route files.
+// the site's light and dark), wording, and a panel for each game.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { manifestProblem, type Manifest } from "@game-demos/shared/assets";
 import { catalogProblems, pinProblem } from "@game-demos/shared/game";
-import { routeProblems } from "@game-demos/shared/routes";
 import { siteDark, siteLight } from "@game-demos/shared/site";
 import { games } from "./index";
+import { panels } from "./panels";
 
 describe("catalog", () => {
   it("has valid games", () => {
@@ -16,16 +16,10 @@ describe("catalog", () => {
     expect(catalogProblems(games, siteDark)).toEqual([]);
   });
 
-  it("has every game's route files and no reserved paths", () => {
-    const appDir = fileURLToPath(
-      new URL("../apps/web/src/app", import.meta.url)
+  it("has a panel for each game, and none for a game it doesn't list", () => {
+    expect(Object.keys(panels).sort()).toEqual(
+      games.map((g) => g.meta.slug).sort()
     );
-    expect(
-      routeProblems(
-        appDir,
-        games.map((g) => g.meta.slug)
-      )
-    ).toEqual([]);
   });
 
   it("pins each game's assets to its keys", () => {

@@ -52,9 +52,10 @@ one Node process, one port (services/game/src/main.ts)
 
 - **Slugs:** lowercase-kebab, unique. Reserved: `api`, `world` (VCW's world socket), `media`, and anything starting
   with `_`, which also covers Next's `/_next/*`.
-- **Checked at start-up and in tests:** slugs follow the rules; no Next page under a game's `api`, `ws` or `_` path (Next
-  attaches its own WebSocket upgrade listener); table ids start with their game's slug; every enabled game has valid
-  metadata and route files.
+- **Checked at start-up and in tests:** slugs follow the rules; table ids start with their game's slug; every enabled
+  game has valid metadata; every game in the catalog has a panel. The game pages are two dynamic routes for every game,
+  `app/[slug]/page.tsx` and `app/[slug]/t/[tableId]/page.tsx`, so no page sits under a game's `api`, `ws` or `_` path
+  (Next attaches its own WebSocket upgrade listener); the service answers those paths before Next.
 - **Enabled games:** `GAMES_ENABLED` lists them per environment (`*` for all, `none`, or slugs). A disabled game's pages, API and tables don't exist,
   and it isn't on the hub.
 
@@ -67,13 +68,14 @@ services/
 apps/
   web/                        Next 16: hub, error/not-found, panel host (src/panel-host), site skin, i18n
     src/app/page.tsx          game hub
-    src/app/<slug>/           page.tsx (joins a free table), t/[tableId]/page.tsx, <Game>Table.tsx (client: panel in host)
-catalog/                      @game-demos/catalog: the one list of games (index.ts) and their hub images (cards.ts)
+    src/app/[slug]/           page.tsx (joins a free table), t/[tableId]/page.tsx (the panel from catalog/panels.ts, in the host)
+catalog/                      @game-demos/catalog: the one list of games (index.ts), their hub images (cards.ts) and
+                              their panels' loaders (panels.ts, one chunk per game)
 packages/
   sdk/                        copy of VCW's @casino/sdk (SOURCE.md records the commit)
   shared/                     @game-demos/shared: the panel contract proposed to VCW (panel.ts), paths, game metadata
                               and catalog checks, tokens, skins, site skin, settings (GAMES_ENABLED, GAME_SKINS), hub
-                              order, route checks, asset keys and manifests
+                              order, asset keys and manifests
 games/<slug>/                 package @casino/game-<slug>
   index.ts                    the plugin: { id, kind, def }
   rules/                      pure engine and its tests
@@ -107,9 +109,9 @@ Boundaries:
 - `web/` and `server/` never import each other (ESLint `no-restricted-imports`). What both sides need goes in `rules/`
   or `meta.ts`.
 - No game package imports another.
-- `seams:check` fails when framework code (`services/`, `packages/`, `tools/`, `apps/` outside each game's route
-  folder) names a game, as in VCW: games reach the framework only through `catalog/`. It also fails on a colour written
-  outside the token definitions (the site skin and the games' skins), and on missing or reserved route files.
+- `seams:check` fails when framework code (`services/`, `packages/`, `tools/`, `apps/`) names a game, as in VCW:
+  games reach the framework only through `catalog/`. It also fails on a colour written outside the token definitions
+  (the site skin and the games' skins).
 
 ## 5. The game contract
 
@@ -120,7 +122,7 @@ export const liveRoulettePlugin: TablePlugin = {
   kind: "table", // VCW's own kind; a kind for 2D panel games is still a proposal (docs/TODO.md)
   def: liveRouletteGame, // GameDef from server/
 };
-// The panel is not part of the plugin: the game's route folder imports it from web/.
+// The panel is not part of the plugin: catalog/panels.ts loads it from web/.
 
 // games/<slug>/meta.ts: stays in game-demos
 export const meta = defineGameMeta({
@@ -147,7 +149,7 @@ export const thumbnails = { "live-roulette": liveRouletteThumbnail };
   depend on Next routing, so the same component mounts in VCW's rail or 2D panel; here a route shows it full screen and
   does the polling.
 - **Registry:** `services/game` takes the catalog filtered by `GAMES_ENABLED`, opens each game's fixed tables, and names
-  no game. It checks the whole catalog (slugs, table ids, skins, wording keys, route files) and `GAME_SKINS` before
+  no game. It checks the whole catalog (slugs, table ids, skins, wording keys, asset pins) and `GAME_SKINS` before
   listening, and refuses to start on any problem.
 - **Panel props** (`@game-demos/shared/panel`, proposed to VCW): the view, names, player id, balance, the server's clock, `act`, the
   last refused action's message, `t`, and the game's files (`assets`: art and sounds by slot, other files by key).
@@ -384,7 +386,7 @@ How the skeleton is put together (phase 2):
   left out of its build context). Their rules are pure functions in `tools/lib/guards.ts` and `tools/lib/scope.ts`,
   tested with made-up games; replaying sprint-royale's commit (`7a20606`) with its scope and the approved `woff` line
   passes.
-- Framework tests: slug, reserved-path and table-id rules; metadata, skins (contrast in light and dark) and route files; the hub lists only enabled, listed
+- Framework tests: slug, reserved-path and table-id rules; metadata, skins (contrast in light and dark) and a panel for each game; the hub lists only enabled, listed
   games, in order; the asset manifest matches the
   pin; `/media` serves only listed keys; the browser's reader refuses other versions and counts misses; the setup's
   downloads, paths and commands; joining a table and full tables. Nothing in the tests reaches the drive or the

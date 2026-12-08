@@ -7,7 +7,7 @@
 //   /<slug>/ws              reserved: upgrades are refused
 //   everything else         the web app (apps/web, Next.js): the hub and games
 //
-// It checks the catalog (slugs, tables, skins, route files) before listening
+// It checks the catalog (slugs, tables, skins, wording, asset pins) before listening
 // and refuses to start on any problem. Everything is in memory and starts
 // afresh with the process.
 import { createHash, randomInt } from "node:crypto";
@@ -19,7 +19,6 @@ import { API_PATH } from "@casino/sdk";
 import { games as catalog } from "@game-demos/catalog";
 import { catalogProblems, pinProblem } from "@game-demos/shared/game";
 import { RESERVED_GAME_PATHS } from "@game-demos/shared/paths";
-import { routeProblems } from "@game-demos/shared/routes";
 import { deploymentSkins, enabledGames } from "@game-demos/shared/settings";
 import { siteLight } from "@game-demos/shared/site";
 import { buildApp } from "./app";
@@ -61,7 +60,6 @@ const problems = [
     const issue = g.assets ? pinProblem(g.assets, sha256) : null;
     return issue ? [`${g.meta.slug}: ${issue}`] : [];
   }),
-  ...routeProblems(`${webDir}/src/app`, slugs),
 ];
 if (problems.length > 0) refuse(problems);
 

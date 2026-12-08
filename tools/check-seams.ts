@@ -1,14 +1,12 @@
 // npm run seams:check: the framework/content seam and the token rule.
-//   1. Framework code (services/, packages/, tools/, apps/web outside each
-//      game's route folder) never names a game: games come from the catalog.
+//   1. Framework code (services/, packages/, tools/, apps/) never names a
+//      game: games come from the catalog.
 //   2. Colours are written only where tokens are defined (the site skin and
 //      the games' skins); everything else uses token classes or variables.
-//   3. Each game in the catalog has its route files and no reserved paths.
 // Run with tsx (it reads the catalog).
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { games } from "@game-demos/catalog";
-import { routeProblems } from "@game-demos/shared/routes";
 import { posixPath, root, say } from "./lib/run.ts";
 
 const CODE = /\.(ts|tsx|mts|mjs|css)$/;
@@ -38,10 +36,9 @@ const problems: string[] = [];
 const framework = ["services", "packages", "tools", "apps"].flatMap((d) =>
   files(join(root, d))
 );
-const gameRoute = new RegExp(`^apps/web/src/app/(${slugs.join("|")})/`);
 for (const file of framework) {
   const name = posix(file);
-  if (gameRoute.test(name) || name.startsWith("packages/sdk/src/")) continue;
+  if (name.startsWith("packages/sdk/src/")) continue;
   const text = readFileSync(file, "utf8");
   for (const slug of slugs) {
     const pattern = new RegExp(`["'\`/@-]${slug}(?![a-z0-9])`);
@@ -69,9 +66,6 @@ for (const file of styled) {
         problems.push(`${name}:${i + 1}: a colour outside the tokens`);
     });
 }
-
-// 3. Route files.
-problems.push(...routeProblems(join(root, "apps", "web", "src", "app"), slugs));
 
 if (problems.length > 0) {
   say(`seams:check: ${problems.length} problem(s):`);

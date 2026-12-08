@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
-    "./cards": "./cards.ts"
+    "./cards": "./cards.ts",
+    "./panels": "./panels.ts"
   },
   "dependencies": {
     "@casino/sdk": "*",

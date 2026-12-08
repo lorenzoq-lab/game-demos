@@ -9,7 +9,7 @@ When to use it: `docs/DEVELOPMENT.md` sections 2, 3 and 4. A proposal comes befo
 
 ## 1. Try inside the game first
 
-Look for a way that stays in `games/<slug>/` and the game's route folder: a helper in the game, a game colour slot, a
+Look for a way that stays in `games/<slug>/`: a helper in the game, a game colour slot, a
 wording override, a test RNG in `rules/`. Write down what you tried; it goes in the proposal.
 
 ## 2. Write the proposal

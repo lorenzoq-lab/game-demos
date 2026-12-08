@@ -50,11 +50,10 @@ Build it in this order. Each part has tests before the next starts.
 
 These are the scope's allowed edits outside the game folder (`docs/DEVELOPMENT.md` section 2):
 
-1. `catalog/index.ts`: the game's imports and entry. `catalog/cards.ts`: its thumbnail. `catalog/package.json`: its
-   workspace dependency.
-2. `apps/web/src/app/<slug>/`: `page.tsx`, `t/[tableId]/page.tsx` and `<Game>Table.tsx`, copied from another game's
-   route folder with the names changed.
-3. `npm install` to link the workspace; the lockfile should gain only the workspace lines.
+1. `catalog/index.ts`: the game's imports and entry. `catalog/cards.ts`: its thumbnail. `catalog/panels.ts`: its
+   panel's loader. `catalog/package.json`: its workspace dependency. The game's pages need no files: `/<slug>` and
+   `/<slug>/t/<tableId>` are the web app's dynamic routes.
+2. `npm install` to link the workspace; the lockfile should gain only the workspace lines.
 
 ## 4. Assets
 

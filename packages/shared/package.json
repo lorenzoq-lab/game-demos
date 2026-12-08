@@ -9,7 +9,6 @@
     "./hub": "./src/hub.ts",
     "./panel": "./src/panel.ts",
     "./paths": "./src/paths.ts",
-    "./routes": "./src/routes.ts",
     "./settings": "./src/settings.ts",
     "./site": "./src/site.ts",
     "./skin": "./src/skin.ts",

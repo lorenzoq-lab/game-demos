@@ -21,6 +21,7 @@ export type Verdict =
 const CATALOG = [
   "catalog/index.ts",
   "catalog/cards.ts",
+  "catalog/panels.ts",
   "catalog/package.json",
 ];
 /** Docs where a game has its own section. */
@@ -59,11 +60,7 @@ export function classify(path: string, scope: Scope, lock: LockState): Verdict {
         kind: "review",
         note: "its scripts, dependencies or compiler options: read the diff",
       };
-    if (
-      path.startsWith(`games/${slug}/`) ||
-      path.startsWith(`apps/web/src/app/${slug}/`)
-    )
-      return { kind: "in-scope" };
+    if (path.startsWith(`games/${slug}/`)) return { kind: "in-scope" };
   }
   const games = scope.slugs.join(", ");
   if (scope.slugs.length > 0 && CATALOG.includes(path))
