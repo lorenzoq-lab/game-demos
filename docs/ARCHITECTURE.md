@@ -422,7 +422,8 @@ Deviations from tech-core:
 
 Moved over from roulette-demo in phase 4, at `/live-roulette/`, with two tables: `live-roulette-1` in the default
 green and gold, `live-roulette-2` in the `burgundy` skin. It keeps its own engine, separate from VCW's `roulette`; its
-id, package and path don't collide with it.
+id, package and path don't collide with it. Its rules, payouts, RTP and the RTP's levers are in its document,
+[games/live-roulette/GAME.md](../games/live-roulette/GAME.md).
 
 | From roulette-demo                                           | Becomes                                                                                                                                                              |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
