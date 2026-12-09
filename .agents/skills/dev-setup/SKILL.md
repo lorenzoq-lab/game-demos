@@ -100,8 +100,7 @@ step 9, a game other than hello shows a notice that its files can't load: that i
 Run `npm run check` once (several minutes: formatting, lint, types, tests, the repository's checks and the production
 build).
 
-**Check:** it ends with `check: all passed`. Without VCW beside this checkout, `sdk:diff` says it skipped, which
-passes. `git status --short` is still empty.
+**Check:** it ends with `check: all passed`. `git status --short` is still empty.
 
 ## Step 9. Assets: DVC and rclone
 
@@ -163,9 +162,10 @@ From now on `git push` runs the pre-push check, which refuses a push whose DVC-t
 ## Step 10. VCW beside this one (optional)
 
 `../virtual-casino-world` (VCW) lets `npm run sdk:diff` compare `packages/sdk` with VCW's copy (or set `VCW_DIR`);
-without it the check skips. Clone it only if the user asks, from the URL they give.
+without it the comparison skips. `npm run check` doesn't run it; it runs only when the user asks. Clone VCW only if
+the user asks, from the URL they give.
 
-**Check:** `npm run sdk:diff` reports that `packages/sdk` matches VCW.
+**Check:** if the user asks for the comparison, `npm run sdk:diff` reports whether `packages/sdk` matches VCW.
 
 ## Step 11. Hand-off
 

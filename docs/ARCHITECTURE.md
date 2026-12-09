@@ -162,9 +162,10 @@ export const thumbnails = { "live-roulette": liveRouletteThumbnail };
 - **SDK copy:** `packages/sdk/SOURCE.md` records the VCW commit it was copied from and lists each addition with its
   reason. Copied files are never edited in place, and Prettier and ESLint skip `packages/sdk/src`; additions go in
   `packages/shared` (the panel contract in `src/panel.ts`), linted as usual. `npm run sdk:diff` compares the copy with VCW's committed
-  `packages/sdk` at its HEAD (`--ref` for another; `VCW_DIR` for another checkout; skipped when VCW is absent) and
-  runs in the pre-commit hook, so a change to VCW's SDK blocks commits here until the copy is synced. A sync from VCW is
-  its own commit.
+  `packages/sdk` at its HEAD (`--ref` for another; `VCW_DIR` for another checkout; skipped when VCW is absent). It
+  runs only when asked, not in `npm run check` or the pre-commit hook: VCW's checkout moves on its own, and a change
+  there blocked commits here that hadn't touched the copy (owner's decision, 2026-12-09). A sync from VCW is its own
+  commit.
 
 ## 6. Game hub (`/`)
 
@@ -375,7 +376,7 @@ How the skeleton is put together (phase 2):
   games move there unchanged.
 - `npm test` runs Vitest, then Jest. `npm run check` runs Prettier, ESLint, type checks (every script plain Node
   runs, listed in `tools/tsconfig.plain.json`, with `erasableSyntaxOnly` too, and one left out fails), both runners,
-  `seams:check`, `docs:check`, `guards:check`, `validate:env`, the production build and `sdk:diff`, in that order
+  `seams:check`, `docs:check`, `guards:check`, `validate:env` and the production build, in that order
   (`tools/check.ts`, the one list). The pre-commit hook runs it. It passes with no `dist/media`, no DVC and no drive.
 - **The setup:** `npm run env:check` (`tools/env-check.ts`, built-in modules only, about 0.1 s, no network) checks
   that a checkout is set up as the `dev-setup` skill leaves it: Node at least `engines.node`; `node_modules` the
@@ -463,7 +464,7 @@ slots-demo in phase 5.
 | Risk                                                                 | Mitigation                                                                                                                              |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | One process: a crash or restart resets every game and table          | The per-game enable list; errors isolated per game                                                                                      |
-| The SDK copy drifts from VCW                                         | `sdk:diff`; additions in their own files; syncs in their own commits                                                                    |
+| The SDK copy drifts from VCW                                         | `sdk:diff`, run when asked; additions in their own files; syncs in their own commits                                                    |
 | The `panel` kind isn't in VCW yet, and VCW may define it differently | Propose ours early, during phase 4                                                                                                      |
 | Jest with ES modules is awkward to set up                            | Settled in phase 1: `@swc/jest` compiles to CommonJS (`import.meta.url` works; top-level `await` does not, so service modules avoid it) |
 | SmartScreen or antivirus blocks downloaded tools in `.tools/`        | Setup reports it clearly; the README says what to do                                                                                    |
