@@ -3,12 +3,12 @@
 Everything in this folder except this file is a copy of `packages/sdk` in virtual-casino-world (VCW),
 kept byte for byte so games built here move there unchanged.
 
-| What                   | Value                                      |
-| ---------------------- | ------------------------------------------ |
-| Copied from            | `D:/Projects/virtual-casino-world`         |
-| VCW commit             | `92cdf59d76da2916c2b44baa6d731b93a558ec43` |
-| Last SDK change in VCW | `d349922c346f4346885bf11b3ea654ba94d5794e` |
-| Copied on              | 2026-12-07                                 |
+| What                   | Value                                        |
+| ---------------------- | -------------------------------------------- |
+| Copied from            | VCW's repository (`../virtual-casino-world`) |
+| VCW commit             | `92cdf59d76da2916c2b44baa6d731b93a558ec43`   |
+| Last SDK change in VCW | `d349922c346f4346885bf11b3ea654ba94d5794e`   |
+| Copied on              | 2026-12-07                                   |
 
 ## Rules
 

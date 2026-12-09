@@ -1,7 +1,7 @@
 # game-demos
 
 One service that holds browser game prototypes, each at its own path, written against one framework. It is the staging
-area for virtual-casino-world (`D:/Projects/virtual-casino-world`, VCW): games are built here in VCW's plugin shape and
+area for virtual-casino-world (VCW, checked out beside this repository as `../virtual-casino-world`): games are built here in VCW's plugin shape and
 moved there later. How it is built and why is in `docs/ARCHITECTURE.md`; what is left to do is in `docs/TODO.md`; how
 agents develop games is in `docs/DEVELOPMENT.md`. This file holds the standing rules: each says why in a few words.
 

@@ -1,9 +1,133 @@
 # game-demos
 
-Browser game prototypes on one service, staged for virtual-casino-world. See
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it is built and [docs/TODO.md](docs/TODO.md) for what is left.
+Browser game prototypes on one service, each game at its own path, built in the plugin shape of
+virtual-casino-world (VCW) so a finished game moves there as a folder. Play chips only, guests only: nothing here is
+real money.
+
+| Game          | Path             | What it is                                         |
+| ------------- | ---------------- | -------------------------------------------------- |
+| Live Roulette | `/live-roulette` | European roulette with a filmed dealer             |
+| Sprint Royale | `/sprint-royale` | A five-reel video slot with Free Spins and a bonus |
+| High or Low   | `/hello`         | The framework's sample game; development only      |
+
+Each game's rules, payouts and RTP are in its `games/<slug>/GAME.md`; its history and what is left in `NOTES.md`.
+
+## Stack
+
+- **Service:** Node 24, Fastify, with Next.js mounted in the same process, on one port (3300).
+- **Web:** Next.js App Router, React, Tailwind v4 with design tokens only, a dictionary for all wording (`t()`).
+- **Games:** TypeScript plugins on VCW's SDK (copied into `packages/sdk`), each with a pure rules engine, a server
+  definition, a React panel, skins and wording.
+- **State:** in memory (sessions, chips, fixed tables), polled over HTTP. Nothing persists across restarts.
+- **Assets:** sources in DVC on the team's Google Drive (through rclone), never in git; delivery files built per game
+  and version.
+- **Checks:** strict TypeScript, ESLint, Prettier, Vitest and Jest, plus the repository's own checks; Husky runs them
+  all before every commit.
+
+## Setup
+
+You need git and Node 24 or later.
+
+```powershell
+git clone https://bitbucket.org/sovrun/game-demos.git
+cd game-demos
+npm install
+npm run dev
+```
+
+Then open <http://localhost:3300>. The defaults work without a `.env`; copy `.env.example` to `.env` to change them.
+
+Optional sibling checkouts, beside this repository:
+
+- `../tech-core`: the team's shared guardrails and guides, which agents read when present.
+- `../virtual-casino-world`: VCW, which `npm run sdk:diff` compares `packages/sdk` against (it skips without it, or
+  set `VCW_DIR`).
+
+### Artists and anyone working on assets
+
+Game sources (art, sound) live in DVC on the team's Google Drive. Getting them needs the shared drive config,
+`tools/assets.drive.json`, from a lead (it is never committed; `tools/assets.drive.example.json` shows its shape), and
+a Google Workspace account the folder is shared with. Then, on Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File toolsootstrap.ps1
+```
+
+It fetches a checked, portable Node if you have none, then runs `npm run setup`: the pinned uv, rclone, Python and
+DVC go into `.tools/`, you sign in to Google in the browser, and the drive connection is checked. `npm run doctor`
+reports the state of all that without changing anything. Day to day, with a game's slug:
+
+```powershell
+npm run assets:pull -- live-roulette
+```
+
+`assets:status`, `assets:add` and `assets:push` work the same way; commit the `.dvc` files with git as usual. Setup
+has run on Windows only so far. Details: `docs/ARCHITECTURE.md`, section 9.
+
+## Scripts
+
+Run from the repository root.
+
+| Script                             | What it does                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| `npm run dev`                      | The service, hub and games on port 3300, Next in dev mode                 |
+| `npm run build`, `npm start`       | The web app's production build, then the service serving it               |
+| `npm run check`                    | Everything below that checks, plus the build: the pre-commit hook runs it |
+| `npm test`                         | Vitest, then Jest for the service                                         |
+| `npm run lint`, `format`           | ESLint; Prettier (`format:check` only checks)                             |
+| `npm run typecheck`                | TypeScript across the workspaces                                          |
+| `npm run seams:check`              | No game named in framework code, no colours outside tokens                |
+| `npm run guards:check`             | Suppressions have reasons, no skipped tests, pure engines, skills in step |
+| `npm run docs:check`               | Each game's `GAME.md` against the template, its figures against its code  |
+| `npm run docs:write`               | Rewrites the `GAME.md` figures from each game's `figures.ts`              |
+| `npm run validate:env`             | The `.env` settings, against the catalog                                  |
+| `npm run sdk:diff`                 | `packages/sdk` against VCW's committed copy                               |
+| `npm run new:game -- <slug>`       | A new game, scaffolded from the sample game, with its catalog lines       |
+| `npm run scope:check`              | Changed files against an agent's game scope (`docs/DEVELOPMENT.md`)       |
+| `npm run deps:check`, `deps:audit` | Packages with newer versions than pinned (informs only); `npm audit`      |
+| `npm run assets:build`             | Builds each game's assets into `dist/media` and moves its pin             |
+| `npm run assets:report`            | Each game's pin, whether it is built here, and its sizes                  |
+| `npm run setup`, `doctor`          | Artist tools and the drive connection (above)                             |
+
+## Settings
+
+All optional; `.env.example` documents each one and its default.
+
+| Variable                | Default     | What it sets                                                               |
+| ----------------------- | ----------- | -------------------------------------------------------------------------- |
+| `PORT`                  | `3300`      | The service's port (3000, 3100, 3101 and 3200 belong to other projects)    |
+| `HOST`                  | `127.0.0.1` | The interface; `0.0.0.0` in a container or for phones on the network       |
+| `GAMES_ENABLED`         | `*`         | Which games run: `*`, `none` or slugs (dev-only games never in production) |
+| `GAME_SKINS`            | empty       | A skin per game, `<slug>=<skin>,...`                                       |
+| `NEXT_PUBLIC_MEDIA_URL` | `/media`    | Where browsers read game assets (baked in at build time)                   |
+| `LOG_LEVEL`             | `info`      | The service's log level                                                    |
+
+## How it fits together
 
 ```
-npm install
-npm run check
+services/game   the one process: the game API (/api), media (/media), and Next for every page
+apps/web        the hub at /, and /<slug>/t/<tableId>: a game's panel, full screen, in the table's skin
+packages/sdk    VCW's plugin contract, copied as is; packages/shared: our additions and the framework's rules
+catalog/        the one list of games; the only framework code that names one
+games/<slug>    one game: rules/, server/, web/ (its panel), skins/, i18n/, assets/, GAME.md, NOTES.md
+tools/          the checks, the scaffold and the asset tooling, run by Node 24
 ```
+
+The server decides everything: a panel sends intents and draws the table state it is given, polling over HTTP. Games
+are plugins: framework code never names a game, panels style themselves with skin tokens only, and every string goes
+through `t()`, so a skin can restyle and reword a game without touching it. More in `docs/ARCHITECTURE.md`.
+
+## Docs
+
+- `docs/ARCHITECTURE.md`: how it is built and why.
+- `docs/TODO.md`: what is left to do.
+- `docs/DEVELOPMENT.md`: how AI agents develop games here, carried out by the skills in `.agents/skills/`.
+- `AGENTS.md`: the standing rules, for people and agents (`CLAUDE.md` imports it).
+
+## Working in the repository
+
+- Work is on `main` for now. Framework changes are committed apart from game changes, framework first; each becomes
+  its own pull request once there are branches.
+- Every commit runs `npm run check`; don't skip it (`--no-verify`).
+- Pull requests use tech-core's sections: Summary, Test plan, Config / env.
+- Agents work within a game scope you give them, and don't push or publish: see `AGENTS.md`.

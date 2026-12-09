@@ -6,7 +6,8 @@ Written on 2026-12-07. **Status:** phases 1 (repository setup), 2 (skeleton, wit
 
 ## 1. Purpose
 
-game-demos is the **staging area for virtual-casino-world** (VCW, `D:/Projects/virtual-casino-world`). Games are built
+game-demos is the **staging area for virtual-casino-world** (VCW, checked out beside this repository as
+`../virtual-casino-world`). Games are built
 and tested here as standalone browser games, in the shape VCW's plugins take, so that moving a game into VCW means
 moving its folder.
 
@@ -14,7 +15,8 @@ moving its folder.
 - A simple game hub at `/` lists the games.
 - Existing prototypes are rewritten onto the shared framework. **live-roulette** (from `roulette-demo`) comes first.
 - Large source assets stay out of git.
-- The repository follows tech-core (`D:/Projects/tech-core`, `../tech-core` from here) and VCW's conventions. Every
+- The repository follows tech-core (<https://bitbucket.org/sovrun/tech-core>, checked out beside this repository as
+  `../tech-core`) and VCW's conventions. Every
   deviation is written down (section 12).
 
 ## 2. Decisions
@@ -399,18 +401,18 @@ How the skeleton is put together (phase 2):
 
 ## 12. tech-core and VCW conventions
 
-- `AGENTS.md` holds the standing rules and `CLAUDE.md` imports it (`@AGENTS.md`), as in VCW: this machine can't make
-  symlinks. `.claude/settings.json` runs tech-core's prompt hook and denies reading live env files. `.cursorignore`.
+- `AGENTS.md` holds the standing rules and `CLAUDE.md` imports it (`@AGENTS.md`), as in VCW: a Windows checkout can't
+  make symlinks without extra settings. `.claude/settings.json` runs tech-core's prompt hook and denies reading live env files. `.cursorignore`.
 - The PR template (Summary / Test plan / Config-env) once there is a remote. A README with stack, setup, artist setup,
   scripts, env and architecture.
 - Standard script names (`validate:env`, `deps:check`, `deps:audit`, `check`, `doctor`) and a documented, unique dev
-  port. tech-core's `new:game` has no script yet: a game is added with the `game-new` skill.
+  port. `npm run new:game -- <slug>` scaffolds a game from the sample game; the `game-new` skill carries on from there.
 - A summary comment at the top of each file, named exports, no barrel files.
 - `docs/` holds `ARCHITECTURE.md` (how and why), `TODO.md` (what is left) and `reports/`, as in VCW, and
   `DEVELOPMENT.md`: how AI agents develop games (the game scope, the changes that need the owner's yes, the loop and
   the hand-off), carried out by the skills in `.agents/skills/`. Those are in the open Agent Skills format so that any
-  agent can use them; Claude Code reads them through stubs in `.claude/skills/`, since this machine can't make
-  symlinks.
+  agent can use them; Claude Code reads them through stubs in `.claude/skills/`, since a Windows checkout
+  can't make symlinks without extra settings.
 - **Guardrails:** tech-core's, plus this repository's own in `AGENTS.md` (the game scope, approvals, separate
   framework commits, and the commands only a person runs), carried out as in `docs/DEVELOPMENT.md`.
 
