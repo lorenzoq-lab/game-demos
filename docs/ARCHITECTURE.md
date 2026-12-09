@@ -134,7 +134,7 @@ export const meta = defineGameMeta({
   slug: "live-roulette",
   titleKey: "live-roulette.meta.title", // keys start with the slug
   summaryKey: "live-roulette.meta.summary",
-  mode: "multi", // 'single' | 'multi': hub badge
+  mode: "multi", // 'single' | 'multi' (a shared table): hub badge
   listed: true,
   order: 10,
   tables: [
@@ -170,8 +170,9 @@ export const thumbnails = { "live-roulette": liveRouletteThumbnail };
 
 - A server component reading every game's metadata and the server-only `GAMES_ENABLED`: no API call, no client-side
   fetching.
-- One card per enabled game with `listed: true`: thumbnail, title, summary, single- or multiplayer badge, linking to
-  `/<slug>/`. Ordered by `order`, then title. All text through i18n keys.
+- One card per enabled game with `listed: true`: thumbnail, title, summary, a "Single player" or "Shared table" badge
+  (`mode`: a table seats one player, or several who may each play their own rounds), linking to `/<slug>/`. Ordered by
+  `order`, then title. All text through i18n keys.
 - Not in v1: live player counts (a later `/api/hub`).
 - Stays in game-demos. In VCW the world and its directory play this role.
 

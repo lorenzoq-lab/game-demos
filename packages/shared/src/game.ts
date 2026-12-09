@@ -24,7 +24,10 @@ export interface GameMeta {
   slug: string;
   titleKey: string;
   summaryKey: string;
-  /** Hub badge: one player per table, or several. */
+  /**
+   * Hub badge: one player per table ("single"), or a shared table seating
+   * several, who may each play their own rounds ("multi").
+   */
   mode: "single" | "multi";
   /** Shown on the hub. */
   listed: boolean;
