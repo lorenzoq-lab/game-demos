@@ -32,14 +32,32 @@ Run `git --version` and `node --version`.
 If Node is missing or older, it is the user's to install; don't install it yourself. Suggest, by platform:
 
 - **Windows:** the installer from nodejs.org (24 or later), or `tools\bootstrap.ps1`, which fetches the portable Node
-  pinned in `tools/tools.lock.json`, checks its SHA-256, and goes on into the asset setup (step 8).
+  pinned in `tools/tools.lock.json`, checks its SHA-256, and goes on into the asset setup (step 9).
 - **macOS:** the installer from nodejs.org, Homebrew (`brew install node@24`), or a version manager (nvm, fnm).
 - **Linux:** a version manager (nvm, fnm) or the distribution's NodeSource packages; many distributions' own `nodejs`
   package is older than 24.
 
 Then run the check again.
 
-## Step 3. Port 3300
+## Step 3. tech-core beside the checkout
+
+tech-core is the team's shared guardrails, agent personas and guides (`AGENTS.md`, "Tech-Core"). The repository works
+without it, but agents follow its guardrails and guides when it is there, for game panels as much as for the
+framework. Recommend it, and clone it unless the user says no.
+
+1. If `../tech-core` already exists, leave it as it is and tell the user its last commit
+   (`git -C ../tech-core log -1 --oneline`).
+2. Otherwise, from the repository's root: `git clone https://bitbucket.org/sovrun/tech-core.git ../tech-core`. It is
+   the team's private repository, so git may ask for a Bitbucket sign-in: the user signs in themselves, in their
+   credential manager's window or browser. Never type a password or token. If git asks in the terminal, where you
+   can't answer, give the user the command to run themselves and wait.
+
+**Check:** `../tech-core/guardrails.md` exists. Read it, with the persona and guide `AGENTS.md` names for the work,
+before the next step: its guardrails apply from here on. On a Windows checkout without symlinks, its `CLAUDE.md` is a
+one-line stub: read its `AGENTS.md` instead. Claude Code's prompt hook (`.claude/settings.json`) picks tech-core up in
+the next session.
+
+## Step 4. Port 3300
 
 The service uses port 3300. Ports 3000, 3100, 3101 and 3200 belong to other projects: never use or stop them.
 
@@ -47,10 +65,10 @@ The service uses port 3300. Ports 3000, 3100, 3101 and 3200 belong to other proj
 - **macOS:** `lsof -nP -iTCP:3300 -sTCP:LISTEN`
 - **Linux:** `ss -ltnp 'sport = :3300'` (or `lsof` as on macOS)
 
-**Check:** nothing listens there, or it is this repository's own service already running (then reuse it in step 6).
+**Check:** nothing listens there, or it is this repository's own service already running (then reuse it in step 7).
 If something else holds it, ask the user; never stop it yourself.
 
-## Step 4. Packages
+## Step 5. Packages
 
 Run `npm install`. It installs the pinned lockfile, with the native builds for this platform, and the git hooks.
 
@@ -58,7 +76,7 @@ Run `npm install`. It installs the pinned lockfile, with the native builds for t
 (`git checkout -- package-lock.json`), run `npm ci` instead, and report the npm version: a lockfile rewritten by
 another npm is the user's to decide, never to commit.
 
-## Step 5. Settings
+## Step 6. Settings
 
 The defaults work with no `.env`; skip this step unless the user wants other settings. Then copy the example and let
 the user fill it in; never open or print `.env` afterwards.
@@ -68,15 +86,15 @@ the user fill it in; never open or print `.env` afterwards.
 
 **Check:** `npm run validate:env` passes. It names the variables that are set, never their values.
 
-## Step 6. Run the service
+## Step 7. Run the service
 
 Start `npm run dev` in the background (or the `game-demos` launcher in `.claude/launch.json`, where the agent has
 one), and wait for the line `game-demos on http://127.0.0.1:3300 (dev), games: …`.
 
 **Check:** <http://localhost:3300> shows the hub with every game, dev-only ones included, and one game opens. Before
-step 8, a game other than hello shows a notice that its files can't load: that is expected.
+step 9, a game other than hello shows a notice that its files can't load: that is expected.
 
-## Step 7. The checks
+## Step 8. The checks
 
 Run `npm run check` once (several minutes: formatting, lint, types, tests, the repository's checks and the production
 build).
@@ -84,13 +102,13 @@ build).
 **Check:** it ends with `check: all passed`. Without VCW beside this checkout, `sdk:diff` says it skipped, which
 passes. `git status --short` is still empty.
 
-## Step 8. Assets: DVC and rclone
+## Step 9. Assets: DVC and rclone
 
-Only when the user works on game files or wants every game's art and sound; otherwise skip to step 10. A fresh clone
+Only when the user works on game files or wants every game's art and sound; otherwise skip to step 11. A fresh clone
 has only hello's files. The other games' sources are tracked by DVC (`games/<slug>/assets/*.dvc`) and stored in the
 team's Google Drive folder, which DVC reaches through rclone (`docs/ARCHITECTURE.md`, section 9).
 
-### 8a. What the user needs
+### 9a. What the user needs
 
 **Check, one by one, and stop at the first missing:**
 
@@ -100,7 +118,7 @@ team's Google Drive folder, which DVC reaches through rclone (`docs/ARCHITECTURE
 3. The user has a Google Workspace account that the team folder is shared with, able to add files. Ask them.
 4. **Linux only:** `tar` is there (setup unpacks uv with it), and a desktop browser for the sign-in.
 
-### 8b. The setup (the user runs it)
+### 9b. The setup (the user runs it)
 
 It downloads tools and signs in to Google in their browser, so it is the user's to run, never yours. Give them the
 command:
@@ -126,7 +144,7 @@ connection, the signed-in account, the folder and whether it is writable, DVC, t
 - the wrong account: `npm run setup -- --sign-in`;
 - the folder not found or read-only: it must be shared with that account as an editor, or opened once from its link.
 
-### 8c. Each game's sources
+### 9c. Each game's sources
 
 For each game the user wants, one at a time:
 
@@ -136,19 +154,21 @@ For each game the user wants, one at a time:
 3. `npm run assets:build -- <slug>`. **Check:** `git status --short` is still empty. Unchanged sources keep the game's
    pin; if the pin moved, the sources differ from what the repository was built from: restore the pin
    (`git checkout -- games/<slug>/assets.lock.json`) and report it.
-4. Reload the game. **Check:** its art shows and the notice from step 6 is gone.
+4. Reload the game. **Check:** its art shows and the notice from step 7 is gone.
 
 From now on `git push` runs the pre-push check, which refuses a push whose DVC-tracked sources aren't on the drive.
 `assets:add` (record new sources here) is fine; `assets:push` (write them to the drive) only with the user's yes.
 
-## Step 9. Optional checkouts beside this one
+## Step 10. VCW beside this one (optional)
 
-`../tech-core` (the team's guardrails and guides, read by agents when present) and `../virtual-casino-world` (VCW, for
-`sdk:diff`; or `VCW_DIR`). Clone them only if the user asks, from the URLs they give.
+`../virtual-casino-world` (VCW) lets `npm run sdk:diff` compare `packages/sdk` with VCW's copy (or set `VCW_DIR`);
+without it the check skips. Clone it only if the user asks, from the URL they give.
 
-## Step 10. Hand-off
+**Check:** `npm run sdk:diff` reports that `packages/sdk` matches VCW.
 
-- The platform, and what each step showed: Node and npm versions, the install, the hub, the check's result, the
+## Step 11. Hand-off
+
+- The platform, and what each step showed: Node and npm versions, tech-core cloned or found, the install, the hub, the check's result, the
   assets pulled and built.
-- What is left for the user: Node to install, `assets.drive.json`, the setup and its sign-in, settings to fill in.
+- What is left for the user: Node to install, tech-core if the clone needed their sign-in, `assets.drive.json`, the setup and its sign-in, settings to fill in.
 - `git status --short`: empty. If it isn't, name each file and why.

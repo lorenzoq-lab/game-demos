@@ -42,7 +42,8 @@ Then open <http://localhost:3300>. The defaults work without a `.env`; copy `.en
 
 Optional sibling checkouts, beside this repository:
 
-- `../tech-core`: the team's shared guardrails and guides, which agents read when present.
+- `../tech-core`: the team's shared guardrails and guides, which agents read when present:
+  `git clone https://bitbucket.org/sovrun/tech-core.git ../tech-core` from this repository's root.
 - `../virtual-casino-world`: VCW, which `npm run sdk:diff` compares `packages/sdk` against (it skips without it, or
   set `VCW_DIR`).
 
