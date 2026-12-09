@@ -50,13 +50,14 @@ on parts of the task that don't depend on it, if there are any.
 The rule is in `AGENTS.md` (an approved change lands first, on its own) and `docs/DEVELOPMENT.md` section 3. To carry
 it out:
 
-1. Make the change so it stands alone: its own code, tests and doc lines, nothing from the game. Where the game needs
+1. Make the change on its own branch, `framework/<topic>` from `origin/development` (`docs/DEVELOPMENT.md`, section
+   10), so it stands alone: its own code, tests and doc lines, nothing from the game. Where the game needs
    it, the game uses it; the change doesn't mention the game.
 2. Check that it passes alone: `npm run check` with only this change would pass. If it only passes with the game work,
    the split is wrong; say so. `npm run scope:check -- none --approved <its files>` shows what it touches.
-3. Keep files apart where you can. When one file must hold both (the docs, often), finish the framework change first
-   and ask the user to commit it before you write the game's lines in that file: agents can't stage part of a file
-   interactively. Otherwise, name the file and which lines belong to which change.
-4. In the hand-off, list it apart from the game work: its files, any file shared with the game work and which lines go
-   where, and a draft title and description for its PR or commit, saying which game needs it and why.
-5. Commit only when the user asks; then commit it first, on its own, and the game work after.
+3. Keep the game's work off the framework branch. It starts from `development` once the framework PR has landed, or,
+   if it can't wait, from the framework branch (section 10). A file both need (the docs, often) gets the framework's
+   lines on the framework branch and the game's on the game's.
+4. In the hand-off, list it apart from the game work: its branch, its files, and a draft title and description for its
+   PR in tech-core's sections (`PULL_REQUEST_TEMPLATE.md`), saying which game needs it and why.
+5. Commit, push and open the PR only when the user asks (AGENTS.md, Git): the framework's first, the game's after.

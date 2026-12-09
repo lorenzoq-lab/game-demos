@@ -89,6 +89,7 @@ Run from the repository root.
 | `npm run dev`                      | The service, hub and games on port 3300, Next in dev mode                        |
 | `npm run build`, `npm start`       | The web app's production build, then the service serving it                      |
 | `npm run check`                    | Everything below that checks, plus the build: the pre-commit hook runs it        |
+| `npm run sync`                     | Takes in the latest `origin/development` (rebase if never pushed, else merge)    |
 | `npm run env:check`                | This checkout's setup: Node, packages, git hooks, tech-core; runs on its own too |
 | `npm test`                         | Vitest, then Jest for the service                                                |
 | `npm run lint`, `format`           | ESLint; Prettier (`format:check` only checks)                                    |
@@ -143,8 +144,13 @@ through `t()`, so a skin can restyle and reword a game without touching it. More
 
 ## Working in the repository
 
-- Work is on `main` for now. Framework changes are committed apart from game changes, framework first; each becomes
-  its own pull request once there are branches.
-- Every commit runs `npm run check`; don't skip it (`--no-verify`).
-- Pull requests use tech-core's sections: Summary, Test plan, Config / env.
-- Agents work within a game scope you give them, and don't push or publish: see `AGENTS.md`.
+- `development` is the trunk. Start each piece of work on its own branch from it, named `framework/<topic>` or
+  `<slug>/<topic>`: `git switch -c <name> origin/development`. It goes back by a pull request into `development`;
+  `main` takes `development` only through a release PR.
+- At the start of a session, `npm run sync` takes in the latest `development` (a branch never pushed is rebased, a
+  pushed one merges it); `npm run env:check` says when it's needed.
+- Framework changes go in their own branch and PR, landed before the game work that needs them.
+- Every commit runs `npm run check`; don't skip it (`--no-verify`). Never force-push.
+- Pull requests use tech-core's sections, in `PULL_REQUEST_TEMPLATE.md`: Summary, Test plan, Config / env.
+- Agents work within a game scope you give them; they commit, push their own branch or open a PR only when you ask,
+  and never touch `development`, `staging` or `main` directly: see `AGENTS.md`, Git.

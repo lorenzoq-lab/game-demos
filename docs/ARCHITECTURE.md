@@ -380,11 +380,12 @@ How the skeleton is put together (phase 2):
   that a checkout is set up as the `dev-setup` skill leaves it: Node at least `engines.node`; `node_modules` the
   install of `package-lock.json` (against npm's record of the install, `node_modules/.package-lock.json`: every entry
   at its version or link, only optional ones, other platforms' builds, missing, nothing extra); git running husky's
-  hooks (`core.hooksPath`); and, as a warning only, `../tech-core`. One line per finding with its fix, and failure on
+  hooks (`core.hooksPath`); and, as warnings only, `../tech-core` and the branch: behind `origin/development` (then
+  `npm run sync`), or on `main`, `staging`, or `development` with commits of its own (AGENTS.md, Git). One line per finding with its fix, and failure on
   any but the warning. It runs before `npm run dev` (`predev`), first in `npm run check` (which stops there if it
   fails), quietly after a pull or checkout (husky's `post-merge` and `post-checkout`, never blocking), and quietly when
   a Claude Code session starts (a `SessionStart` hook in `.claude/settings.json`, which adds nothing to the session
-  when all is well). It never fixes anything itself: `npm install` is slow and surprising unasked.
+  when all is well); only there with `--fetch`, which fetches origin first (about 2 to 3 s), never asking for a sign-in. It never fixes anything itself: `npm install` is slow and surprising unasked.
 - **The games' documents:** each game has `GAME.md`, which follows `docs/templates/GAME.md` (overview, mechanics,
   bets, limits and tables, payouts, RTP, RTP levers), and `figures.ts`, whose `figures()` returns the Markdown of each
   `<!-- figures:<name> -->` block, worked out from the game's own constants and functions. `docs:check` (tsx, since it
@@ -419,7 +420,9 @@ How the skeleton is put together (phase 2):
 
 - `AGENTS.md` holds the standing rules and `CLAUDE.md` imports it (`@AGENTS.md`), as in VCW: a Windows checkout can't
   make symlinks without extra settings. `.claude/settings.json` runs tech-core's prompt hook and denies reading live env files. `.cursorignore`.
-- The PR template (Summary / Test plan / Config-env) once there is a remote. A README with stack, setup, artist setup,
+- tech-core's branch model (`development`, then `main`; `staging` once there is an environment) and its PR sections in
+  `PULL_REQUEST_TEMPLATE.md` (Summary / Test plan / Config-env); Bitbucket's default description is set from it in the
+  repository's settings. A README with stack, setup, artist setup,
   scripts, env and architecture.
 - Standard script names (`validate:env`, `deps:check`, `deps:audit`, `check`, `doctor`) and a documented, unique dev
   port. `npm run new:game -- <slug>` scaffolds a game from the sample game; the `game-new` skill carries on from there.

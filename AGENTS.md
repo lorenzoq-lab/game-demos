@@ -21,7 +21,8 @@ supersedes them. The procedure is in `docs/DEVELOPMENT.md`.
   work (`docs/DEVELOPMENT.md`, section 1). The scope applies as soon as a tracked file would change. (Setup only
   readies the machine.)
 - **Check the setup at the start of a task:** `npm run env:check` (Claude Code runs it when a session starts, and it
-  prints only problems). On a problem, fix it with the `dev-setup` skill's step for it before other work. (Checkouts
+  prints only what needs doing). On a problem, fix it with the `dev-setup` skill's step for it, and when the branch is
+  behind `development`, run `npm run sync` (Git, below), before other work. (Checkouts
   drift: a pull changes the packages, Node is upgraded, hooks are off.)
 - **Modify only the scope's paths** (`docs/DEVELOPMENT.md`, section 2): the games' folders (their
   `GAME.md` and `NOTES.md` included) and their own catalog lines. Read anything; edit nothing else. (Everything else is shared.)
@@ -30,8 +31,8 @@ supersedes them. The procedure is in `docs/DEVELOPMENT.md`.
   pipeline or tooling, the same change across games, and adding, removing or upgrading any package. Installing the
   pinned lockfile is not a change. (They reach every game and VCW: the owner decides them.)
 - **An architectural or framework change goes in its own PR**, apart from the game work, even when the game needs it:
-  dependency changes too. It lands first and passes the checks on its own; the game's PR follows. While work is on
-  `main` with no remote, that means its own commit, before the game's. (It is reviewed for every game and VCW, and can
+  dependency changes too. It lands first and passes the checks on its own; the game's PR follows: a `framework/<topic>`
+  branch and PR into `development`, then the game's branch (AGENTS.md, Git). (It is reviewed for every game and VCW, and can
   be reverted or sent to VCW alone.)
 - **A game's logic changes only when the user asks** for that game; a port keeps its logic and look. (Prototypes are
   judged on both.)
@@ -122,6 +123,7 @@ npm run build        the web app's production build; npm start then serves it
 npm run check        format, lint, type checks, tests, seams:check, docs:check, guards:check, validate:env, build and
                      sdk:diff: the pre-commit hook runs it
 npm test             Vitest, then Jest for services/game
+npm run sync         takes in the latest origin/development: rebases a branch never pushed, merges into a pushed one
 npm run env:check    this checkout's setup: Node, packages against the lockfile, git hooks, tech-core (fast; also
                      before npm run dev, first in check, after a pull or checkout, and at a Claude Code session's start)
 npm run seams:check  no game named in framework code, no colours outside tokens
@@ -207,10 +209,26 @@ These add to tech-core's guardrails.
 
 ### Git
 
-- Work on `main` for now; feature branches can come later. (Owner's decision, 2026-12-07.)
-- Never commit unless asked, and never push. (tech-core's guardrails.)
-- When asked to commit, keep framework and game changes in separate commits, framework first (see the game scope
-  rules above). (Each becomes its own PR once there are branches.)
+tech-core's branch model, with this repository's names; the procedure is in `docs/DEVELOPMENT.md`, section 10.
+
+- **`development` is the trunk.** Every work branch starts from the latest `origin/development` and returns to it by a
+  pull request. `main` takes `development` only through a person's release PR; `staging` goes between them once there
+  is an environment. (Owner's decision, 2026-12-09, after tech-core's `development`, `staging`, `main`.)
+- **Branch names:** `framework/<topic>` for framework, tooling and docs work; `<slug>/<topic>` for one game's work
+  (`<slug>/new` for a new game). One branch per PR. (The name shows the scope.)
+- **Start every session and task on the latest `development`:** `npm run env:check` says when the branch is behind
+  (Claude Code's session hook fetches first and prints only what needs doing), and `npm run sync` then takes it in,
+  before any other work. On a conflict, stop: resolve it when it is clearly yours, otherwise ask. (Work builds on what
+  others have landed.)
+- **Rebase only a branch that was never pushed;** a pushed branch takes `development` by a merge. `npm run sync`
+  chooses. (A rebase of a pushed branch needs a force push.)
+- Never commit unless asked, and never on `development`, `staging` or `main`. (tech-core's guardrails.)
+- Push only your own work branch, only when the user asks in the session: never `development`, `staging` or `main`,
+  and never with force. (tech-core's guardrails.)
+- Open a pull request into `development` only after the user has approved its exact title and body, in tech-core's
+  sections (`PULL_REQUEST_TEMPLATE.md`); never merge one. (tech-core's guardrails.)
+- Framework and game changes are separate branches and PRs, framework first (the game scope rules above). (Each is
+  reviewed, reverted or sent to VCW on its own.)
 
 ### Publishing, spending and secrets
 

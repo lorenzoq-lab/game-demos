@@ -25,6 +25,7 @@
     "typecheck": "node tools/typecheck.ts",
     "check": "node tools/check.ts",
     "env:check": "node tools/env-check.ts",
+    "sync": "node tools/sync.ts",
     "sdk:diff": "node tools/sdk-diff.ts",
     "prepare": "node tools/prepare.ts",
     "deps:check": "node tools/deps-check.ts",

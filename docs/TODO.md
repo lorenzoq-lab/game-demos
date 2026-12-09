@@ -5,7 +5,7 @@ removed as work is done.
 
 ## Phases
 
-1. **Repository setup:** done. Work happens on `main` for now.
+1. **Repository setup:** done. Work branches go into `development` (AGENTS.md, Git).
 2. **Skeleton and skins:** done. The Docker image builds and runs (healthy, stops cleanly on SIGTERM); it is 776 MB,
    with room to slim it when there is a deployment.
 3. **Assets:** built. Verified: `assets:build` and `assets:report`, `/media` (brotli, gzip, ranges, only listed
@@ -63,7 +63,6 @@ removed as work is done.
 - Skin previews: `?skin=` works on any table page; a picker in the page, if wanted, is not built.
 - Extra shared APIs (leaderboards, analytics): when a game needs them.
 - Cost group, hostname and `Client` tag: with the infrastructure work.
-- Git remote: none yet. The branch rule (`main` for now) is revisited when a remote is added.
 - **Security advisories in the pinned runtime versions** (`npm audit --omit=dev`, 2026-12-07): `next` 16.2.6 has a
   critical one (SSRF in rewrites) and others, fixed after 16.4.4; `fastify` 5.6.2 has nine high ones (validation
   bypasses, a DoS), fixed after 5.12.4; Next's bundled `postcss` and `sharp` have high ones. The pins are tech-core's

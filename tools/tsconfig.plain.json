@@ -22,6 +22,7 @@
     "scope-check.ts",
     "sdk-diff.ts",
     "setup.ts",
+    "sync.ts",
     "test.ts",
     "typecheck.ts"
   ]

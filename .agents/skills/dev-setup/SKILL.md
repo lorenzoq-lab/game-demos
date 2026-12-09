@@ -37,7 +37,8 @@ If Node is missing or older, it is the user's to install; don't install it yours
 - **Linux:** a version manager (nvm, fnm) or the distribution's NodeSource packages; many distributions' own `nodejs`
   package is older than 24.
 
-Then run the check again.
+Then run the check again. Last, the trunk: if the clone is on `main`, `git switch development`. Work branches start
+from it (`AGENTS.md`, Git).
 
 ## Step 3. tech-core beside the checkout
 
