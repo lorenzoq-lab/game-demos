@@ -157,7 +157,8 @@ For each game the user wants, one at a time:
 4. Reload the game. **Check:** its art shows and the notice from step 7 is gone.
 
 From now on `git push` runs the pre-push check, which refuses a push whose DVC-tracked sources aren't on the drive.
-`assets:add` (record new sources here) is fine; `assets:push` (write them to the drive) only with the user's yes.
+`assets:add` records new sources here and `assets:push` adds them to the drive, for the scope's games (`AGENTS.md`,
+Publishing).
 
 ## Step 10. VCW beside this one (optional)
 

@@ -226,6 +226,10 @@ tech-core's branch model, with this repository's names; the procedure is in `doc
 - Never commit unless asked, and never on `development`, `staging` or `main`. (tech-core's guardrails.)
 - Push only your own work branch, only when the user asks in the session: never `development`, `staging` or `main`,
   and never with force. (tech-core's guardrails.)
+- **A branch's asset sources are on the drive before it is pushed or its PR drafted:** `assets:status`, then
+  `assets:push`, for each game whose `.dvc` files it changes. Where the drive isn't connected here, stop and say so
+  instead. (Others can't pull them otherwise; the pre-push hook refuses a push with sources missing, but skips where
+  DVC isn't set up.)
 - Open a pull request into `development` only after the user has approved its exact title and body, in tech-core's
   sections (`PULL_REQUEST_TEMPLATE.md`); never merge one. (tech-core's guardrails.)
 - Framework and game changes are separate branches and PRs, framework first (the game scope rules above). (Each is
@@ -235,8 +239,10 @@ tech-core's branch model, with this repository's names; the procedure is in `doc
 
 - Agents never run `tools/bootstrap.ps1` or `npm run setup`, nor an upload to the bucket when that tooling returns: a
   person does. (They install tools, sign in to Google, or publish.)
-- Agents run `npm run assets:push -- <slug>` only after the user's yes for that push, naming the files and their size;
-  `assets:add` only records sources on this machine and needs none. (A push writes to the team's shared drive.)
+- Agents run `npm run assets:push -- <slug>` for the scope's games without asking, where the drive is connected, and
+  say afterwards which files went up and their size; `assets:add` only records sources on this machine. (A push only
+  adds files, each named by its content, and never changes or deletes one: decided 2026-12-09, a deviation from
+  tech-core's review of outbound changes, `docs/ARCHITECTURE.md` section 12.)
 - Never open or print secrets (`.env`, `.env.local`, `tools/assets.drive.json`, `.tools/rclone.conf`); report only
   whether they are set.
   (`.claude/settings.json` denies reading env files.)

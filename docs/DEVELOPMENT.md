@@ -196,6 +196,8 @@ Every agent's last message on a piece of work gives:
 - **What changed**, per game, and every deviation and new line-level suppression (section 6); for a change of rules,
   the figures before and after (section 5), and for each `documents` line of the scope check, what was updated.
 - **Checks:** `npm run check`'s result, quoted.
+- **Assets:** for a change to a game's sources, what `assets:push` sent (files and size) and that `assets:status` reports
+  the drive in sync, or that the drive isn't connected here (section 10).
 - **What ran** in the browser, and what was **not tried**.
 - **Found, not fixed:** problems seen outside the scope, as notes or TODO proposals; not fixed in passing.
 
@@ -240,6 +242,10 @@ PR shows only the game's changes.
 **Commit, push and the pull request,** each only when the user asks (AGENTS.md, Git):
 
 - Commits go on the work branch; the pre-commit hook runs `npm run check`.
+- Before the push, the sources are on the drive (AGENTS.md, Git): for each game whose `.dvc` files the branch changes
+  (`git diff --name-only origin/development...HEAD`), `npm run assets:status -- <slug>`, then
+  `npm run assets:push -- <slug>` if anything is missing; then `git push` runs the pre-push check. Where the drive
+  isn't connected on this machine, stop and say so: no push and no PR.
 - `git push -u origin <branch>` pushes the work branch, never a shared one, never with force.
 - The pull request goes into `development`. Draft its title and body in tech-core's sections, as in
   `PULL_REQUEST_TEMPLATE.md` (Summary, Test plan, Config / env), with the scope check's output and, for a framework PR,
