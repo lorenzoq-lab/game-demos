@@ -63,7 +63,7 @@ and the game's `assets` joins its entry in `catalog/index.ts` once it has asset 
 ## 4. Assets
 
 Sources go in DVC, never git (`game-assets`): copy them into `games/<slug>/assets/src/` and run `assets:add`, which
-records them on this machine. `assets:push`, which writes them to the team's drive, waits for the user's yes.
+records them on this machine, then `assets:push`, which adds them to the team's drive, before the branch is pushed.
 
 ## 5. Checking and writing down
 

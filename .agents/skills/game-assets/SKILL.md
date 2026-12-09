@@ -13,9 +13,8 @@ How assets work: `docs/ARCHITECTURE.md` sections 8 (delivery) and 9 (sources). S
 - **Yes:** `npm run assets:build -- <slug>`, `npm run assets:report`, `npm run assets:status -- <slug>`,
   `npm run assets:pull -- <slug>`, `npm run doctor`.
 - **Yes, in scope:** `npm run assets:add -- <slug>`, which records the sources on this machine (`dvc add`, updating
-  `src.dvc`).
-- **After the user's yes, each time:** `npm run assets:push -- <slug>`, which writes to the team's shared drive
-  (`AGENTS.md`, Publishing).
+  `src.dvc`), and `npm run assets:push -- <slug>`, which adds them to the team's shared drive, reporting afterwards
+  what went up (`AGENTS.md`, Publishing).
 - **Never:** the commands `AGENTS.md` keeps for a person, hand-written `.dvc` files or `.dvc/` config, or reading the
   secrets it names (`AGENTS.md`, Publishing, spending and secrets, and Assets).
 
@@ -41,10 +40,12 @@ How assets work: `docs/ARCHITECTURE.md` sections 8 (delivery) and 9 (sources). S
 ## Sources in DVC
 
 1. `npm run assets:status -- <slug>` shows what changed.
-2. `npm run assets:add -- <slug>`, which updates `src.dvc`. Then ask the user, naming the files and their size, and
-   on their yes `npm run assets:push -- <slug>`. A failed push is safe to run again: DVC sends only what the drive
-   lacks.
+2. `npm run assets:add -- <slug>`, which updates `src.dvc`, then `npm run assets:push -- <slug>`. Say which files went
+   up and their size. A failed push is safe to run again: DVC sends only what the drive lacks. Without the drive
+   connected here, say so: the branch can't be pushed until someone pushes the sources (`AGENTS.md`, Git).
 3. Commit `src.dvc` with the code (only when the user asks for a commit). `assets/src/` itself stays out of git.
+4. Before the branch is pushed or its PR drafted, `npm run assets:status -- <slug>` reports the drive in sync
+   (`docs/DEVELOPMENT.md`, section 10).
 
 Removing a key: take it out of `keys.ts`, the skins and the code, rebuild, and leave old source files and pushed
 objects alone; cleaning the drive is a manager's job.

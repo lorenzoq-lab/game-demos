@@ -48,8 +48,10 @@ For each point, name the file and line, or say it is clean:
    the RTP is worked out: `docs:check` holds only the figures, and `scope:check` lists the games whose rules changed
    while their document didn't); a `figures.ts` that works its figures out rather than writing them down; the game's
    `NOTES.md` (what changed, deviations, what has run, what is left, finished items removed) matches the change; nothing claimed as run that wasn't.
-9. **Never:** nothing `AGENTS.md` forbids happened: `packages/sdk/src` edited, a secret read or printed, a `.dvc`
-   file written by hand, a command kept for a person run, a push.
+9. **Assets on the drive:** for each game whose `.dvc` files changed, `npm run assets:status -- <slug>` reports the
+   drive in sync before a push or PR (`AGENTS.md`, Git); where the drive isn't connected here, say it wasn't checked.
+10. **Never:** nothing `AGENTS.md` forbids happened: `packages/sdk/src` edited, a secret read or printed, a `.dvc`
+    file written by hand, a command kept for a person run, a git push the user didn't ask for.
 
 ## 4. The report
 

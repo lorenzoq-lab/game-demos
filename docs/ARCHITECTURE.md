@@ -313,7 +313,10 @@ reconnect --auto-confirm` for the person's own sign-in, also when the connection
   runs. It only opens the loopback server for that run, and is removed and rclone stopped when the run ends.
 - **The pre-push hook:** git runs the hooks in `.husky/_` (`core.hooksPath`), so hooks DVC would write to `.git/hooks`
   never run and `dvc install` isn't used. `.husky/pre-push` runs `node tools/assets.ts pre-push`, which fails a push
-  whose DVC-tracked sources aren't on the drive, and skips the check where DVC isn't set up.
+  whose DVC-tracked sources aren't on the drive, and skips the check where DVC isn't set up. It only checks, and
+  uploads nothing: a push to the drive inside every `git push` would start rclone each time and let a Drive error
+  block the branch. Agents push a branch's sources themselves, without asking, before pushing the branch or drafting
+  its PR, and stop where the drive isn't connected (AGENTS.md, Git and Publishing; decided 2026-12-09).
 - **What has run:** the checks, the tests of every decision these scripts make (`tools/lib/toolbox.test.ts`), the
   wrappers' usage and skip paths, `doctor`, and a parse of `bootstrap.ps1`. A person has run setup on one Windows
   machine, with the team's client and folder: `doctor` reports the pinned tools, the drive connection, the signed-in
@@ -327,8 +330,10 @@ reconnect --auto-confirm` for the person's own sign-in, also when the connection
   same day: live-roulette's `assets:add` and `assets:push` (93 objects, about 216 MB), after which `assets:status`
   reported the cache and the drive in sync. Then sprint-royale's (200 files, 47 MB): the first `assets:push` failed on
   2 files with a Windows socket error (`WinError 10038`), and running it again pushed those 2; `assets:status` then
-  reported them in sync. A failed push is safe to repeat: DVC sends only what the drive lacks. Not run yet: `assets:pull` of real sources on another machine, the
-  pre-push check with tracked sources (it runs once the `.dvc` files are committed), and setup on macOS or Linux.
+  reported them in sync. A failed push is safe to repeat: DVC sends only what the drive lacks. The pre-push check ran
+  by hand on 2026-12-09 against the three committed `.dvc` files (live-roulette's two, sprint-royale's one) and
+  passed, the drive in sync. Not run yet: `assets:pull` of real sources on another machine, the pre-push check refusing a push with
+  sources missing, and setup on macOS or Linux.
 
 ## 10. Stack: always vs. when a game needs it
 
@@ -451,6 +456,7 @@ Deviations from tech-core:
 | `.env` at the repository root, not `apps/web/.env`                                                    | One process and one set of settings for the service and the web app; the env-file deny rules cover the root                                                                                                                                                                                                                                                                             |
 | Asset artist tooling on plain Node, outside the npm workspaces                                        | Artists run setup and the asset commands without `npm ci`; the scripts use built-in modules only                                                                                                                                                                                                                                                                                        |
 | A copy of VCW's SDK, with additions                                                                   | game-demos has to build games before VCW defines every plugin kind; additions are proposed back                                                                                                                                                                                                                                                                                         |
+| Agents push asset sources without a yes for each push (tech-core: outbound changes reviewed)          | Decided 2026-12-09: a DVC push only adds files, named by their content, and never changes or deletes one, so nothing already on the drive can be lost; a branch's sources are on the drive before its PR                                                                                                                                                                                |
 
 ## 13. The games' own notes
 
