@@ -44,8 +44,8 @@ Optional sibling checkouts, beside this repository:
 
 - `../tech-core`: the team's shared guardrails and guides, which agents read when present:
   `git clone https://bitbucket.org/sovrun/tech-core.git ../tech-core` from this repository's root.
-- `../virtual-casino-world`: VCW, which `npm run sdk:diff` compares `packages/sdk` against (it skips without it, or
-  set `VCW_DIR`).
+- `../virtual-casino-world`: VCW, which `npm run sdk:diff` compares `packages/sdk` against when asked (it skips
+  without it, or set `VCW_DIR`; `npm run check` doesn't run it).
 
 Agents set a checkout up with the `dev-setup` skill (`.agents/skills/dev-setup/SKILL.md`), one step at a time.
 
@@ -99,7 +99,7 @@ Run from the repository root.
 | `npm run docs:check`               | Each game's `GAME.md` against the template, its figures against its code         |
 | `npm run docs:write`               | Rewrites the `GAME.md` figures from each game's `figures.ts`                     |
 | `npm run validate:env`             | The `.env` settings, against the catalog                                         |
-| `npm run sdk:diff`                 | `packages/sdk` against VCW's committed copy                                      |
+| `npm run sdk:diff`                 | `packages/sdk` against VCW's committed copy, when asked: not in `npm run check`  |
 | `npm run new:game -- <slug>`       | A new game, scaffolded from the sample game, with its catalog lines              |
 | `npm run scope:check`              | Changed files against an agent's game scope (`docs/DEVELOPMENT.md`)              |
 | `npm run deps:check`, `deps:audit` | Packages with newer versions than pinned (informs only); `npm audit`             |

@@ -1,7 +1,8 @@
 // npm run check: every check before a commit, in order: format, lint, types,
-// tests, the seams, the games' documents, the guardrails, the settings, the
-// production build and the SDK comparison. The pre-commit hook runs it, so this
-// is the one list. All run; the exit code says if any failed. First, though,
+// tests, the seams, the games' documents, the guardrails, the settings and the
+// production build. The pre-commit hook runs it, so this is the one list. The
+// SDK comparison (npm run sdk:diff) is not in it: it reads VCW's checkout,
+// which moves on its own, so it runs only when asked. All run; the exit code says if any failed. First, though,
 // env:check: with Node too old or the packages out of step with the lockfile
 // the rest would fail for that reason, slowly, so check stops there.
 import { bin, runNode, say } from "./lib/run.ts";
@@ -30,7 +31,6 @@ const steps: readonly [string, string, readonly string[]][] = [
   ["guards:check", "tools/guards-check.ts", []],
   ["validate:env", bin("tsx", "dist/cli.mjs"), ["tools/validate-env.ts"]],
   ["build", npm, ["run", "build"]],
-  ["sdk:diff", "tools/sdk-diff.ts", []],
 ];
 
 const failed: string[] = [];

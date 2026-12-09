@@ -14,7 +14,7 @@ kept byte for byte so games built here move there unchanged.
 
 - Never edit the copied files here, `src/` included. Prettier and ESLint skip `src/` so its formatting stays VCW's.
 - `npm run sdk:diff` compares this folder with VCW's committed copy (HEAD, or `--ref <ref>`) and fails on any
-  difference. When VCW's SDK changes, copy its files again with `git -C <VCW> show <commit>:packages/sdk/<file>` and
+  difference. It runs only when asked, not in `npm run check`. When VCW's SDK changes, copy its files again with `git -C <VCW> show <commit>:packages/sdk/<file>` and
   update the table above.
 - What we add to the contract goes outside this folder, in `packages/shared` (VCW's `package.json` exports only the
   SDK's root), linted and formatted like the rest of the repository, and is proposed to VCW. Once VCW has it, it moves

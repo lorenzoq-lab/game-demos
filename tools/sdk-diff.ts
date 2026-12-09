@@ -1,5 +1,5 @@
 // npm run sdk:diff: compares packages/sdk with VCW's committed packages/sdk
-// (at HEAD, or --ref <ref>). Fails on any file that differs or exists on one
+// (at HEAD, or --ref <ref>). Run only when asked, never by npm run check. Fails on any file that differs or exists on one
 // side only; SOURCE.md is ours and is skipped. Line endings
 // are normalised. If VCW is not checked out beside this repository (or at
 // VCW_DIR), it says so and passes.

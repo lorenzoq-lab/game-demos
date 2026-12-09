@@ -120,8 +120,8 @@ docs/        ARCHITECTURE.md, TODO.md, DEVELOPMENT.md, and templates/GAME.md for
 npm install          once
 npm run dev          the service, the hub and the games on http://localhost:3300 (Next in dev mode)
 npm run build        the web app's production build; npm start then serves it
-npm run check        format, lint, type checks, tests, seams:check, docs:check, guards:check, validate:env, build and
-                     sdk:diff: the pre-commit hook runs it
+npm run check        format, lint, type checks, tests, seams:check, docs:check, guards:check, validate:env and build:
+                     the pre-commit hook runs it
 npm test             Vitest, then Jest for services/game
 npm run sync         takes in the latest origin/development: rebases a branch never pushed, merges into a pushed one
 npm run env:check    this checkout's setup: Node, packages against the lockfile, git hooks, tech-core (fast; also
@@ -133,7 +133,7 @@ npm run docs:write   rewrites the GAME.md figures blocks from each game's figure
 npm run guards:check  suppressions with reasons, no skipped tests, pure engines, skills in step (in check)
 npm run new:game -- <slug>  a new game, copied from the sample game (catalog/template.ts), with its catalog lines
 npm run scope:check [-- <slugs|none> --approved <path|package:name>…]  changed files against the scope in .scope.json
-npm run sdk:diff     compares packages/sdk with VCW's committed copy
+npm run sdk:diff     compares packages/sdk with VCW's committed copy: only when the user asks
 npm run assets:build builds each game's asset keys into dist/media and moves its pin (commit assets.lock.json)
 npm run assets:report each game's pin, whether it is built here, and its sizes
 npm run doctor       checks the artist tools and the drive connection (changes nothing)
@@ -167,8 +167,9 @@ Some commands are a person's to run, never an agent's: see "Publishing, spending
   skin (`packages/shared/src/site.ts`) and the games' skins. (Skins restyle every panel; `seams:check` enforces it.)
 - Every user-facing string goes through `t()`: the site's in `apps/web/src/i18n/en_US.ts`, a game's in its own
   `i18n/en_US.ts` with keys starting `<slug>.`. (tech-core; skins override a game's wording by key.)
-- `packages/sdk/src` is VCW's: never edit it. `npm run sdk:diff` must report no differences. (It is a copy to be kept
-  in step.)
+- `packages/sdk/src` is VCW's: never edit it. (It is a copy to be kept in step.) Run `npm run sdk:diff`, which
+  compares it with VCW's checkout, only when the user asks; `npm run check` leaves it out. (Owner's decision,
+  2026-12-09: VCW's checkout moves on its own, and its changes blocked commits here.)
 
 ### Assets
 
