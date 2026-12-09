@@ -20,6 +20,9 @@ supersedes them. The procedure is in `docs/DEVELOPMENT.md`.
   `.env`, running the service, the build and the checks change no tracked file, so they are neither game nor framework
   work (`docs/DEVELOPMENT.md`, section 1). The scope applies as soon as a tracked file would change. (Setup only
   readies the machine.)
+- **Check the setup at the start of a task:** `npm run env:check` (Claude Code runs it when a session starts, and it
+  prints only problems). On a problem, fix it with the `dev-setup` skill's step for it before other work. (Checkouts
+  drift: a pull changes the packages, Node is upgraded, hooks are off.)
 - **Modify only the scope's paths** (`docs/DEVELOPMENT.md`, section 2): the games' folders (their
   `GAME.md` and `NOTES.md` included) and their own catalog lines. Read anything; edit nothing else. (Everything else is shared.)
 - **Framework, sweeping and dependency changes need the user's yes first**, one change at a time, proposed with the
@@ -119,6 +122,8 @@ npm run build        the web app's production build; npm start then serves it
 npm run check        format, lint, type checks, tests, seams:check, docs:check, guards:check, validate:env, build and
                      sdk:diff: the pre-commit hook runs it
 npm test             Vitest, then Jest for services/game
+npm run env:check    this checkout's setup: Node, packages against the lockfile, git hooks, tech-core (fast; also
+                     before npm run dev, first in check, after a pull or checkout, and at a Claude Code session's start)
 npm run seams:check  no game named in framework code, no colours outside tokens
 npm run validate:env the settings in .env (see .env.example), against the catalog
 npm run docs:check   each game's GAME.md against the template, its figures against its code (in check)

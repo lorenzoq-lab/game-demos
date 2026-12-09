@@ -1,8 +1,16 @@
 // npm run check: every check before a commit, in order: format, lint, types,
 // tests, the seams, the games' documents, the guardrails, the settings, the
 // production build and the SDK comparison. The pre-commit hook runs it, so this
-// is the one list. All run; the exit code says if any failed.
+// is the one list. All run; the exit code says if any failed. First, though,
+// env:check: with Node too old or the packages out of step with the lockfile
+// the rest would fail for that reason, slowly, so check stops there.
 import { bin, runNode, say } from "./lib/run.ts";
+
+say("=== env:check");
+if (runNode("tools/env-check.ts", []) !== 0) {
+  say("\ncheck failed: env:check (fix the setup first)");
+  process.exit(1);
+}
 
 // npm says where its own CLI is; the build runs through it (npm run build),
 // never through a shell.

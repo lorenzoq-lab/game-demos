@@ -84,26 +84,27 @@ has run on Windows only so far; on macOS and Linux its tools are pinned but it h
 
 Run from the repository root.
 
-| Script                             | What it does                                                              |
-| ---------------------------------- | ------------------------------------------------------------------------- |
-| `npm run dev`                      | The service, hub and games on port 3300, Next in dev mode                 |
-| `npm run build`, `npm start`       | The web app's production build, then the service serving it               |
-| `npm run check`                    | Everything below that checks, plus the build: the pre-commit hook runs it |
-| `npm test`                         | Vitest, then Jest for the service                                         |
-| `npm run lint`, `format`           | ESLint; Prettier (`format:check` only checks)                             |
-| `npm run typecheck`                | TypeScript across the workspaces                                          |
-| `npm run seams:check`              | No game named in framework code, no colours outside tokens                |
-| `npm run guards:check`             | Suppressions have reasons, no skipped tests, pure engines, skills in step |
-| `npm run docs:check`               | Each game's `GAME.md` against the template, its figures against its code  |
-| `npm run docs:write`               | Rewrites the `GAME.md` figures from each game's `figures.ts`              |
-| `npm run validate:env`             | The `.env` settings, against the catalog                                  |
-| `npm run sdk:diff`                 | `packages/sdk` against VCW's committed copy                               |
-| `npm run new:game -- <slug>`       | A new game, scaffolded from the sample game, with its catalog lines       |
-| `npm run scope:check`              | Changed files against an agent's game scope (`docs/DEVELOPMENT.md`)       |
-| `npm run deps:check`, `deps:audit` | Packages with newer versions than pinned (informs only); `npm audit`      |
-| `npm run assets:build`             | Builds each game's assets into `dist/media` and moves its pin             |
-| `npm run assets:report`            | Each game's pin, whether it is built here, and its sizes                  |
-| `npm run setup`, `doctor`          | Artist tools and the drive connection (above)                             |
+| Script                             | What it does                                                                     |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| `npm run dev`                      | The service, hub and games on port 3300, Next in dev mode                        |
+| `npm run build`, `npm start`       | The web app's production build, then the service serving it                      |
+| `npm run check`                    | Everything below that checks, plus the build: the pre-commit hook runs it        |
+| `npm run env:check`                | This checkout's setup: Node, packages, git hooks, tech-core; runs on its own too |
+| `npm test`                         | Vitest, then Jest for the service                                                |
+| `npm run lint`, `format`           | ESLint; Prettier (`format:check` only checks)                                    |
+| `npm run typecheck`                | TypeScript across the workspaces                                                 |
+| `npm run seams:check`              | No game named in framework code, no colours outside tokens                       |
+| `npm run guards:check`             | Suppressions have reasons, no skipped tests, pure engines, skills in step        |
+| `npm run docs:check`               | Each game's `GAME.md` against the template, its figures against its code         |
+| `npm run docs:write`               | Rewrites the `GAME.md` figures from each game's `figures.ts`                     |
+| `npm run validate:env`             | The `.env` settings, against the catalog                                         |
+| `npm run sdk:diff`                 | `packages/sdk` against VCW's committed copy                                      |
+| `npm run new:game -- <slug>`       | A new game, scaffolded from the sample game, with its catalog lines              |
+| `npm run scope:check`              | Changed files against an agent's game scope (`docs/DEVELOPMENT.md`)              |
+| `npm run deps:check`, `deps:audit` | Packages with newer versions than pinned (informs only); `npm audit`             |
+| `npm run assets:build`             | Builds each game's assets into `dist/media` and moves its pin                    |
+| `npm run assets:report`            | Each game's pin, whether it is built here, and its sizes                         |
+| `npm run setup`, `doctor`          | Artist tools and the drive connection (above)                                    |
 
 ## Settings
 

@@ -15,6 +15,7 @@
     "assets.ts",
     "check.ts",
     "deps-check.ts",
+    "env-check.ts",
     "guards-check.ts",
     "new-game.ts",
     "prepare.ts",

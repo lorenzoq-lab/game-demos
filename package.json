@@ -14,6 +14,7 @@
     "catalog"
   ],
   "scripts": {
+    "predev": "node tools/env-check.ts",
     "dev": "npm run dev --workspace @game-demos/server",
     "start": "npm run start --workspace @game-demos/server",
     "build": "npm run build --workspaces --if-present",
@@ -23,6 +24,7 @@
     "test": "node tools/test.ts",
     "typecheck": "node tools/typecheck.ts",
     "check": "node tools/check.ts",
+    "env:check": "node tools/env-check.ts",
     "sdk:diff": "node tools/sdk-diff.ts",
     "prepare": "node tools/prepare.ts",
     "deps:check": "node tools/deps-check.ts",

@@ -376,6 +376,15 @@ How the skeleton is put together (phase 2):
   runs, listed in `tools/tsconfig.plain.json`, with `erasableSyntaxOnly` too, and one left out fails), both runners,
   `seams:check`, `docs:check`, `guards:check`, `validate:env`, the production build and `sdk:diff`, in that order
   (`tools/check.ts`, the one list). The pre-commit hook runs it. It passes with no `dist/media`, no DVC and no drive.
+- **The setup:** `npm run env:check` (`tools/env-check.ts`, built-in modules only, about 0.1 s, no network) checks
+  that a checkout is set up as the `dev-setup` skill leaves it: Node at least `engines.node`; `node_modules` the
+  install of `package-lock.json` (against npm's record of the install, `node_modules/.package-lock.json`: every entry
+  at its version or link, only optional ones, other platforms' builds, missing, nothing extra); git running husky's
+  hooks (`core.hooksPath`); and, as a warning only, `../tech-core`. One line per finding with its fix, and failure on
+  any but the warning. It runs before `npm run dev` (`predev`), first in `npm run check` (which stops there if it
+  fails), quietly after a pull or checkout (husky's `post-merge` and `post-checkout`, never blocking), and quietly when
+  a Claude Code session starts (a `SessionStart` hook in `.claude/settings.json`, which adds nothing to the session
+  when all is well). It never fixes anything itself: `npm install` is slow and surprising unasked.
 - **The games' documents:** each game has `GAME.md`, which follows `docs/templates/GAME.md` (overview, mechanics,
   bets, limits and tables, payouts, RTP, RTP levers), and `figures.ts`, whose `figures()` returns the Markdown of each
   `<!-- figures:<name> -->` block, worked out from the game's own constants and functions. `docs:check` (tsx, since it

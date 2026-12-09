@@ -172,3 +172,6 @@ without it the check skips. Clone it only if the user asks, from the URL they gi
   assets pulled and built.
 - What is left for the user: Node to install, tech-core if the clone needed their sign-in, `assets.drive.json`, the setup and its sign-in, settings to fill in.
 - `git status --short`: empty. If it isn't, name each file and why.
+- `npm run env:check`: `env:check: ok`, or only the tech-core warning if the user chose not to clone it. From then on
+  it runs by itself (before `npm run dev`, in `npm run check`, after a pull, at a Claude Code session's start) and keeps
+  the checkout in step.

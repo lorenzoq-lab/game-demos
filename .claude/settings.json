@@ -29,6 +29,16 @@
     ]
   },
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v node >/dev/null 2>&1 && { node \"$CLAUDE_PROJECT_DIR/tools/env-check.ts\" --quiet || true; } || echo \"env:check: problem: Node isn't on PATH: install Node 24 or later (dev-setup skill, step 2)\""
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [

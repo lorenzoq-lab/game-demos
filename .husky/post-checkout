@@ -1,0 +1,2 @@
+# After a pull or a checkout: says if the setup needs attention (npm run env:check).
+node tools/env-check.ts --quiet || true
