@@ -275,9 +275,16 @@ VCW's loose-file format, a folder per game. The rules are in `packages/shared/sr
   secondary domains or subdomains are refused too). Who may use the sources is decided by who the folder is shared
   with; a CI service account would need its own way in, outside setup.
 - **Setup:**
-  - `tools/bootstrap.ps1` needs only git and Windows PowerShell 5.1. When no Node 24 is on `PATH` it downloads the
-    portable Node pinned in `tools/tools.lock.json` into `.tools/node`, checks its SHA-256 before unpacking, then runs
-    setup with it.
+  - Setup is written for Windows, macOS and Linux, on x64 and arm64 (it has run on Windows only, below): `tools/tools.lock.json` pins uv and rclone for all six,
+    and setup picks the archive, unpacker and browser opener for the platform. It needs Node 24. On macOS and Linux
+    the person installs Node themselves (nodejs.org, Homebrew, nvm or fnm) and runs `npm run setup`; there is no
+    bootstrap script there (owner's decision, 2026-12-09). On Linux (WSL Debian, x64, 2026-12-09), a fresh copy
+    with Node 24.15.0 ran `npm install`, the service, `npm run check` (passed) and the pre-commit hook, and `doctor`
+    named the platform (`linux-x64`) and what setup would install; setup itself hasn't run there, nor anything on
+    macOS.
+  - `tools/bootstrap.ps1`, Windows only, needs only git and Windows PowerShell 5.1. When no Node 24 is on `PATH` it
+    downloads the portable Node pinned in `tools/tools.lock.json` into `.tools/node`, checks its SHA-256 before
+    unpacking, then runs setup with it.
   - `npm run setup`, safe to run again, asks nothing. It installs what is missing into `.tools/`: uv and rclone, each
     download checked against the SHA-256 in `tools/tools.lock.json` (copied from the publishers' own checksum files)
     before it is unpacked; the pinned Python, through uv, which checks its own downloads; DVC with WebDAV support,

@@ -26,9 +26,11 @@ Each game's rules, payouts and RTP are in its `games/<slug>/GAME.md`; its histor
 
 ## Setup
 
-You need git and Node 24 or later.
+Works on Windows, macOS and Linux (x64 or arm64). You need git and Node 24 or later: the installer from nodejs.org,
+or on macOS Homebrew (`brew install node@24`), or a version manager such as nvm or fnm. On Windows,
+`tools\bootstrap.ps1` can also fetch a checked, portable Node (see below).
 
-```powershell
+```sh
 git clone https://bitbucket.org/sovrun/game-demos.git
 cd game-demos
 npm install
@@ -36,6 +38,7 @@ npm run dev
 ```
 
 Then open <http://localhost:3300>. The defaults work without a `.env`; copy `.env.example` to `.env` to change them.
+`npm run check` runs every check and the production build, as the pre-commit hook does.
 
 Optional sibling checkouts, beside this repository:
 
@@ -43,26 +46,38 @@ Optional sibling checkouts, beside this repository:
 - `../virtual-casino-world`: VCW, which `npm run sdk:diff` compares `packages/sdk` against (it skips without it, or
   set `VCW_DIR`).
 
+Agents set a checkout up with the `dev-setup` skill (`.agents/skills/dev-setup/SKILL.md`), one step at a time.
+
 ### Artists and anyone working on assets
 
-Game sources (art, sound) live in DVC on the team's Google Drive. Getting them needs the shared drive config,
-`tools/assets.drive.json`, from a lead (it is never committed; `tools/assets.drive.example.json` shows its shape), and
-a Google Workspace account the folder is shared with. Then, on Windows:
+Game sources (art, sound) live in DVC on the team's Google Drive, reached through rclone. Getting them needs the
+shared drive config, `tools/assets.drive.json`, from a lead (it is never committed; `tools/assets.drive.example.json`
+shows its shape), a Google Workspace account the folder is shared with, and a git identity (`git config user.name`,
+`user.email`). Then, with Node 24 installed, on any platform:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File toolsootstrap.ps1
+```sh
+npm run setup
 ```
 
-It fetches a checked, portable Node if you have none, then runs `npm run setup`: the pinned uv, rclone, Python and
-DVC go into `.tools/`, you sign in to Google in the browser, and the drive connection is checked. `npm run doctor`
-reports the state of all that without changing anything. Day to day, with a game's slug:
+On Windows without Node, this fetches the pinned Node first and then runs the same setup:
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File tools\bootstrap.ps1
+```
+
+Setup puts the pinned uv, rclone, Python and DVC into `.tools/` (each download checked against
+`tools/tools.lock.json`), has you sign in to Google in the browser, and checks the account and the drive folder. It is
+safe to run again. `npm run doctor` reports the state of all that without changing anything. Day to day, with a
+game's slug:
+
+```sh
 npm run assets:pull -- live-roulette
+npm run assets:build -- live-roulette
 ```
 
 `assets:status`, `assets:add` and `assets:push` work the same way; commit the `.dvc` files with git as usual. Setup
-has run on Windows only so far. Details: `docs/ARCHITECTURE.md`, section 9.
+has run on Windows only so far; on macOS and Linux its tools are pinned but it hasn't run yet. Details:
+`docs/ARCHITECTURE.md`, section 9.
 
 ## Scripts
 

@@ -18,6 +18,13 @@ scope is set.
   back in its first reply. Otherwise it asks, as its first reply, and waits for the answer.
 - The scope is a list of slugs. A new game is named by the slug it will have (`new:<slug>`).
 - An empty scope is valid: framework or documentation work that touches no game (section 3 then applies to everything).
+- **Setting up a checkout needs no scope**, because it changes no tracked file: `npm install` or `npm ci` (the pinned lockfile),
+  copying `.env.example` to `.env`, `npm run dev`, `build`, `start`, `check` and `doctor`, and `assets:pull` once a
+  person has run setup. It is neither game nor framework work, so the agent goes ahead and says so. `npm run setup`
+  and `tools/bootstrap.ps1` stay a person's (AGENTS.md). Before handing off, `git status` must be clean: if setup
+  rewrote a tracked file (`npm install` can rewrite the lockfile), revert it and report why. If setup turns up a
+  problem that needs a tracked file changed, that fix is framework work: the scope and section 3 apply to it. The
+  steps are in the `dev-setup` skill.
 - The scope is the user's words. It never widens by inference: "the slot games", "all of them" or a fix that would be
   neater in a second game are not a wider scope. Ask, naming the slugs.
 - It holds for the session. When the user widens it, the agent restates the new list.
@@ -197,7 +204,7 @@ The skills are plain Markdown in the open Agent Skills format: one folder per sk
 `SKILL.md` (a `name` and `description`, then the steps). Codex, Cursor and other agents are reported to look in
 `.agents/skills/` (not yet tried here); any other agent reads them by path from AGENTS.md's table of skills, which says
 when to use each. Claude Code finds them through a stub of each in `.claude/skills/`, which only points at the
-canonical file. This machine can't make symlinks, so the stub stands in for one. Change a skill in `.agents/skills/`
+canonical file. A Windows checkout can't make symlinks without extra settings, so the stub stands in for one. Change a skill in `.agents/skills/`
 only, and keep each stub's `name` and `description` the same as its canonical file's.
 
 Skills hold procedure. The rules stay in AGENTS.md and this file, and a skill links to them rather than restating

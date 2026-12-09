@@ -1,6 +1,6 @@
 ---
 name: game-scope
-description: Set which games an agent may modify in game-demos before any work starts, and check the changed paths against that scope before handing off. Use at the start of every game-demos session or task, when the user names or changes the games in scope, and before reporting work as done.
+description: Set which games an agent may modify in game-demos before any work starts, and check the changed paths against that scope before handing off. Use at the start of every game-demos task that may change tracked files (setting up a checkout needs none), when the user names or changes the games in scope, and before reporting work as done.
 ---
 
 # Game scope
@@ -8,6 +8,10 @@ description: Set which games an agent may modify in game-demos before any work s
 The rules are in `docs/DEVELOPMENT.md`, sections 1, 2 and 8. This skill carries them out.
 
 ## At the start
+
+Setting up a checkout needs no scope (`docs/DEVELOPMENT.md`, section 1): `npm install` or `npm ci`, copying `.env.example`, running the
+service, the build or the checks. Say "Setup only: no scope needed", do it, and check that `git status` is still
+clean before handing off. Ask for the scope as below once a tracked file would change.
 
 1. Look for the games in the user's request. Only slugs the user named count; "the slots" or "everything" don't.
 2. If there are none, ask before any plan, edit or file-changing command (reading the rules first is fine), and wait:

@@ -1,6 +1,6 @@
 ---
 name: game-scope
-description: Set which games an agent may modify in game-demos before any work starts, and check the changed paths against that scope before handing off. Use at the start of every game-demos session or task, when the user names or changes the games in scope, and before reporting work as done.
+description: Set which games an agent may modify in game-demos before any work starts, and check the changed paths against that scope before handing off. Use at the start of every game-demos task that may change tracked files (setting up a checkout needs none), when the user names or changes the games in scope, and before reporting work as done.
 ---
 
 <!-- A stub for Claude Code, which finds skills only in .claude/skills/. The skill itself is

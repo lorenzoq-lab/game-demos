@@ -16,6 +16,10 @@ supersedes them. The procedure is in `docs/DEVELOPMENT.md`.
   for a new game, or none for framework or docs work). Read the rules first if you like; if the request doesn't name
   the games, ask before any plan, edit or file-changing command, and state the scope back. It never widens by inference. (Games are separate plugins; one task must not drift into
   another.)
+- **Setting up a checkout needs no scope:** installing the pinned lockfile (`npm install` or `npm ci`), copying `.env.example` to
+  `.env`, running the service, the build and the checks change no tracked file, so they are neither game nor framework
+  work (`docs/DEVELOPMENT.md`, section 1). The scope applies as soon as a tracked file would change. (Setup only
+  readies the machine.)
 - **Modify only the scope's paths** (`docs/DEVELOPMENT.md`, section 2): the games' folders (their
   `GAME.md` and `NOTES.md` included) and their own catalog lines. Read anything; edit nothing else. (Everything else is shared.)
 - **Framework, sweeping and dependency changes need the user's yes first**, one change at a time, proposed with the
@@ -39,15 +43,16 @@ Step-by-step procedures, in the open Agent Skills format, under `.agents/skills/
 discover skills there (Codex, Cursor; not yet tried here) use them directly; any other agent reads the file named here when the task matches. Claude Code finds
 them through stubs in `.claude/skills/` that point at the same files.
 
-| Skill                 | Read it when                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------ |
-| `game-scope`          | Starting any task, the scope changes, and before handing off                         |
-| `game-change`         | Changing a game in scope: rules, panel, skins (new ones too), wording, tables, tests |
-| `game-new`            | Adding a game, new or ported from a prototype                                        |
-| `game-assets`         | Adding or changing a game's files, art and sounds, or DVC sources                    |
-| `game-verify`         | Playing a game in the browser after a change                                         |
-| `game-change-request` | Something needs the framework, another game or a package change                      |
-| `game-review`         | Reviewing a change before handing off, committing or opening a PR                    |
+| Skill                 | Read it when                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| `dev-setup`           | Setting up a checkout: packages, settings, the service, DVC and rclone for the assets |
+| `game-scope`          | Starting any task, the scope changes, and before handing off                          |
+| `game-change`         | Changing a game in scope: rules, panel, skins (new ones too), wording, tables, tests  |
+| `game-new`            | Adding a game, new or ported from a prototype                                         |
+| `game-assets`         | Adding or changing a game's files, art and sounds, or DVC sources                     |
+| `game-verify`         | Playing a game in the browser after a change                                          |
+| `game-change-request` | Something needs the framework, another game or a package change                       |
+| `game-review`         | Reviewing a change before handing off, committing or opening a PR                     |
 
 ---
 
