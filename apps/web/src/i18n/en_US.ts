@@ -7,7 +7,7 @@ export const en_US: Readonly<Record<string, string>> = {
     "Browser game prototypes. Play chips only: nothing here is real money.",
   "site.hub.empty": "No games are enabled here.",
   "site.hub.single": "Single player",
-  "site.hub.multi": "Multiplayer",
+  "site.hub.multi": "Shared table",
   "site.hub.play": "Play",
   "site.host.back": "All games",
   "site.host.joining": "Finding a table…",
