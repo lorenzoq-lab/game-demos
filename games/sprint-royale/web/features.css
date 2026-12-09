@@ -1,0 +1,468 @@
+/*
+ * Sprint Royale's feature panels (web/Features.tsx): slots-demo's Sprint
+ * Finish board and Free Spins bar. Scoped to the panel's root like
+ * sprint-royale.css; every colour is a skin slot, and the sprites drawn as
+ * backgrounds are the panel's --sr-<slot> variables.
+ */
+.sprint-royale {
+  /* The Sprint Finish board, over the reel window. */
+  .sprint-finish {
+    --finish-inset: 1.6cqw;
+    display: grid;
+    grid-template-rows: 17.5% 11.25% 46.5% 6% minmax(0, 1fr);
+    container-type: inline-size;
+    border-radius: 6px;
+    overflow: clip;
+    color: var(--game-finish-text);
+    background: linear-gradient(
+      160deg,
+      var(--game-finish-bg-1),
+      var(--game-finish-bg-2) 52%,
+      var(--game-finish-bg-3)
+    );
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  .sprint-finish-header {
+    display: flex;
+    align-items: center;
+    padding-inline: 2.3cqw;
+    border-bottom: 0.22cqw solid var(--game-gold);
+    background:
+      linear-gradient(
+        132deg,
+        transparent 58%,
+        color-mix(in srgb, var(--game-finish-header-shine) 7%, transparent) 58%
+          60%,
+        transparent 60% 61%,
+        color-mix(in srgb, var(--game-finish-header-shine) 5%, transparent) 61%
+          63%,
+        transparent 63%
+      ),
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--game-cobalt) 12.5%, transparent),
+        var(--game-finish-header-deep)
+      ),
+      var(--sr-chat-header) center / 100% 100% no-repeat,
+      var(--game-cobalt);
+  }
+  .sprint-finish-header h2 {
+    font-size: 4.45cqw;
+    font-weight: 900;
+    font-style: italic;
+    line-height: 1;
+    color: var(--game-cream);
+  }
+  .sprint-finish-progress {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1cqw;
+    margin-inline: var(--finish-inset);
+    padding-inline: 1.1cqw;
+    border-bottom: 0.15cqw solid var(--game-finish-rule);
+    white-space: nowrap;
+    font-weight: 800;
+  }
+  .sprint-finish-instruction {
+    font-size: 2.55cqw;
+  }
+  .sprint-finish-counter,
+  .sprint-finish-indicators {
+    display: flex;
+    align-items: center;
+  }
+  .sprint-finish-counter {
+    gap: 2.3cqw;
+    color: var(--game-finish-counter);
+    font-size: 2.2cqw;
+    font-variant-numeric: tabular-nums;
+  }
+  .sprint-finish-indicators {
+    gap: 1cqw;
+  }
+  .sprint-finish-indicators span {
+    width: 2.35cqw;
+    aspect-ratio: 1;
+    border: 0.1cqw solid var(--game-finish-pip-edge);
+    border-radius: 50%;
+    background: var(--game-finish-pip);
+  }
+  .sprint-finish-indicators [data-pick-available="true"] {
+    border-color: var(--game-finish-pip-on-edge);
+    background: linear-gradient(
+      var(--game-finish-pip-on-1),
+      var(--game-finish-pip-on-2)
+    );
+    box-shadow: 0 0 0.55cqw
+      color-mix(in srgb, var(--game-finish-pip-glow) 33%, transparent);
+  }
+  .sprint-finish-cards {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.2cqw;
+    padding: 1.75cqw 2cqw 1.9cqw;
+  }
+  .sprint-finish-card {
+    --finish-corner: 1.6cqw;
+    --finish-edge: linear-gradient(
+      150deg,
+      var(--game-finish-edge-1),
+      var(--game-finish-edge-2) 49%,
+      var(--game-finish-edge-3) 76%,
+      var(--game-finish-edge-4)
+    );
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) 24%;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    isolation: isolate;
+    color: var(--game-cream);
+  }
+  .sprint-finish-card::before,
+  .sprint-finish-card::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    clip-path: polygon(
+      var(--finish-corner) 0,
+      calc(100% - var(--finish-corner)) 0,
+      100% var(--finish-corner),
+      100% calc(100% - var(--finish-corner)),
+      calc(100% - var(--finish-corner)) 100%,
+      var(--finish-corner) 100%,
+      0 calc(100% - var(--finish-corner)),
+      0 var(--finish-corner)
+    );
+  }
+  .sprint-finish-card::before {
+    z-index: -2;
+    background: var(--finish-edge);
+  }
+  .sprint-finish-card::after {
+    --finish-corner: 1.5cqw;
+    z-index: -1;
+    inset: 0.27cqw;
+    background:
+      linear-gradient(
+        170deg,
+        color-mix(in srgb, var(--game-finish-card-shine) 45%, transparent),
+        transparent 75%
+      ),
+      var(--sr-paytable-feature-card) center top / 100% 140% no-repeat,
+      var(--game-finish-card);
+  }
+  .sprint-finish-card[data-bonus-selected="true"] {
+    --finish-edge: linear-gradient(
+      150deg,
+      var(--game-finish-picked-1),
+      var(--game-finish-picked-2) 33%,
+      var(--game-finish-picked-3) 65%,
+      var(--game-finish-picked-4) 92%
+    );
+    filter: drop-shadow(
+      0 0 0.48cqw
+        color-mix(in srgb, var(--game-finish-picked-glow) 40%, transparent)
+    );
+  }
+  .sprint-finish-card[data-bonus-selected="true"]::after {
+    background-image:
+      linear-gradient(
+        165deg,
+        color-mix(in srgb, var(--game-finish-picked-shine) 22%, transparent),
+        transparent 80%
+      ),
+      var(--sr-paytable-feature-card);
+  }
+  .sprint-finish-card:enabled {
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sprint-finish-card {
+      transition: filter 120ms ease-out;
+    }
+  }
+  @media (hover: hover) {
+    .sprint-finish-card:enabled:hover {
+      filter: brightness(1.17);
+    }
+  }
+  .sprint-finish-card:enabled:active {
+    filter: brightness(0.92);
+  }
+  .sprint-finish :is(button:focus-visible) {
+    outline: 0.2cqw solid var(--game-finish-focus);
+    outline-offset: 0.25cqw;
+  }
+  .sprint-finish-card-body,
+  .sprint-finish-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sprint-finish-card-body {
+    flex-direction: column;
+    gap: 0.45cqw;
+    min-height: 0;
+    padding: 0.8cqw;
+  }
+  .sprint-finish-card-body img {
+    width: 84%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  .sprint-finish-label {
+    margin-inline: 0.36cqw;
+    padding-bottom: 0.3cqw;
+    border-top: 0.14cqw solid var(--game-finish-label-rule);
+    background: linear-gradient(
+      color-mix(in srgb, var(--game-finish-label) 33%, transparent),
+      transparent
+    );
+    font-size: 2.57cqw;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .sprint-finish-card[data-bonus-selected="true"] .sprint-finish-label {
+    border-color: var(--game-finish-label-picked);
+  }
+  .sprint-finish[data-bonus-phase]
+    button.sprint-finish-card:disabled
+    > .sprint-finish-label,
+  .sprint-finish[data-bonus-phase]
+    button.sprint-finish-card[data-bonus-revealed="false"]:disabled
+    > .sprint-finish-card-body {
+    animation: none;
+  }
+  .sprint-finish-multiplier {
+    color: var(--game-finish-multiplier);
+    font-size: 5.25cqw;
+    font-weight: 900;
+    line-height: 1;
+    text-shadow: 0 0.2cqw var(--game-finish-amber-shadow);
+  }
+  .sprint-finish-line-bet {
+    color: var(--game-finish-line-bet);
+    font-size: 1.25cqw;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .sprint-finish-reward {
+    color: var(--game-finish-reward);
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .sprint-finish-info {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1.25cqw;
+    margin-inline: 2cqw;
+    border-radius: 0.65cqw;
+    color: var(--game-finish-info);
+    background: var(--sr-paytable-rule-row) center / 100% 100% no-repeat;
+    box-shadow: inset 0 0 0 0.12cqw var(--game-finish-info-edge);
+    font-size: 1.95cqw;
+    line-height: 1;
+    font-weight: 750;
+  }
+  .sprint-finish-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.25cqw;
+    min-height: 0;
+    margin: 1.7cqw var(--finish-inset) 2px;
+    padding-inline: 1.6cqw 0.65cqw;
+    border-top: 0.16cqw solid var(--game-finish-footer-rule);
+  }
+  .sprint-finish-total {
+    display: grid;
+    gap: 0.2cqw;
+    min-width: 0;
+  }
+  .sprint-finish-total p {
+    color: var(--game-finish-total-label);
+    font-size: 1.8cqw;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.06em;
+  }
+  .sprint-finish-total strong {
+    color: var(--game-finish-total);
+    font-weight: 900;
+    line-height: 1;
+    text-shadow: 0 0.16cqw var(--game-finish-amber-shadow);
+    white-space: nowrap;
+  }
+  .sprint-finish :is([data-bonus-total], [data-bonus-reward]) {
+    font-variant-numeric: tabular-nums;
+  }
+  .sprint-finish-completion {
+    display: flex;
+    align-items: center;
+    gap: 1.25cqw;
+  }
+  .sprint-finish-continue {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 20cqw;
+    aspect-ratio: 220 / 56;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--game-info-back);
+    font-size: 1.83cqw;
+    font-weight: 900;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .sprint-finish-continue img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .sprint-finish-continue span {
+    position: relative;
+  }
+  .sprint-finish-continue
+    [data-button-frame]:not([data-button-frame="default"]) {
+    opacity: 0;
+  }
+  @media (hover: hover) {
+    .sprint-finish-continue:enabled:hover:not(:active)
+      > [data-button-frame="hover"] {
+      opacity: 1;
+    }
+    .sprint-finish-continue:enabled:hover:not(:active)
+      > [data-button-frame="default"] {
+      opacity: 0;
+    }
+  }
+  .sprint-finish-continue:enabled:active > [data-button-frame="pressed"] {
+    opacity: 1;
+  }
+  .sprint-finish-continue:enabled:active > [data-button-frame="default"] {
+    opacity: 0;
+  }
+
+  /* The Free Spins bar, above the reels. */
+  .sprint-free-spins-status {
+    position: absolute;
+    z-index: 35;
+    border-radius: 9px;
+  }
+  .sprint-free-spins-bar {
+    display: grid;
+    grid-template-columns: 34.5% 32.5% minmax(0, 1fr);
+    height: 40px;
+    overflow: hidden;
+    border: 1px solid var(--game-free-edge);
+    border-radius: inherit;
+    background: linear-gradient(
+      180deg,
+      var(--game-free-bg-1),
+      var(--game-free-bg-2) 48%,
+      var(--game-free-bg-3)
+    );
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--game-free-shine) 20%, transparent),
+      0 2px 7px color-mix(in srgb, var(--game-free-shadow) 79%, transparent);
+    white-space: nowrap;
+  }
+  .sprint-free-spins-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-right: 22px;
+    padding: 0 20px 0 31px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%);
+    background: linear-gradient(
+      172deg,
+      var(--game-free-banner-1) 0%,
+      var(--game-free-banner-2) 46%,
+      var(--game-free-banner-3) 47%,
+      var(--game-free-banner-4) 100%
+    );
+    box-shadow:
+      inset 0 1px 0
+        color-mix(in srgb, var(--game-free-banner-shine) 44%, transparent),
+      inset 0 -2px 0 var(--game-free-banner-rule);
+    color: var(--game-free-title);
+  }
+  .sprint-free-spins-banner h2 {
+    font-size: 22px;
+    font-style: italic;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.025em;
+  }
+  .sprint-free-spins-chevrons {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 2px;
+  }
+  .sprint-free-spins-chevrons > span {
+    width: 9px;
+    height: 16px;
+    clip-path: polygon(0 0, 53% 0, 100% 50%, 53% 100%, 0 100%, 47% 50%);
+    background: linear-gradient(
+      var(--game-free-chevron-1),
+      var(--game-free-chevron-2) 62%,
+      var(--game-free-chevron-3)
+    );
+  }
+  .sprint-free-spins-complete {
+    color: var(--game-free-complete);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.025em;
+  }
+  .sprint-free-spins-banner:has(.sprint-free-spins-complete) {
+    gap: 8px;
+    padding-inline: 16px 21px;
+  }
+  .sprint-free-spins-metric {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding-inline: 12px;
+    color: var(--game-free-metric);
+    font-size: 16px;
+    font-weight: 750;
+    line-height: 1;
+  }
+  .sprint-free-spins-metric::before {
+    position: absolute;
+    inset: 7px auto 7px 0;
+    width: 1px;
+    background: color-mix(in srgb, var(--game-free-divider) 42%, transparent);
+    content: "";
+  }
+  .sprint-free-spins-metric strong {
+    color: var(--game-white);
+    font-size: 25px;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+  }
+  .sprint-free-spins-metric [data-free-spins-total] {
+    color: var(--game-free-total);
+    text-shadow: 0 1px 3px
+      color-mix(in srgb, var(--game-free-total-glow) 28%, transparent);
+  }
+}

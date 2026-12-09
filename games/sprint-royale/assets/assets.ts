@@ -5,8 +5,18 @@ import lock from "../assets.lock.json";
 import { ART, SOUNDS } from "./files";
 import { sprintRoyaleAssetKeys } from "./keys";
 
+// The host asks for them all at once, in this order: the character sheets
+// (most of the bytes) go last, behind the first screen and the sounds.
+const art = Object.entries(ART);
+const first = art
+  .filter(([slot]) => !slot.startsWith("sheet-"))
+  .map(([, key]) => key);
+const sheets = art
+  .filter(([slot]) => slot.startsWith("sheet-"))
+  .map(([, key]) => key);
+
 export const sprintRoyaleAssets: GameAssets = {
   keys: sprintRoyaleAssetKeys,
   lock,
-  preload: [...Object.values(ART), ...Object.values(SOUNDS)],
+  preload: [...first, ...Object.values(SOUNDS), ...sheets],
 };

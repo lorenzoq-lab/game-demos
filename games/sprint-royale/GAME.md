@@ -24,8 +24,9 @@ ported until the owner asks for a change of maths; section 6 prices each lever.
    reel of one paying symbol, Wild standing in for any of them, or Wild's own run when that pays more. Runs of three or
    more pay (section 4). Scatter and Bonus never pay on a line. Line wins on the paylines add up.
 4. **Free Spins:** enough Scatters anywhere on the grid (section 4) award Free Spins at the triggering spin's Total
-   Bet, locked. Free Spins cost nothing and play by the same rules; enough Scatters during them add more. A summary
-   closes the feature (`continue`).
+   Bet, locked. Free Spins cost nothing and play by the same rules; enough Scatters during them add more, until the
+   feature has awarded its cap in all (section 4). At the cap, Scatters add none (or only what is left under it) and
+   the spin shows its line wins instead. A summary closes the feature (`continue`).
 5. **Sprint Finish:** enough Bonus symbols anywhere on the grid queue a Sprint Finish, its flags shuffled on the server
    when the spin is paid. It opens once nothing else is in play (after the Free Spins, if any); each `pick` reveals
    one flag, paid at once; after the last pick, `continue` closes it. A spin can start both features.
@@ -92,10 +93,10 @@ Multiples of the Line Bet. In chips at the opening Total Bet of 200 (a Line Bet 
 | Energy Drink  |         33 |         67 |        133 |
 | Wild          |        333 |      1,000 |      3,333 |
 
-| Feature       | Starts on                  | Awards                                                        |
-| ------------- | -------------------------- | ------------------------------------------------------------- |
-| Free Spins    | 3 or more Scatter anywhere | 10 spins at the locked Total Bet; 3 or more during them add 5 |
-| Sprint Finish | 3 or more Bonus anywhere   | 3 picks of 5 hidden flags worth 1, 2, 3, 4, 5 × the Line Bet  |
+| Feature       | Starts on                  | Awards                                                                         |
+| ------------- | -------------------------- | ------------------------------------------------------------------------------ |
+| Free Spins    | 3 or more Scatter anywhere | 10 spins at the locked Total Bet; 3 or more during them add 5, up to 50 in all |
+| Sprint Finish | 3 or more Bonus anywhere   | 3 picks of 5 hidden flags worth 1, 2, 3, 4, 5 × the Line Bet                   |
 
 <!-- /figures:payouts -->
 
@@ -105,8 +106,9 @@ Worked out exactly in `rules/rtp.ts`, with no sampling. Every cell is an indepen
 
 - a payline's award depends only on its own cells, enumerated over every symbol until no run can grow;
 - the features start on counts over the whole grid (binomial), and expectations add whatever the overlap;
-- a feature plays F / (1 − R·q) Free Spins on average (F awarded, R added by a retrigger, q its chance a spin), each
-  worth a paid spin's line wins and Sprint Finish chance at the locked bet;
+- a feature awards F Free Spins, each retrigger (chance q a spin) adds R, and no feature awards more than the cap C in
+  all, so the Free Spins it plays on average are worked out over every number of retriggers (without the cap, F / (1 −
+  R·q)); each is worth a paid spin's line wins and Sprint Finish chance at the locked bet;
 - each picked flag is equally likely to be any reward, so a Sprint Finish is worth picks / flags × the rewards' sum.
 
 The RTP depends a little on the Total Bet, through the rounding of each award. `rules/rtp.test.ts` holds the line
@@ -183,6 +185,7 @@ The RTP before rounding is 4.218%; each row changes one lever and keeps the rest
 | Pay table, every line award                                                | `PAYTABLE`                       | as in section 4 | × 1.1      |           3.937% |         4.527% |
 | Free Spins a feature awards                                                | `RULES.freeSpinCount`            | 10              | 1          |           4.203% |         4.233% |
 | Free Spins a retrigger adds                                                | `RULES.freeSpinRetriggerCount`   | 5               | 1          |           4.218% |         4.219% |
+| Free Spins one feature can award in all                                    | `RULES.maxFreeSpinsPerFeature`   | 50              | 5          |           4.218% |         4.218% |
 | Scatters that start Free Spins                                             | `RULES.scatterSymbols`           | 3               | 1          |           6.074% |         4.078% |
 | Bonus symbols that start Sprint Finish                                     | `RULES.bonusSymbols`             | 3               | 1          |          15.397% |         3.165% |
 | Flags picked in Sprint Finish                                              | `BONUS.selections`               | 3               | 1          |           3.843% |         4.593% |

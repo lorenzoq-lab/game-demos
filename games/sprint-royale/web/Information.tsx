@@ -83,6 +83,7 @@ function Symbols() {
     scatters: RULES.scatterSymbols,
     spins: RULES.freeSpinCount,
     retrigger: RULES.freeSpinRetriggerCount,
+    cap: RULES.maxFreeSpinsPerFeature,
     bonuses: RULES.bonusSymbols,
     picks: BONUS.selections,
     flags: BONUS.rewards.length,
@@ -138,7 +139,7 @@ type ControlRow = {
 };
 
 function Controls() {
-  const { t } = useGameSession();
+  const { t, art: fileOf } = useGameSession();
   const controls: readonly ControlRow[] = [
     {
       id: "spin",
@@ -170,17 +171,20 @@ function Controls() {
       {controls.map((control) => (
         <article className="information-card" key={control.id}>
           <span className="information-control-icon" aria-hidden="true">
-            {control.icons
-              ? control.icons.map((slot) => (
-                  <Art
+            {control.icons ? (
+              control.icons.map((slot) => {
+                const file = fileOf(slot);
+                return (
+                  <span
                     key={slot}
-                    slot={slot}
-                    width={32}
-                    height={32}
-                    loading="eager"
+                    className="information-control-glyph"
+                    style={file ? { maskImage: `url("${file}")` } : undefined}
                   />
-                ))
-              : control.mark}
+                );
+              })
+            ) : (
+              <span className="information-control-mark">{control.mark}</span>
+            )}
           </span>
           <div>
             <h3>{control.title}</h3>

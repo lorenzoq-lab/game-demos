@@ -63,12 +63,6 @@ const stateLayer = (state: string, name: string): UiSprite =>
 
 /** Back-to-front order. */
 export const stateArtwork = {
-  winning: {
-    highlights: stateLayer("winning", "reel-highlights"),
-    rims: stateLayer("winning", "lane-rims"),
-    streak: stateLayer("winning", "row-streak"),
-    outlines: stateLayer("winning", "cell-outlines"),
-  },
   bigWin: [
     "celebration",
     "shield",
@@ -114,6 +108,7 @@ export const ui = {
   buttons: {
     information: frames("information", 80, round),
     bonusFlagSkin: sprite("flag-skin", 72, 72),
+    playSkin: sprite("play-skin", 384, 384),
     spin: frames("spin", 192, round),
     paytable: {
       ...frames("paytable", 72, round),
@@ -136,6 +131,10 @@ export const ui = {
     betPlus: frames("bet-plus", 72, round),
     sound: frames("sound", 80, [...round, "muted"]),
     settings: frames("settings", 80, round),
+    // Drawn on a tighter canvas than the other header buttons.
+    tutorial: Object.fromEntries(
+      round.map((state) => [state, sprite(`tutorial-${state}`, 64, 66)])
+    ) as ButtonFrames,
   },
   effects: {
     halo: sprite("effect-halo", 197, 176),
@@ -144,6 +143,28 @@ export const ui = {
     reelRim: sprite("effect-reel-rim", 197, 494),
   },
 } as const;
+
+/**
+ * The three-reel win's vector layers, drawn as CSS backgrounds: each sprite's
+ * file is set on the panel's root as `--sr-<slot>` (sprint-royale.css).
+ */
+export const threeReelArt = [
+  "three-reel-backlight",
+  "three-reel-wave-1",
+  "three-reel-wave-2",
+  "three-reel-grit",
+  "three-reel-glint",
+  "three-reel-payout-edges",
+  "three-reel-payout-glint",
+] as const;
+
+/** Every sprite drawn as a CSS background, as `var(--sr-<slot>)`. */
+export const cssArt = [
+  ...threeReelArt,
+  "chat-header",
+  "paytable-feature-card",
+  "paytable-rule-row",
+] as const;
 
 const states3 = (slot: string, width: number, height: number) => ({
   default: sprite(`${slot}-default`, width, height),

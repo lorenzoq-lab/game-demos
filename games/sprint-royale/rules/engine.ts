@@ -17,6 +17,7 @@ import {
   drawResult,
   evaluateWins,
   isValidBet,
+  lineWinPresentation,
   shuffleBonusBoard,
   type BonusBoard,
   type Outcome,
@@ -56,6 +57,8 @@ export interface FreeSpins {
   id: number;
   phase: "trigger" | "active" | "retrigger" | "completed";
   remaining: number;
+  /** Free Spins awarded in all, played ones included: at most the cap. */
+  totalAwarded: number;
   played: number;
   /** The triggering spin's Total Bet, locked for the feature. */
   bet: number;
@@ -173,19 +176,39 @@ function nextBonus(machine: Machine): Machine {
   };
 }
 
-/** Draws a spin: its grid and outcome, ready to settle. */
+/** Free Spins a retrigger adds to a feature that has awarded `awarded`. */
+export const retriggerAward = (awarded: number): number =>
+  Math.min(
+    RULES.freeSpinRetriggerCount,
+    Math.max(0, RULES.maxFreeSpinsPerFeature - awarded)
+  );
+
+/**
+ * Draws a spin: its grid and outcome, ready to settle. A Free Spin passes the
+ * feature's `awarded` so far: its Scatters add the retrigger count, up to the
+ * cap; at the cap they add none, and the spin shows its line wins instead.
+ */
 function draw(
   rng: Rng,
   id: number,
   kind: SpinKind,
   bet: number,
-  now: number
+  now: number,
+  awarded = 0
 ): PendingSpin {
   const result = drawResult(rng);
   let outcome = evaluateWins(result, bet);
-  // During Free Spins, Scatters award the retrigger count instead.
-  if (kind === "free" && outcome.freeSpinsActivated)
-    outcome = { ...outcome, freeSpinCount: RULES.freeSpinRetriggerCount };
+  if (kind === "free" && outcome.freeSpinsActivated) {
+    const added = retriggerAward(awarded);
+    outcome = {
+      ...outcome,
+      freeSpinCount: added,
+      presentationId:
+        added === 0 && outcome.presentationId === "free-spins"
+          ? lineWinPresentation(outcome.totalWin, bet)
+          : outcome.presentationId,
+    };
+  }
   return { id, kind, bet, result, outcome, settleBy: now + SETTLE_BY_MS };
 }
 
@@ -200,26 +223,22 @@ function settleSpin(
   const { outcome } = spin;
   let freeSpins = machine.freeSpins;
   if (spin.kind === "free" && freeSpins) {
-    const remaining =
-      freeSpins.remaining +
-      (outcome.freeSpinsActivated ? RULES.freeSpinRetriggerCount : 0);
+    const added = outcome.freeSpinsActivated ? outcome.freeSpinCount : 0;
+    const remaining = freeSpins.remaining + added;
     freeSpins = {
       ...freeSpins,
       remaining,
+      totalAwarded: freeSpins.totalAwarded + added,
       played: freeSpins.played + 1,
       totalWin: freeSpins.totalWin + outcome.totalWin,
-      phase:
-        remaining === 0
-          ? "completed"
-          : outcome.freeSpinsActivated
-            ? "retrigger"
-            : "active",
+      phase: remaining === 0 ? "completed" : added > 0 ? "retrigger" : "active",
     };
   } else if (outcome.freeSpinsActivated) {
     freeSpins = {
       id: spin.id,
       phase: "trigger",
-      remaining: RULES.freeSpinCount,
+      remaining: outcome.freeSpinCount,
+      totalAwarded: outcome.freeSpinCount,
       played: 0,
       bet: spin.bet,
       totalWin: 0,
@@ -325,7 +344,7 @@ function settleAll(
       machine = {
         ...machine,
         freeSpins: { ...fs, remaining: fs.remaining - 1, phase: "active" },
-        spin: draw(rng, next, "free", fs.bet, now),
+        spin: draw(rng, next, "free", fs.bet, now, fs.totalAwarded),
       };
       next += 1;
       continue;
@@ -427,7 +446,7 @@ export function applyAction(
                 remaining: fs.remaining - 1,
                 phase: "active",
               },
-              spin: draw(rng, id, "free", fs.bet, now),
+              spin: draw(rng, id, "free", fs.bet, now, fs.totalAwarded),
             },
             id
           ),

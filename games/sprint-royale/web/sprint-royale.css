@@ -187,25 +187,32 @@
   .information-pressed {
     opacity: 0;
   }
-  .information-button:hover .information-default,
-  .information-button:active .information-default {
+  @media (hover: hover) {
+    .information-button:enabled:hover:not(:active) > .information-hover {
+      opacity: 1;
+    }
+    .information-button:enabled:hover:not(:active):has(> .information-hover)
+      > :is(.information-default, .information-tab-face) {
+      opacity: 0;
+    }
+  }
+  .information-button:enabled:active > .information-default {
     opacity: 0;
   }
-  .information-button:hover .information-hover {
+  .information-button:enabled:active > .information-pressed {
     opacity: 1;
   }
-  .information-button:active .information-hover {
-    opacity: 0;
-  }
-  .information-button:active .information-pressed {
-    opacity: 1;
-  }
+  /* The Paytable close button's size and offsets. */
   .information-close {
     position: absolute;
-    width: 8.333%;
+    width: min(
+      76.62px,
+      calc((100vw - 40px) * 0.06),
+      calc((100dvh - 48px) * 1064 / 744 * 0.06)
+    );
     aspect-ratio: 1;
-    top: 1.14%;
-    right: 1.67%;
+    top: 3.5%;
+    right: 2.4%;
   }
   .information-tabs {
     position: absolute;
@@ -408,13 +415,30 @@
     font-weight: 700;
     font-size: 1.8cqw;
   }
-  .information-control-icon img {
-    object-fit: contain;
+  .information-control-glyph,
+  .information-control-mark {
+    /* The gold-type treatment of the titles. */
+    background-image: linear-gradient(
+      180deg,
+      var(--game-info-glyph-light) 0%,
+      var(--game-gold) 46%,
+      var(--game-info-glyph-deep) 100%
+    );
+  }
+  .information-control-glyph {
+    display: block;
     width: 2.5cqw;
     height: 2.5cqw;
+    mask-size: contain;
+    mask-position: center;
+    mask-repeat: no-repeat;
   }
-  .information-control-icon img:not(:only-child) {
+  .information-control-glyph:not(:only-child) {
     width: 1.7cqw;
+  }
+  .information-control-mark {
+    background-clip: text;
+    color: transparent;
   }
   .information-footer {
     position: absolute;
@@ -534,21 +558,19 @@
   .paytable-pressed {
     opacity: 0;
   }
-  .paytable-art-button:hover .paytable-default,
-  .paytable-art-button:active .paytable-default {
+  @media (hover: hover) {
+    .paytable-art-button:enabled:hover:not(:active) > .paytable-default {
+      opacity: 0;
+    }
+    .paytable-art-button:enabled:hover:not(:active) > .paytable-hover {
+      opacity: 1;
+    }
+  }
+  .paytable-art-button:enabled:active > .paytable-default {
     opacity: 0;
   }
-  .paytable-art-button:hover .paytable-hover {
+  .paytable-art-button:enabled:active > .paytable-pressed {
     opacity: 1;
-  }
-  .paytable-art-button:active .paytable-hover {
-    opacity: 0;
-  }
-  .paytable-art-button:active .paytable-pressed {
-    opacity: 1;
-  }
-  .paytable-art-button:active .paytable-button-art {
-    scale: 0.97;
   }
   .paytable-close {
     position: absolute;
@@ -934,11 +956,15 @@
       filter 120ms ease-out,
       scale 90ms ease-out;
   }
-  .paytable-panel
-    .paytable-art-button:enabled:is(:hover, :focus-visible)
-    > img {
+  .paytable-panel .paytable-art-button:enabled:focus-visible > img {
     filter: drop-shadow(0 0 5px var(--game-cobalt))
       drop-shadow(0 0 2px var(--game-cyan));
+  }
+  @media (hover: hover) {
+    .paytable-panel .paytable-art-button:enabled:hover > img {
+      filter: drop-shadow(0 0 5px var(--game-cobalt))
+        drop-shadow(0 0 2px var(--game-cyan));
+    }
   }
   .paytable-art-button:enabled:active > :is(img, span) {
     scale: 0.97;
@@ -1070,10 +1096,21 @@
       .sprint-artwork-button,
       .sr-chat-artworkButton,
       .information-button
-    ):enabled:is(:hover, :focus-visible)
+    ):enabled:focus-visible
     > :is(img, span) {
     filter: drop-shadow(0 0 5px var(--game-cobalt))
       drop-shadow(0 0 2px var(--game-cyan));
+  }
+  @media (hover: hover) {
+    :is(
+        .sprint-artwork-button,
+        .sr-chat-artworkButton,
+        .information-button
+      ):enabled:hover
+      > :is(img, span) {
+      filter: drop-shadow(0 0 5px var(--game-cobalt))
+        drop-shadow(0 0 2px var(--game-cyan));
+    }
   }
   :is(
       .sprint-artwork-button,
@@ -1090,25 +1127,39 @@
   .sprint-artwork-button:disabled {
     filter: brightness(0.8);
   }
-  :is(.game-canvas, .sprint-panel, .sr-chat-panel)
-    button:not(.sprint-artwork-button):not(.sr-chat-artworkButton) {
+  /* The Paytable keeps its labelled art readable; only its icon dims. */
+  #sprint-royale-paytable:disabled {
+    filter: none;
+  }
+  #sprint-royale-paytable:disabled > span {
+    filter: brightness(0.8);
+  }
+  .sprint-text-button {
     transition:
       box-shadow 120ms ease-out,
       filter 120ms ease-out;
+  }
+  .sprint-text-button:enabled {
+    cursor: pointer;
+  }
+  .sprint-text-button:disabled {
+    opacity: 0.56;
+    cursor: not-allowed;
+  }
+  @media (hover: hover) {
+    .sprint-text-button:enabled:hover {
+      box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--game-cyan) 60%, transparent),
+        inset 0 0 10px var(--game-cobalt);
+    }
+  }
+  .sprint-text-button:enabled:active {
+    filter: brightness(0.93);
   }
   :is(.game-canvas, .sprint-panel, .sr-chat-panel)
     button:enabled:focus-visible {
     outline: 2px solid var(--game-cyan);
     outline-offset: 2px;
-  }
-  :is(.game-canvas, .sprint-panel, .sr-chat-panel)
-    button:enabled:hover:not(.sprint-artwork-button) {
-    box-shadow: inset 0 0 8px
-      color-mix(in srgb, var(--game-cobalt) 65%, transparent);
-  }
-  :is(.game-canvas, .sprint-panel, .sr-chat-panel)
-    button:enabled:active:not(.sprint-artwork-button) {
-    filter: brightness(0.93);
   }
   .game-information[open],
   .sprint-panel,
@@ -1464,21 +1515,21 @@
   .sr-chat-pressedFrame {
     opacity: 0;
   }
-  .sr-chat-artworkButton:hover .sr-chat-hoverFrame {
+  /* One bitmap at a time, so translucent edges and shadows stay aligned. */
+  @media (hover: hover) {
+    .sr-chat-artworkButton:enabled:hover:not(:active) > .sr-chat-hoverFrame {
+      opacity: 1;
+    }
+    .sr-chat-artworkButton:enabled:hover:not(:active):has(> .sr-chat-hoverFrame)
+      > img:first-child {
+      opacity: 0;
+    }
+  }
+  .sr-chat-artworkButton:enabled:active > .sr-chat-pressedFrame {
     opacity: 1;
   }
-  .sr-chat-artworkButton:active .sr-chat-pressedFrame {
-    opacity: 1;
-  }
-  /* The launcher shows one whole state bitmap, so its glow isn't doubled. */
-  .sr-chat-artworkButton.sprint-artwork-button:hover:has(> .sr-chat-hoverFrame)
+  .sr-chat-artworkButton:enabled:active:has(> .sr-chat-pressedFrame)
     > img:first-child {
-    opacity: 0;
-  }
-  .sr-chat-artworkButton.sprint-artwork-button:active:has(
-      > .sr-chat-pressedFrame
-    )
-    > img:not(.sr-chat-pressedFrame) {
     opacity: 0;
   }
   .sr-chat-close {
@@ -1762,6 +1813,41 @@
   .sr-chat-emojiPicker button:disabled {
     opacity: 0.4;
     cursor: default;
+  }
+  .sr-chat-emojiToggle[aria-expanded="true"] {
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px var(--game-chat-focus);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.sr-chat-notice, .sr-chat-delivery) button {
+      transition: color 120ms ease-out;
+    }
+    .sr-chat-emojiToggle {
+      transition: filter 120ms ease-out;
+    }
+    .sr-chat-emojiPicker button {
+      transition: background-color 120ms ease-out;
+    }
+  }
+  @media (hover: hover) {
+    :is(.sr-chat-notice, .sr-chat-delivery) button:enabled:hover {
+      color: var(--game-chat-link-hover);
+    }
+    .sr-chat-emojiToggle:enabled:hover {
+      filter: brightness(1.35);
+    }
+    .sr-chat-emojiPicker button:enabled:hover {
+      background-color: var(--game-chat-emoji-hover);
+    }
+  }
+  :is(.sr-chat-notice, .sr-chat-delivery) button:enabled:active {
+    color: var(--game-chat-link-active);
+  }
+  .sr-chat-emojiToggle:enabled:active {
+    filter: brightness(0.9);
+  }
+  .sr-chat-emojiPicker button:enabled:active {
+    background-color: var(--game-chat-emoji-active);
   }
   .sr-chat-send {
     width: 50px;

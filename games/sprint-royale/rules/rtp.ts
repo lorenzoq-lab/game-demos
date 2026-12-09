@@ -5,8 +5,10 @@
 //   - Free Spins and Sprint Finish start on counts over all fifteen cells
 //     (binomial), and expectations add whatever the overlap between them;
 //   - each Free Spin is worth a paid spin's lines and Sprint Finish chance at
-//     the locked bet, and a feature's Free Spins number F / (1 − R·q) on
-//     average (F awarded, R more on each retrigger, q its chance per spin);
+//     the locked bet; a feature awards F, each retrigger (chance q per spin)
+//     adds R, and no feature awards more than the cap C in all, so the Free
+//     Spins it plays on average are worked out over every number of
+//     retriggers (F / (1 − R·q) with no cap);
 //   - each Sprint Finish flag is equally likely to be any reward, so picks
 //     are worth (picks / flags) × the rewards' sum.
 // The maths take their parameters (SlotMaths) so that the levers can be
@@ -21,6 +23,8 @@ export interface SlotMaths {
   paytable: Readonly<Record<PayingSymbol, Readonly<Record<3 | 4 | 5, number>>>>;
   freeSpinCount: number;
   retriggerCount: number;
+  /** Free Spins one feature can award in all; Infinity for no cap. */
+  maxFreeSpins: number;
   scatterSymbols: number;
   bonusSymbols: number;
   bonusRewards: readonly number[];
@@ -32,6 +36,7 @@ export const CURRENT: SlotMaths = {
   paytable: PAYTABLE,
   freeSpinCount: RULES.freeSpinCount,
   retriggerCount: RULES.freeSpinRetriggerCount,
+  maxFreeSpins: RULES.maxFreeSpinsPerFeature,
   scatterSymbols: RULES.scatterSymbols,
   bonusSymbols: RULES.bonusSymbols,
   bonusRewards: BONUS.rewards,
@@ -97,6 +102,36 @@ export function atLeast(k: number, n: number, p: number): number {
   return Math.max(0, 1 - below);
 }
 
+/**
+ * The Free Spins a feature plays on average: it awards `first`, each spin
+ * retriggers with chance `q` for `more` (no more than `cap` awarded in all),
+ * and every Free Spin awarded is played.
+ */
+export function freeSpinsPerFeature(
+  first: number,
+  more: number,
+  cap: number,
+  q: number
+): number {
+  if (!Number.isFinite(cap)) {
+    const growth = more * q;
+    return growth < 1 ? first / (1 - growth) : Infinity;
+  }
+  const start = Math.min(first, cap);
+  // after[a]: the spins played in the end, with a awarded and p + 1 played;
+  // worked back from p = cap − 1 (all played) to p = 0.
+  let after = Array.from({ length: cap + 1 }, (_, a) => a);
+  for (let p = cap - 1; p >= 0; p -= 1) {
+    const now = after.slice();
+    for (let a = p + 1; a <= cap; a += 1) {
+      const added = Math.min(more, cap - a);
+      now[a] = q * after[a + added]! + (1 - q) * after[a]!;
+    }
+    after = now;
+  }
+  return after[start]!;
+}
+
 export interface SlotReturn {
   /** The Total Bet the amounts are rounded at, or null for none. */
   bet: number | null;
@@ -147,10 +182,13 @@ export function slotReturn(maths: SlotMaths, bet?: number): SlotReturn {
       maths.bonusRewards.length) *
     maths.bonusRewards.reduce((sum, reward) => sum + share(reward), 0);
   const spin = lines + bonusChance * bonusWorth;
-  const growth = maths.retriggerCount * freeSpinsChance;
-  const freeSpinsPerFeature =
-    growth < 1 ? maths.freeSpinCount / (1 - growth) : Infinity;
-  const freeSpins = freeSpinsChance * freeSpinsPerFeature * spin;
+  const perFeature = freeSpinsPerFeature(
+    maths.freeSpinCount,
+    maths.retriggerCount,
+    maths.maxFreeSpins,
+    freeSpinsChance
+  );
+  const freeSpins = freeSpinsChance * perFeature * spin;
   return {
     bet: bet ?? null,
     lines,
@@ -160,7 +198,7 @@ export function slotReturn(maths: SlotMaths, bet?: number): SlotReturn {
     lineHit: 1 - (1 - lineWin) ** LINES,
     freeSpinsChance,
     bonusChance,
-    freeSpinsPerFeature,
+    freeSpinsPerFeature: perFeature,
     bonusWorth,
   };
 }

@@ -23,11 +23,13 @@ import {
 import { GameInformation } from "./Information";
 import { box, consoleSpacing, layout, uiScale, type Rect } from "./layout";
 import { PaytablePanel } from "./Paytable";
+import { tutorialLauncherId } from "./Tutorial";
 import { Art, UiImage, useGameSession } from "./session";
 import { scaleSprite, ui, type ButtonFrames, type UiSprite } from "./sprites";
 
 export type ArtworkButtonProps = Pick<
   ButtonHTMLAttributes<HTMLButtonElement>,
+  | "id"
   | "onClick"
   | "onPointerEnter"
   | "onPointerLeave"
@@ -146,7 +148,14 @@ export function ArtworkButton({
 
 type ToggleArtworkButtonProps = Pick<
   ArtworkButtonProps,
-  "label" | "frames" | "rect" | "onClick" | "disabled" | "title" | "activity"
+  | "id"
+  | "label"
+  | "frames"
+  | "rect"
+  | "onClick"
+  | "disabled"
+  | "title"
+  | "activity"
 > & { active: boolean };
 
 /**
@@ -252,12 +261,13 @@ function AnimatedAmount({
   value,
   balance = false,
   winHighlight = false,
-  winEvent,
+  winEvent = 0,
 }: {
   value: number;
   balance?: boolean;
   winHighlight?: boolean;
-  winEvent?: object | null;
+  /** Counts the wins to highlight; each new count starts the highlight. */
+  winEvent?: number;
 }) {
   const node = useRef<HTMLParagraphElement>(null);
   const target = Math.round(value);
@@ -325,22 +335,22 @@ function AnimatedAmount({
   }, [target, winHighlight]);
   useLayoutEffect(() => {
     const element = node.current;
-    if (!element || !winHighlight || target <= 0 || document.hidden) return;
-    const normal = getComputedStyle(element).color;
+    if (!element || !winHighlight || winEvent === 0) return;
+    const normal = "var(--game-white)";
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     // The Information and Paytable headings' cream; no glow.
     const emphasis = element.animate(
       [
-        { color: normal, offset: 0 },
-        { color: "var(--game-cream)", offset: reduced ? 0 : 0.08 },
-        { color: "var(--game-cream)", offset: 0.8 },
+        { color: normal, offset: 0, easing: "ease-out" },
+        { color: "var(--game-cream)", offset: reduced ? 0 : 0.04 },
+        { color: "var(--game-cream)", offset: 0.9, easing: "ease-in-out" },
         { color: normal, offset: 1 },
       ],
-      { duration: 1800, easing: "ease-in-out" }
+      { duration: 2000, easing: "linear" }
     );
     emphasis.id = "win-value-highlight";
     return () => emphasis.cancel();
-  }, [target, winHighlight, winEvent]);
+  }, [winHighlight, winEvent]);
   return (
     <p
       ref={node}
@@ -404,24 +414,20 @@ function BalanceDisplay() {
 }
 
 function WinDisplay() {
-  const { state, presentation, t } = useGameSession();
+  const { state, winEvent, t } = useGameSession();
   return (
     <Readout
       rect={layout.win}
       sprite={ui.panels.win}
       label={t("sprint-royale.console.win")}
     >
-      <AnimatedAmount
-        value={state.preview === null ? state.win : presentation.win}
-        winHighlight
-        winEvent={state.outcome}
-      />
+      <AnimatedAmount value={state.win} winHighlight winEvent={winEvent} />
     </Readout>
   );
 }
 
 function BetControls() {
-  const { state, actions, t } = useGameSession();
+  const { state, actions, t, tutorial, testingTool } = useGameSession();
   const invalid =
     state.betDraft !== null && parseBetInput(state.betDraft) === null;
   const steppedBet =
@@ -429,6 +435,8 @@ function BetControls() {
       ? state.bet
       : normalizeBetInput(state.betDraft, state.bet);
   const locked =
+    (tutorial.active && !tutorial.canEditBet) ||
+    testingTool.active ||
     state.status !== "idle" ||
     state.autoplay ||
     state.freeSpins !== null ||
@@ -539,7 +547,7 @@ function TurboButton() {
 }
 
 function SpinButton() {
-  const { state, actions, t } = useGameSession();
+  const { state, actions, t, tutorial, testingTool } = useGameSession();
   const busy = state.status !== "idle";
   const bonusPending = state.bonus !== null || state.bonusQueue > 0;
   const bet = pendingBet(state.bet, state.betDraft);
@@ -551,9 +559,11 @@ function SpinButton() {
       rect={layout.spin}
       zIndex={28}
       activity
-      onClick={() => actions.spin()}
+      onClick={() => (tutorial.active ? tutorial.spin() : actions.spin())}
       aria-busy={busy}
       disabled={
+        (tutorial.active && !tutorial.canSpin) ||
+        testingTool.active ||
         busy ||
         state.autoplay ||
         state.freeSpins !== null ||
@@ -561,29 +571,36 @@ function SpinButton() {
         !affordable
       }
       title={t(
-        bonusPending
-          ? "sprint-royale.spin.bonus"
-          : state.freeSpins
-            ? "sprint-royale.spin.free"
-            : busy
-              ? "sprint-royale.spin.busy"
-              : "sprint-royale.spin.ready"
+        tutorial.active
+          ? "sprint-royale.tutorial.spinTitle"
+          : testingTool.active
+            ? "sprint-royale.dev.spinTitle"
+            : bonusPending
+              ? "sprint-royale.spin.bonus"
+              : state.freeSpins
+                ? "sprint-royale.spin.free"
+                : busy
+                  ? "sprint-royale.spin.busy"
+                  : "sprint-royale.spin.ready"
       )}
     />
   );
 }
 
 function AutoSpinButton() {
-  const { state, actions, t } = useGameSession();
+  const { state, actions, t, tutorial, testingTool } = useGameSession();
   const [open, setOpen] = useState(false);
   const region = useRef<HTMLDivElement>(null);
   const launcher = useRef<HTMLDivElement>(null);
   const running = state.autoplay || state.autoplayStopping;
   const blocked =
+    tutorial.active ||
+    testingTool.active ||
     state.status !== "idle" ||
     state.freeSpins !== null ||
     state.bonus !== null ||
     state.bonusQueue > 0;
+  const showSelection = open && !running && !blocked;
   const showPanel = open && (running || !blocked);
   const bet = pendingBet(state.bet, state.betDraft);
   const focusLauncher = () =>
@@ -615,10 +632,7 @@ function AutoSpinButton() {
 
   function select(count: AutoplayCount) {
     // The controller checks the balance and the bet again at the time.
-    if (actions.startAutoplay(count)) {
-      setOpen(false);
-      focusLauncher();
-    }
+    if (actions.startAutoplay(count)) setOpen(false);
   }
   const total = state.autoplayTotal;
   const selectedArt = (autoplayOptions as readonly number[]).includes(total)
@@ -633,7 +647,7 @@ function AutoSpinButton() {
           rect={layout.autoplay}
           activity
           onClick={() => setOpen((value) => !value)}
-          active={running || showPanel}
+          active={running || showSelection}
           disabled={!running && (blocked || !Number.isFinite(bet))}
         />
       </div>
@@ -658,15 +672,10 @@ function AutoSpinButton() {
           )}
         >
           <div className="autoplay-heading">
-            <h2>
-              {t(
-                running
-                  ? "sprint-royale.autoplay.running"
-                  : "sprint-royale.autoplay.title"
-              )}
-            </h2>
+            <h2>{t("sprint-royale.autoplay.title")}</h2>
             <button
               type="button"
+              className="sprint-text-button"
               aria-label={t("sprint-royale.autoplay.close")}
               onClick={() => {
                 setOpen(false);
@@ -700,7 +709,8 @@ function AutoSpinButton() {
               </div>
               <button
                 type="button"
-                className="autoplay-stop"
+                className="autoplay-stop sprint-text-button"
+                aria-label={t("sprint-royale.autoplay.stopLabel")}
                 onClick={actions.stopAutoplay}
                 disabled={state.autoplayStopping}
               >
@@ -769,11 +779,12 @@ function PaytableButton() {
   const { state, actions, t, portal } = useGameSession();
   return (
     <>
-      <ArtworkButton
+      <ToggleArtworkButton
+        id="sprint-royale-paytable"
         label={t("sprint-royale.control.paytable")}
         frames={ui.buttons.paytable}
         rect={layout.paytable}
-        labeled
+        active={false}
         activity
         onClick={(event) => {
           launcher.current = event.currentTarget;
@@ -806,17 +817,12 @@ function InformationButton() {
   const [open, setOpen] = useState(false);
   const launcher = useRef<HTMLButtonElement | null>(null);
   const { state, t, portal } = useGameSession();
-  // One more header slot before Sound; the others keep their places.
-  const rect = {
-    ...layout.sound,
-    x: layout.sound.x - (layout.settings.x - layout.sound.x),
-  };
   return (
     <>
       <ArtworkButton
         label={t("sprint-royale.control.information")}
         frames={ui.buttons.information}
-        rect={rect}
+        rect={layout.information}
         zIndex={31}
         disabled={
           state.status !== "idle" ||
@@ -910,10 +916,34 @@ function GameLogo() {
   );
 }
 
+function TutorialButton() {
+  const { tutorial, t } = useGameSession();
+  return (
+    <ArtworkButton
+      id={tutorialLauncherId}
+      label={t("sprint-royale.tutorial.launcher")}
+      frames={ui.buttons.tutorial}
+      rect={layout.tutorial}
+      zIndex={32}
+      aria-expanded={tutorial.active}
+      disabled={!tutorial.active && !tutorial.canEnter}
+      title={t(
+        tutorial.active
+          ? "sprint-royale.tutorial.launcher.active"
+          : tutorial.canEnter
+            ? "sprint-royale.tutorial.launcher.ready"
+            : "sprint-royale.tutorial.launcher.busy"
+      )}
+      onClick={tutorial.begin}
+    />
+  );
+}
+
 export function GameHeader() {
   return (
     <>
       <GameLogo />
+      <TutorialButton />
       <InformationButton />
       <SoundButton />
       <SettingsButton />

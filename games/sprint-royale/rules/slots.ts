@@ -152,11 +152,7 @@ export function evaluateWins(
     ? "bonus"
     : freeSpinsActivated
       ? "free-spins"
-      : totalWin >= bet * RULES.bigWinBetMultiple
-        ? "big-win"
-        : totalWin > 0
-          ? "winning"
-          : "base";
+      : lineWinPresentation(totalWin, bet);
   return {
     wins,
     highlights: [...cells.values()],
@@ -166,6 +162,15 @@ export function evaluateWins(
     freeSpinsActivated,
     freeSpinCount: freeSpinsActivated ? RULES.freeSpinCount : 0,
   };
+}
+
+/** The presentation the line wins alone call for: Big Win, a win, or none. */
+export function lineWinPresentation(
+  totalWin: number,
+  bet: number
+): PresentationId {
+  if (totalWin >= bet * RULES.bigWinBetMultiple) return "big-win";
+  return totalWin > 0 ? "winning" : "base";
 }
 
 export type BonusBoard = readonly [number, number, number, number, number];

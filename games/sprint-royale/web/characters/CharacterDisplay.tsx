@@ -2,67 +2,33 @@
 // Lina and Hanea beside the cabinet: the flat portrait, with the sprite-sheet
 // animation drawn over it on a canvas (slots-demo's character display). In
 // the base game they animate only after a spell of inactivity; a win or a
-// feature plays its sequence twice. Development builds can switch to the CSS
-// body-dip animation or a static portrait.
-import {
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useSyncExternalStore,
-  type RefObject,
-} from "react";
-import { PRESENTATION_IDS, type PresentationId } from "../../rules/slots";
-import {
-  characterIds,
-  characterMotion,
-  characterMotionVariation,
-  characterPlayback,
-  developmentPreview,
-  type CharacterId,
-  type CharacterMotionSequence,
-} from "../config";
+// feature plays its sequence for as long as its presentation lasts.
+import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import type { PresentationId } from "../../rules/slots";
+import { characterIds, type CharacterId } from "../config";
 import { box, type Rect } from "../layout";
 import { useGameSession, UiImage } from "../session";
 import { ui } from "../sprites";
 import {
   characterAnimation,
   characterFrameAtTime,
+  characterSpriteLayout,
   sheetSlot,
   type CharacterAnimation,
 } from "./atlas";
 
-export type CharacterAnimationMode = "sprite-sheet" | "css" | "static";
-
-// The development setting, shared by both portraits and the preview's select.
-let mode: CharacterAnimationMode = "sprite-sheet";
-const modeListeners = new Set<() => void>();
-const subscribeMode = (listener: () => void) => {
-  modeListeners.add(listener);
-  return () => {
-    modeListeners.delete(listener);
-  };
-};
-const modeSnapshot = (): CharacterAnimationMode =>
-  developmentPreview ? mode : "sprite-sheet";
-const spriteSheet = (): CharacterAnimationMode => "sprite-sheet";
-
-export function setCharacterAnimationMode(value: CharacterAnimationMode) {
-  if (!developmentPreview) return;
-  mode = value;
-  modeListeners.forEach((listener) => listener());
-}
-
-export const useCharacterAnimationMode = () =>
-  useSyncExternalStore(subscribeMode, modeSnapshot, spriteSheet);
-
 const images = new Map<string, Promise<HTMLImageElement>>();
 
 /** Decodes a sheet once and keeps it: no decoding during playback. */
-function loadSheet(src: string): Promise<HTMLImageElement> {
+function loadSheet(
+  src: string,
+  priority: "auto" | "low" = "auto"
+): Promise<HTMLImageElement> {
   const existing = images.get(src);
   if (existing) return existing;
   const promise = new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
+    image.fetchPriority = priority;
     image.onload = () => {
       image.decode().then(() => resolve(image), reject);
     };
@@ -76,6 +42,14 @@ function loadSheet(src: string): Promise<HTMLImageElement> {
   images.set(src, promise);
   return promise;
 }
+
+const preloadOrder: readonly PresentationId[] = [
+  "base",
+  "winning",
+  "big-win",
+  "free-spins",
+  "bonus",
+];
 
 const noSubscription = () => () => {};
 const notIdle = () => false;
@@ -94,7 +68,6 @@ function useCharacterSprite(
   animation: CharacterAnimation | null,
   sheet: string | null,
   enabled: boolean,
-  cycles: number | undefined,
   preload: readonly string[],
   /** The portrait under the canvas, hidden while the canvas draws. */
   portrait: string | null
@@ -105,7 +78,7 @@ function useCharacterSprite(
 
   useLayoutEffect(() => {
     for (const src of preloads.split("\n"))
-      if (src) void loadSheet(src).catch(() => {});
+      if (src) void loadSheet(src, "low").catch(() => {});
   }, [preloads]);
 
   useLayoutEffect(() => {
@@ -130,7 +103,6 @@ function useCharacterSprite(
     let elapsed = 0;
     let displayed = -1;
     let image: HTMLImageElement | undefined;
-    let completed = false;
 
     function draw(index: number) {
       if (!context || !canvas || !image || !animation || index === displayed)
@@ -155,21 +127,9 @@ function useCharacterSprite(
       if (disposed || !animation) return;
       if (lastTime !== undefined) elapsed += now - lastTime;
       lastTime = now;
-      const completedCycles = Math.floor(elapsed / animation.duration);
-      const cycleCount = String(
-        cycles === undefined
-          ? completedCycles
-          : Math.min(cycles, completedCycles)
-      );
+      const cycleCount = String(Math.floor(elapsed / animation.duration));
       if (canvas && canvas.dataset.completedCycles !== cycleCount)
         canvas.dataset.completedCycles = cycleCount;
-      if (cycles !== undefined && completedCycles >= cycles) {
-        completed = true;
-        draw(animation.frames.length - 1);
-        if (canvas) canvas.dataset.playback = "completed";
-        request = undefined;
-        return;
-      }
       draw(characterFrameAtTime(animation, elapsed));
       request = requestAnimationFrame(tick);
     }
@@ -178,10 +138,6 @@ function useCharacterSprite(
       request = undefined;
       lastTime = undefined;
       if (!canvas || !image || disposed) return;
-      if (completed) {
-        canvas.dataset.playback = "completed";
-        return;
-      }
       if (preference.matches) draw(0);
       canvas.dataset.playback = preference.matches
         ? "reduced-motion"
@@ -219,82 +175,8 @@ function useCharacterSprite(
       showFallback(true);
       canvas.dataset.playback = "stopped";
     };
-  }, [animation, sheet, enabled, cycles, portrait]);
+  }, [animation, sheet, enabled, portrait]);
   return { canvasRef, fallbackRef };
-}
-
-/** CSS transforms through the Web Animations API, for the CSS mode. */
-function useCharacterMotion(
-  imageRef: RefObject<HTMLImageElement | null>,
-  character: CharacterId,
-  state: PresentationId,
-  enabled: boolean,
-  maximumTravel: number,
-  portrait: string | null
-) {
-  useLayoutEffect(() => {
-    const image = imageRef.current;
-    if (!image) return;
-    image.style.transform = "none";
-    if (!enabled) return;
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const variation = characterMotionVariation[character];
-    let animation: Animation | undefined;
-    let disposed = false;
-
-    function play(sequence: CharacterMotionSequence, entrance: boolean) {
-      if (!image || disposed || preference.matches) return;
-      const current = image.animate(
-        sequence.beats.map(([offset, dip]) => ({
-          offset,
-          transform: `translateY(${Math.min(maximumTravel, dip * variation.amplitude)}px)`,
-          easing: "cubic-bezier(0.37, 0, 0.63, 1)",
-        })),
-        {
-          id: `character:${character}:${state}:${entrance ? "entrance" : "loop"}`,
-          duration: sequence.duration * variation.pace,
-          iterations: entrance ? 1 : Infinity,
-          delay: entrance ? variation.delay : 0,
-          fill: "both",
-        }
-      );
-      animation = current;
-      if (document.hidden) current.pause();
-      if (entrance)
-        current.onfinish = () => {
-          if (disposed || animation !== current) return;
-          current.onfinish = null;
-          current.cancel();
-          play(characterMotion[state].loop, false);
-        };
-    }
-    function stop() {
-      if (animation) {
-        animation.onfinish = null;
-        animation.cancel();
-        animation = undefined;
-      }
-    }
-    function onPreference() {
-      stop();
-      if (image) image.style.transform = "none";
-      if (!preference.matches) play(characterMotion[state].entrance, true);
-    }
-    function onVisibility() {
-      if (document.hidden) animation?.pause();
-      else if (!preference.matches) animation?.play();
-    }
-    play(characterMotion[state].entrance, true);
-    document.addEventListener("visibilitychange", onVisibility);
-    preference.addEventListener("change", onPreference);
-    return () => {
-      disposed = true;
-      stop();
-      image.style.transform = "none";
-      document.removeEventListener("visibilitychange", onVisibility);
-      preference.removeEventListener("change", onPreference);
-    };
-  }, [imageRef, character, state, enabled, maximumTravel, portrait]);
 }
 
 type CharacterDisplayProps = {
@@ -302,6 +184,8 @@ type CharacterDisplayProps = {
   figure: Rect;
   plinth: Rect;
   presentationId: PresentationId;
+  /** The player has entered the game (past the welcome screen). */
+  entered: boolean;
 };
 
 export function CharacterDisplay({
@@ -309,45 +193,29 @@ export function CharacterDisplay({
   figure,
   plinth,
   presentationId,
+  entered,
 }: CharacterDisplayProps) {
   const { atlases, art, t } = useGameSession();
-  const animationMode = useCharacterAnimationMode();
-  const spriteMode = animationMode === "sprite-sheet";
-  const idle = useCharacterInactivity(spriteMode && presentationId === "base");
+  const idle = useCharacterInactivity(entered && presentationId === "base");
   const animation = useMemo(
     () => characterAnimation(atlases, character, presentationId),
     [atlases, character, presentationId]
   );
   const sheet = art(sheetSlot(character, presentationId));
-  const preload = spriteMode
-    ? characterIds.flatMap((id) =>
-        PRESENTATION_IDS.map((state) => art(sheetSlot(id, state)) ?? "")
-      )
-    : [];
+  // Each state's sheets in order of need, Base first, at low priority.
+  const preload = preloadOrder.flatMap((state) =>
+    characterIds.map((id) => art(sheetSlot(id, state)) ?? "")
+  );
   const portrait = art(`character-${character}`);
   const { canvasRef, fallbackRef } = useCharacterSprite(
     animation,
     sheet,
-    spriteMode && (presentationId !== "base" || idle),
-    presentationId === "base"
-      ? undefined
-      : characterPlayback.eventAnimationCycles,
+    entered && (presentationId !== "base" || idle),
     preload,
     portrait
   );
-  const maximumTravel = Math.max(
-    0,
-    Math.min(plinth.height / 2 - 2, figure.height * 0.04)
-  );
-  useCharacterMotion(
-    fallbackRef,
-    character,
-    presentationId,
-    animationMode === "css",
-    maximumTravel,
-    portrait
-  );
   const size = animation?.size ?? { w: figure.width, h: figure.height };
+  const spriteLayout = characterSpriteLayout(character, figure, size);
 
   return (
     <>
@@ -364,7 +232,6 @@ export function CharacterDisplay({
         className="pointer-events-none m-0"
         style={box(figure, 10)}
         data-character={character}
-        data-animation-mode={animationMode}
       >
         {portrait ? (
           // The host's cached blob URL: next/image has nothing to optimise.
@@ -391,12 +258,8 @@ export function CharacterDisplay({
           aria-hidden="true"
           style={{
             position: "absolute",
-            left: "50%",
-            bottom: 0,
-            width: (figure.height * size.w) / size.h,
-            height: figure.height,
+            ...spriteLayout,
             maxWidth: "none",
-            transform: "translateX(-50%)",
             visibility: "hidden",
           }}
         />

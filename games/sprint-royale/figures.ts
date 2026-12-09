@@ -105,6 +105,14 @@ function levers(): (string | number)[][] {
       "retriggerCount",
       RULES.freeSpinRetriggerCount
     ),
+    [
+      "Free Spins one feature can award in all",
+      "`RULES.maxFreeSpinsPerFeature`",
+      count(RULES.maxFreeSpinsPerFeature),
+      "5",
+      rtpWith({ maxFreeSpins: RULES.maxFreeSpinsPerFeature - 5 }),
+      rtpWith({ maxFreeSpins: RULES.maxFreeSpinsPerFeature + 5 }),
+    ],
     step(
       "Scatters that start Free Spins",
       "`RULES.scatterSymbols`",
@@ -212,7 +220,7 @@ export function figures(): Figures {
           [
             "Free Spins",
             `${RULES.scatterSymbols} or more ${name("scatter")} anywhere`,
-            `${RULES.freeSpinCount} spins at the locked Total Bet; ${RULES.scatterSymbols} or more during them add ${RULES.freeSpinRetriggerCount}`,
+            `${RULES.freeSpinCount} spins at the locked Total Bet; ${RULES.scatterSymbols} or more during them add ${RULES.freeSpinRetriggerCount}, up to ${RULES.maxFreeSpinsPerFeature} in all`,
           ],
           [
             "Sprint Finish",

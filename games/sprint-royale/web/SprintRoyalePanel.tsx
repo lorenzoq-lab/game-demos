@@ -1,10 +1,13 @@
 "use client";
 // Sprint Royale's panel (slots-demo's SlotGame on the panel contract): the
-// stadium, the 1712×912 stage scaled to fit, Lina and Hanea, the cabinet and
-// its console, the features, the dialogs and the mock chat. The server deals
-// every spin and pays it; the panel animates what it is shown and tells the
-// server when the reels have landed (settle).
+// welcome screen, the stadium, the 1712×912 stage scaled to fit, Lina and
+// Hanea, the cabinet and its console, the features, the dialogs, the
+// tutorial and the mock chat. The server deals every spin and pays it; the
+// panel animates what it is shown and tells the server when the reels have
+// landed (settle). The tutorial and the development testing tool play on a
+// practice table in the browser instead (sandbox.ts), with practice chips.
 import {
+  type CSSProperties,
   useCallback,
   useEffect,
   useMemo,
@@ -14,25 +17,23 @@ import {
 } from "react";
 import type { PanelAssets, PanelProps } from "@game-demos/shared/panel";
 import { ART, SOUNDS } from "../assets/files";
-import { OPENING_REELS } from "../rules/config";
+import { OPENING_REELS, RULES } from "../rules/config";
 import type { SlotsView } from "../rules/view";
 import { createGameAudio } from "./audio/game-audio";
 import type { AudioId } from "./audio/adapter";
 import type { Atlases } from "./characters/atlas";
 import { CharacterDisplay } from "./characters/CharacterDisplay";
 import { TracksideChat } from "./chat/TracksideChat";
-import { developmentPreview } from "./config";
+import { developmentTools } from "./config";
 import { GameControls, GameHeader, StatusReadout } from "./Controls";
-import { createSlotGameController } from "./controller";
-import { StateSelector } from "./Dev";
+import { DeveloperTools } from "./Dev";
+import { CabinetWinOverlay } from "./Effects";
+import { createFirstScreenFiles, useFirstScreen } from "./entry";
 import { BonusFeature, FreeSpinsStatus } from "./Features";
 import { loadAtlases, loadChatFonts } from "./files";
 import { box, layout, stage, uiScale } from "./layout";
-import {
-  getPresentation,
-  isPresentationId,
-  type Presentation,
-} from "./presentations";
+import { presentationOverlays, type Presentation } from "./presentations";
+import { useSandbox } from "./sandbox";
 import {
   Art,
   GameSession,
@@ -40,27 +41,83 @@ import {
   useGameSession,
   type Session,
 } from "./session";
-import { scaleSprite, ui } from "./sprites";
-import { ReelPresentation } from "./States";
+import { cssArt, scaleSprite, ui } from "./sprites";
+import { ReelPresentation, usePresentationTransition } from "./States";
+import { TutorialCoach } from "./Tutorial";
+import { WelcomeScreen } from "./Welcome";
 import "./sprint-royale.css";
 
 const noAtlases: Atlases = {};
 
 /** The cabinet, its reels and the state over them. */
 function SlotMachine({ presentation }: { presentation: Presentation }) {
+  const transition = usePresentationTransition(presentation);
+  const { state } = useGameSession();
+  const outcome = state.outcome?.presentationId;
+  // From the payment through the exit back to Base.
+  const showOverlay =
+    !state.spin &&
+    state.reelSpinId !== null &&
+    (outcome === "winning" || outcome === "big-win") &&
+    (presentation.id === outcome ||
+      (presentation.id === "base" &&
+        transition.phase === "exit" &&
+        transition.current.id === outcome));
   return (
     <>
-      <ReelPresentation presentation={presentation} />
+      <ReelPresentation presentation={presentation} transition={transition} />
       <div className="pointer-events-none" style={box(layout.cabinet, 20)}>
         <UiImage sprite={scaleSprite(ui.reels.cabinet, uiScale)} />
+        {showOverlay ? (
+          <CabinetWinOverlay
+            key={`${state.reelSpinId}:${outcome}`}
+            kind={outcome}
+          />
+        ) : null}
       </div>
       <StatusReadout />
     </>
   );
 }
 
-function GameStage() {
-  const { presentation } = useGameSession();
+/** One session's stage: remounted when the session changes. */
+function SessionStage() {
+  const { presentation, state, entered } = useGameSession();
+  // An open Sprint Finish leads the characters, then the result on show,
+  // then the Free Spins still running.
+  const characterState = state.bonus
+    ? "bonus"
+    : presentation.id !== "base"
+      ? presentation.id
+      : state.freeSpins
+        ? "free-spins"
+        : "base";
+  return (
+    <>
+      <GameHeader />
+      <CharacterDisplay
+        character="lina"
+        figure={layout.lina}
+        plinth={layout.linaPlinth}
+        presentationId={characterState}
+        entered={entered}
+      />
+      <CharacterDisplay
+        character="hanea"
+        figure={layout.hanea}
+        plinth={layout.haneaPlinth}
+        presentationId={characterState}
+        entered={entered}
+      />
+      <SlotMachine presentation={presentation} />
+      <FreeSpinsStatus />
+      <BonusFeature />
+      <GameControls />
+    </>
+  );
+}
+
+function GameStage({ sessionKey }: { sessionKey: number }) {
   const canvas = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = canvas.current;
@@ -77,29 +134,19 @@ function GameStage() {
     <div
       ref={canvas}
       className="game-canvas"
-      style={{
-        width: stage.width,
-        height: stage.height,
-        transform: `translate(-50%, -50%) scale(min(100cqw / ${stage.width}px, 100cqh / ${stage.height}px))`,
-      }}
+      style={
+        {
+          width: stage.width,
+          height: stage.height,
+          "--game-stage-height": `${stage.height}px`,
+          // The tutorial narrows the stage to make room for its card.
+          "--game-stage-scale": `min(var(--tutorial-stage-width, 100cqw) / ${stage.width}px, 100cqh / var(--game-stage-height))`,
+          transform: "translate(-50%, -50%) scale(var(--game-stage-scale))",
+        } as CSSProperties
+      }
     >
-      <GameHeader />
-      <CharacterDisplay
-        character="lina"
-        figure={layout.lina}
-        plinth={layout.linaPlinth}
-        presentationId={presentation.id}
-      />
-      <CharacterDisplay
-        character="hanea"
-        figure={layout.hanea}
-        plinth={layout.haneaPlinth}
-        presentationId={presentation.id}
-      />
-      <SlotMachine presentation={presentation} />
-      <FreeSpinsStatus />
-      <BonusFeature />
-      <GameControls />
+      <SessionStage key={sessionKey} />
+      <TutorialCoach />
       <TracksideChat
         launcherRect={{
           x: layout.console.x - 12,
@@ -173,11 +220,6 @@ function useLoaded<T>(
   return value;
 }
 
-const previewFromUrl = () =>
-  developmentPreview
-    ? new URLSearchParams(window.location.search).get("state")
-    : null;
-
 export function SprintRoyalePanel({
   view,
   balance,
@@ -187,18 +229,18 @@ export function SprintRoyalePanel({
   assets,
 }: PanelProps<SlotsView>) {
   const source = useSoundSource(assets);
-  const [{ controller, audio }] = useState(() => {
-    const audio = createGameAudio(source);
-    const controller = createSlotGameController({
-      onEvent: (event) => audio.handleEvent(event),
-    });
-    return { controller, audio };
-  });
-  const state = useSyncExternalStore(
-    controller.subscribe,
-    controller.getSnapshot,
-    controller.getSnapshot
+  // Sound waits for Play: a click lets the browser start it.
+  const [audio] = useState(() =>
+    createGameAudio(source, { deferPlayback: true })
   );
+  const seated = view.yourSeat !== -1;
+  const sandbox = useSandbox({
+    audio,
+    t,
+    seated,
+    developmentTools,
+  });
+  const { normal, controller, state, winEvent, symbolBurst } = sandbox;
   const audioState = useSyncExternalStore(
     audio.subscribe,
     audio.getSnapshot,
@@ -207,31 +249,27 @@ export function SprintRoyalePanel({
   const atlases = useLoaded(loadAtlases, assets, noAtlases);
   const [portal, setPortal] = useState<HTMLElement | null>(null);
 
+  // The real table: its controller follows the host's view and sends the
+  // player's actions, whatever session is on show.
   useEffect(() => {
-    controller.mount();
+    normal.controller.mount();
     audio.mount();
     return () => {
       audio.dispose();
-      controller.dispose();
+      normal.controller.dispose();
     };
-  }, [controller, audio]);
+  }, [normal, audio]);
   useEffect(() => {
-    controller.connect({ act, t });
-  }, [controller, act, t]);
+    normal.controller.connect({ act, t });
+  }, [normal, act, t]);
   useEffect(() => {
-    controller.sync(view, balance);
-  }, [controller, view, balance]);
+    normal.controller.sync(view, balance);
+  }, [normal, view, balance]);
   useEffect(() => {
     void loadChatFonts(assets);
     // Once: the fonts are the same for every skin.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the first assets are enough: fonts don't change with the skin
   }, []);
-  useEffect(() => {
-    // Development builds only: ?state=<id> opens on a preview.
-    const preview = previewFromUrl();
-    if (isPresentationId(preview) && preview !== "base")
-      controller.preview(preview);
-  }, [controller]);
 
   // A seat is taken as soon as there is one: the slot machine is the seat.
   // A refused sit is shown with its reason and asked again only on a click.
@@ -249,32 +287,88 @@ export function SprintRoyalePanel({
 
   const reels = state.reels.length ? state.reels : OPENING_REELS;
   const presentation = useMemo<Presentation>(() => {
-    if (state.preview !== null) return getPresentation(state.preview);
-    const preset = getPresentation(state.presentationId);
-    const base = state.presentationId === "base";
+    const id = state.presentationId;
+    const base = id === "base";
     const common = {
+      id,
       reels,
       win: state.win,
-      gameplay: true,
       highlights: base ? [] : (state.outcome?.highlights ?? []),
       winningLines: base ? [] : (state.outcome?.wins ?? []),
     };
-    return preset.overlay === "free-spins"
+    const overlay = presentationOverlays[id];
+    return overlay === "free-spins"
       ? {
-          ...preset,
           ...common,
-          freeSpins: state.outcome?.freeSpinCount ?? preset.freeSpins,
+          overlay,
+          freeSpins: state.outcome?.freeSpinCount ?? RULES.freeSpinCount,
         }
-      : { ...preset, ...common };
-  }, [state.preview, state.presentationId, reels, state.win, state.outcome]);
+      : { ...common, overlay };
+  }, [state.presentationId, reels, state.win, state.outcome]);
 
-  const art = useCallback(
+  const fileOf = useCallback(
     (name: string): string | null => {
       const key = ART[name];
       return key ? assets.file(key) : null;
     },
     [assets]
   );
+  // The way in: the stage is prepared behind the welcome screen, from the
+  // page's load or Play, whichever comes first.
+  const [firstScreen] = useState(createFirstScreenFiles);
+  const art = useCallback(
+    (name: string): string | null => {
+      firstScreen.record(name);
+      return fileOf(name);
+    },
+    [firstScreen, fileOf]
+  );
+  const [preparing, setPreparing] = useState(false);
+  const [playRequested, setPlayRequested] = useState(false);
+  const stageRoot = useRef<HTMLDivElement>(null);
+  const { progress, attempt, retry } = useFirstScreen({
+    stage: stageRoot,
+    preparing,
+    files: firstScreen,
+    art: fileOf,
+    problem: assets.problem,
+  });
+  const entered = playRequested && progress.status === "ready";
+  const entry = entered
+    ? "game"
+    : !playRequested
+      ? "welcome"
+      : progress.status === "error"
+        ? "error"
+        : "loading";
+  useEffect(() => {
+    const prepare = () => setPreparing(true);
+    // The welcome screen's own artwork first; an early Play starts at once.
+    if (document.readyState === "complete") {
+      const frame = requestAnimationFrame(prepare);
+      return () => cancelAnimationFrame(frame);
+    }
+    window.addEventListener("load", prepare, { once: true });
+    return () => window.removeEventListener("load", prepare);
+  }, []);
+  useEffect(() => {
+    if (progress.status === "ready") audio.prefetchEssential();
+  }, [audio, progress.status]);
+  function enterGame() {
+    if (playRequested) return;
+    audio.startFromGesture();
+    setPlayRequested(true);
+    setPreparing(true);
+  }
+
+  const url = useCallback((key: string) => assets.url(key), [assets]);
+  // Sprites the stylesheets draw as backgrounds, as var(--sr-<slot>).
+  const effectArt = Object.fromEntries(
+    cssArt.map((name) => {
+      const file = fileOf(name);
+      return [`--sr-${name}`, file ? `url("${file}")` : "none"];
+    })
+  ) as CSSProperties;
 
   const session: Session = {
     state,
@@ -284,10 +378,17 @@ export function SprintRoyalePanel({
     presentation,
     t,
     art,
+    url,
+    symbolBurst,
+    winEvent,
     atlases,
     portal,
+    entered,
+    tutorial: sandbox.tutorial,
+    testingTool: sandbox.testingTool,
+    reportVisualReady: sandbox.reportVisualReady,
+    reportReelReveal: sandbox.reportReelReveal,
   };
-  const seated = view.yourSeat !== -1;
 
   return (
     <GameSession.Provider value={session}>
@@ -295,6 +396,8 @@ export function SprintRoyalePanel({
         ref={setPortal}
         className="sprint-royale bg-(color:--game-navy) relative h-dvh min-h-[20rem] w-full overflow-hidden"
         data-testid="sprint-royale.panel"
+        data-entry={entry}
+        style={effectArt}
       >
         <div
           aria-hidden="true"
@@ -305,9 +408,24 @@ export function SprintRoyalePanel({
             className="absolute inset-0 h-full w-full object-cover object-center"
           />
         </div>
-        <div className="game-viewport">
-          <GameStage />
-        </div>
+        {preparing ? (
+          <div
+            key={attempt}
+            ref={stageRoot}
+            className="game-viewport sprint-entry-game"
+            inert={!entered}
+            aria-hidden={!entered}
+          >
+            <GameStage sessionKey={sandbox.sessionKey} />
+          </div>
+        ) : null}
+        {!entered ? (
+          <WelcomeScreen
+            onPlay={enterGame}
+            onRetry={retry}
+            loading={playRequested ? progress : null}
+          />
+        ) : null}
         {!seated ? (
           <div className="bg-(color:--game-navy)/80 text-(color:--game-cream) absolute inset-0 z-[60] flex flex-col items-center justify-center gap-4 text-lg font-bold tracking-wider">
             {error && view.freeSeat !== -1 ? (
@@ -342,7 +460,7 @@ export function SprintRoyalePanel({
             {error}
           </p>
         ) : null}
-        {developmentPreview ? <StateSelector /> : null}
+        {developmentTools && entered ? <DeveloperTools /> : null}
       </div>
     </GameSession.Provider>
   );
