@@ -13,6 +13,10 @@ Setting up a checkout needs no scope (`docs/DEVELOPMENT.md`, section 1): `npm in
 service, the build or the checks. Say "Setup only: no scope needed", do it, and check that `git status` is still
 clean before handing off. Ask for the scope as below once a tracked file would change.
 
+Before the scope, the branch (`docs/DEVELOPMENT.md`, section 10): `npm run env:check` (Claude Code's session hook has
+run it), and `npm run sync` if it says the branch is behind `origin/development`. New work starts its own branch from
+`origin/development`, named `framework/<topic>` or `<slug>/<topic>` for the scope below.
+
 1. Look for the games in the user's request. Only slugs the user named count; "the slots" or "everything" don't.
 2. If there are none, ask before any plan, edit or file-changing command (reading the rules first is fine), and wait:
 
@@ -69,8 +73,8 @@ clean before handing off. Ask for the scope as below once a tracked file would c
    still holds.
 3. Revert anything outside the scope that you changed by mistake, or name it plainly as a mistake if it can't be
    reverted safely. Never leave it unmentioned, and never add a path to `--approved` that the user didn't approve.
-4. Put the result in the hand-off: the scope line and the check's output. The approved changes are their own PR or
-   commit, apart from the game work and before it (`game-change-request`, step 4): list them as such.
+4. Put the result in the hand-off: the branch, the scope line and the check's output. The approved changes are their
+   own branch and PR, apart from the game work and before it (`game-change-request`, step 4): list them as such.
 
 Where `scope:check` can't run (no git), sort `git status --short` by hand against `docs/DEVELOPMENT.md` section 2, and
 check that the lockfile's diff adds no external package.

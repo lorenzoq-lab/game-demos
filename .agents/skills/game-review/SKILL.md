@@ -10,14 +10,14 @@ Read-only: report what you find and change nothing. The rules are `AGENTS.md` an
 ## 1. What is being reviewed
 
 - **The working tree** (the default): `git status --short` and `git diff`, untracked files included.
-- **A commit or a branch:** `git show <commit>` or `git diff main...<branch>`. Apply the same steps to its paths.
+- **A commit or a branch:** `git show <commit>` or `git diff origin/development...<branch>`. Apply the same steps to its paths.
 - **The scope:** the games the change was for, from the user or the work's hand-off. If nobody says, ask.
 
 ## 2. The checks that run
 
 1. `npm run scope:check` (the scope from `.scope.json`; check its approvals against what the user said in the
    conversation), or `-- <slugs | none> --approved <paths and package:names the user approved>`, for the working tree; with `--base <ref> --head <ref>` for a commit (`--base <commit>~1 --head <commit>`) or a branch
-   (`--base <the commit it started from, from git merge-base main <branch>> --head <branch>`). Every path outside the scope or the approvals is a finding. Run it once per
+   (`--base <the commit it started from, from git merge-base origin/development <branch>> --head <branch>`). Every path outside the scope or the approvals is a finding. Run it once per
    commit when framework and game work are meant to be apart: each commit should pass with its own scope.
 2. `npm run check`, which includes `guards:check` (suppressions with no reason, skipped or focused tests, randomness or
    the clock read in an engine, and skills out of step) and `docs:check` (each game's `GAME.md` follows the template
@@ -33,7 +33,7 @@ For each point, name the file and line, or say it is clean:
 1. **Scope:** a shared file under review (`catalog/`, the lockfile, a game's `package.json` or `tsconfig.json`) changes only
    the scope's own lines.
 2. **The split:** framework, sweeping and dependency changes are apart from the game work, each able to pass the
-   checks alone, and ready as its own PR or commit, first (`docs/DEVELOPMENT.md`, section 3). Look for game code inside
+   checks alone, on its own `framework/<topic>` branch and PR, first (`docs/DEVELOPMENT.md`, section 3). Look for game code inside
    a framework change, and framework changes hidden in game commits.
 3. **Approval:** each framework change and package was approved by the user, by name, before it was made.
 4. **Logic and look:** a visual change leaves `rules/` alone; a rules change was asked for, with figures before and

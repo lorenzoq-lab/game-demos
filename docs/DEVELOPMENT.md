@@ -96,10 +96,9 @@ own, apart from the game work, even when the game work needs it:
 - It passes `npm run check` without the game work, and lands first; the game's PR builds on it. Its description says
   which game needs it and why.
 - One approved change per PR, unless the user approved several together as one.
-- Until there are branches and a remote, work is on `main` (AGENTS.md), and a PR means a commit: the framework change
-  is its own commit, made before the game's.
-- Agents commit only when asked. Until then they keep the two apart in the working tree, never mixing a framework
-  change into a game file, and name them separately in the hand-off (section 8), so the split can be made. A file
+- It is a branch of its own, `framework/<topic>`, and a PR into `development`; the game's branch follows (section 10).
+- Agents commit only when asked. Until then they keep the two apart, never mixing a framework change into a game
+  file, and name them separately in the hand-off (section 8), so the split can be made. A file
   holding both (the docs, often) is named, with which lines belong where.
 
 Why: a framework change is reviewed for every game and for VCW; inside a game's PR it gets a game's review. Kept apart,
@@ -168,7 +167,8 @@ reviewer (`game-review`).
 
 Each skill in section 9 follows these steps:
 
-1. **Scope:** set it (section 1).
+1. **Start:** `npm run env:check`, and `npm run sync` if the branch is behind `development`; a new piece of work on
+   its own branch (section 10). **Scope:** set it (section 1).
 2. **Read:** AGENTS.md, this file, the game's `GAME.md` and `NOTES.md`, the game's code and its
    tests. For a port, the source project too.
 3. **Plan:** say what will change, grouped by folder, before changing it. Anything in section 3 is named here, as a
@@ -187,10 +187,11 @@ Each skill in section 9 follows these steps:
 
 Every agent's last message on a piece of work gives:
 
+- **Branch:** its name, and whether it has the latest `origin/development` (section 10).
 - **Scope:** the games it was given.
 - **Scope check:** `npm run scope:check`'s output (`game-scope`): the changed paths, each inside the scope (section 2), or listed as approved
   framework or dependency changes with the user's approval. A path outside both is reverted, or named as a mistake.
-- **The split:** the approved changes as their own PR or commit, listed apart from the game work, with any file that
+- **The split:** the approved changes as their own branch and PR, listed apart from the game work, with any file that
   holds both and which lines go where (section 3).
 - **What changed**, per game, and every deviation and new line-level suppression (section 6); for a change of rules,
   the figures before and after (section 5), and for each `documents` line of the scope check, what was updated.
@@ -209,3 +210,40 @@ only, and keep each stub's `name` and `description` the same as its canonical fi
 
 Skills hold procedure. The rules stay in AGENTS.md and this file, and a skill links to them rather than restating
 them, so they can't drift apart.
+
+## 10. Branches and pull requests
+
+The rules are in AGENTS.md (Git). The workflow is tech-core's branch model: work branches go into `development` by
+pull request; a person releases `development` into `main` (with `staging` between them once there is an environment).
+Agents never commit on, push to or merge into those shared branches.
+
+**At the start of every session and task:**
+
+1. `npm run env:check`. Claude Code's session hook runs it with `--fetch` and prints only what needs doing; other
+   agents run it themselves (`npm run env:check -- --fetch` to measure against the latest `origin/development`).
+2. If it says the branch is behind `origin/development`: `npm run sync`, before anything else. It fetches, then
+   rebases a branch that was never pushed onto `origin/development`, merges `origin/development` into a branch that
+   was (a rebase would need a force push), or fast-forwards `development` itself. It refuses on `main` or `staging`,
+   with uncommitted changes, or mid-rebase, and runs `env:check` afterwards, which says if the packages changed
+   (`npm install`).
+3. On a conflict, `sync` stops and says how to finish (`git rebase --continue` or `git merge --continue`) or undo it
+   (`--abort`). Resolve a conflict only when it is clearly in your own change; otherwise ask the user.
+
+**A new piece of work** starts its own branch from the latest trunk: `git switch -c <name> origin/development`, named
+`framework/<topic>` or `<slug>/<topic>` (`<slug>/new` for a new game). A branch holds one PR's worth of work.
+
+**Framework first.** An approved framework change (section 3) is a `framework/<topic>` branch of its own. The game's
+branch starts from `development` once the framework PR has landed. If the game work can't wait, start the game's
+branch from the framework branch; once the framework PR lands, `npm run sync` takes `development` in, and the game's
+PR shows only the game's changes.
+
+**Commit, push and the pull request,** each only when the user asks (AGENTS.md, Git):
+
+- Commits go on the work branch; the pre-commit hook runs `npm run check`.
+- `git push -u origin <branch>` pushes the work branch, never a shared one, never with force.
+- The pull request goes into `development`. Draft its title and body in tech-core's sections, as in
+  `PULL_REQUEST_TEMPLATE.md` (Summary, Test plan, Config / env), with the scope check's output and, for a framework PR,
+  which game needs it. Open it only after the user approves that exact title and body, and never merge it.
+
+**Moving a branch that started from `main`** (made before `development` was the trunk): `npm run sync` handles it like
+any other: a branch never pushed is rebased onto `origin/development`, a pushed one merges it.
