@@ -15,7 +15,7 @@ import type { ReelResult } from "../rules/slots";
 import type { SymbolId } from "../rules/symbols";
 import { matrix, scripted } from "../rules/testing";
 import { viewOf } from "../rules/view";
-import { createSlotGameController } from "./controller";
+import { createSlotGameController, type GameEvent } from "./controller";
 
 const loss = OPENING_REELS as unknown as ReelResult;
 const top = (row: readonly SymbolId[]): ReelResult =>
@@ -59,7 +59,9 @@ function harness(
 
   let timers: { at: number; run: () => void; id: number }[] = [];
   let nextId = 1;
+  const events: GameEvent[] = [];
   const controller = createSlotGameController({
+    onEvent: (event) => events.push(event),
     schedule: (run, delay) => {
       const id = nextId++;
       timers.push({ at: now + delay, run, id });
@@ -104,6 +106,7 @@ function harness(
   }
   return {
     controller,
+    events,
     sent,
     play,
     poll,
@@ -155,6 +158,12 @@ describe("the controller with the engine", () => {
     expect(h.state().status).toBe("idle");
     expect(h.state().presentationId).toBe("base");
     expect(h.state().balance).toBe(h.balance());
+    // A completed feature ends; only one cut short is skipped.
+    expect(
+      h.events
+        .filter((event) => event.type === "free-spins-phase")
+        .map((event) => event.phase)
+    ).toEqual(["started", "completed", "ended"]);
   });
 
   it("lets the panel go after a paid spin that never reached the server", async () => {

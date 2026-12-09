@@ -7,12 +7,13 @@ import { OPENING_REELS } from "./config";
 import {
   applyAction,
   createState,
+  retriggerAward,
   SETTLE_BY_MS,
   tickState,
   type SlotsAction,
   type SlotsState,
 } from "./engine";
-import { evaluateWins, type ReelResult } from "./slots";
+import { evaluateWins, type Outcome, type ReelResult } from "./slots";
 import type { SymbolId } from "./symbols";
 import { matrix, scripted } from "./testing";
 import { viewOf } from "./view";
@@ -198,8 +199,50 @@ describe("Free Spins", () => {
     expect(t.view().freeSpins).toMatchObject({
       phase: "retrigger",
       remaining: 5,
+      totalAwarded: 15,
       played: 10,
     });
+  });
+
+  it("stop at fifty awarded: capped Scatters add none and show their line win", () => {
+    // Every Free Spin wins on the top line and lands three Scatters.
+    const scatterWin = matrix([
+      ["trophy", "trophy", "trophy", "cap", "bib"],
+      ["scatter", "cap", "scatter", "bib", "scatter"],
+      ["cap", "bib", "medal", "shoes", "trophy"],
+    ]);
+    const t = seated([scatters, ...Array<ReelResult>(60).fill(scatterWin)]);
+    t.act({ type: "spin", amount: 200 });
+    t.act({ type: "settle" });
+    const awarded: number[] = [];
+    let capped: Outcome | null = null;
+    while (t.view().freeSpins && t.view().freeSpins!.phase !== "completed") {
+      t.act({ type: "spin" });
+      const { outcome } = t.view().spin!;
+      if (outcome.freeSpinCount === 0) capped ??= outcome;
+      t.act({ type: "settle" });
+      awarded.push(t.view().freeSpins!.totalAwarded);
+    }
+    expect(awarded.slice(0, 8)).toEqual([15, 20, 25, 30, 35, 40, 45, 50]);
+    expect(t.view().freeSpins).toMatchObject({
+      phase: "completed",
+      remaining: 0,
+      totalAwarded: 50,
+      played: 50,
+      totalWin: 50 * evaluateWins(scatterWin, 200).totalWin,
+    });
+    expect(capped).toMatchObject({
+      freeSpinsActivated: true,
+      freeSpinCount: 0,
+      presentationId: "winning",
+    });
+  });
+
+  it("add only what is left under the cap", () => {
+    expect(retriggerAward(10)).toBe(5);
+    expect(retriggerAward(45)).toBe(5);
+    expect(retriggerAward(48)).toBe(2);
+    expect(retriggerAward(50)).toBe(0);
   });
 });
 

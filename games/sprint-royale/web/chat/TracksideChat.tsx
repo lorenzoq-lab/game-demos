@@ -11,7 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
-import { developmentPreview } from "../config";
+import { developmentTools } from "../config";
 import { usePanelClose } from "../dialogs";
 import { type Rect } from "../layout";
 import { Art, useGameSession } from "../session";
@@ -469,7 +469,7 @@ function ChatPanel({
 const noSubscription = () => () => {};
 const noScenario = () => null;
 const previewScenario = () =>
-  developmentPreview
+  developmentTools
     ? new URLSearchParams(window.location.search).get("chat")
     : null;
 

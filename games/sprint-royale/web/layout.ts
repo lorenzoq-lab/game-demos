@@ -291,6 +291,22 @@ const settings: Rect = {
   width: sound.width,
   height: sound.height,
 };
+const soundRect: Rect = {
+  ...settings,
+  x: Math.round(settings.x - headerGap - headerVisibleWidth),
+};
+const headerPitch = settings.x - soundRect.x;
+const information: Rect = { ...soundRect, x: soundRect.x - headerPitch };
+const tutorialSize = ui.buttons.tutorial.default;
+const tutorial: Rect = {
+  x: Math.round(
+    information.x - headerPitch + (information.width - tutorialSize.width) / 2
+  ),
+  // The Tutorial faces share the header's centre on a tighter canvas.
+  y: Math.round(information.y + (information.height - tutorialSize.height) / 2),
+  width: tutorialSize.width,
+  height: tutorialSize.height,
+};
 
 const frameOverlap = 72;
 const edge = 4;
@@ -408,12 +424,9 @@ export const layout = {
     width: logoWidth,
     height: logoHeight,
   },
-  sound: {
-    x: Math.round(settings.x - headerGap - headerVisibleWidth),
-    y: settings.y,
-    width: sound.width,
-    height: sound.height,
-  },
+  information,
+  tutorial,
+  sound: soundRect,
   settings,
   lina,
   hanea,

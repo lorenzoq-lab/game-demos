@@ -11,6 +11,7 @@ import {
   CURRENT,
   lineDistribution,
   lineMultiplier,
+  freeSpinsPerFeature,
   slotReturn,
 } from "./rtp";
 import { evaluateWins, type ReelResult } from "./slots";
@@ -63,6 +64,20 @@ describe("the line maths", () => {
 });
 
 describe("the whole return", () => {
+  it("counts a feature's Free Spins up to the cap", () => {
+    // No cap: F / (1 − R·q); a cap far off changes almost nothing.
+    expect(freeSpinsPerFeature(10, 5, Infinity, 0.1)).toBeCloseTo(20, 12);
+    expect(freeSpinsPerFeature(10, 5, 2_000, 0.1)).toBeCloseTo(20, 9);
+    // Always retriggering stops at the cap; never retriggering plays F.
+    expect(freeSpinsPerFeature(10, 5, 50, 1)).toBe(50);
+    expect(freeSpinsPerFeature(10, 5, 50, 0)).toBe(10);
+    // A cap of F + 2: the one retrigger adds only two.
+    expect(freeSpinsPerFeature(10, 5, 12, 0.5)).toBeCloseTo(
+      10 + 2 * (1 - 0.5 ** 10),
+      12
+    );
+  });
+
   it("matches the engine playing seeded spins", () => {
     const bet = 300;
     const spins = 40_000;

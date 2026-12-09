@@ -7,13 +7,14 @@ import { PRESENTATION_IDS } from "../rules/slots";
 import { SYMBOL_IDS } from "../rules/symbols";
 import { sheetSlot } from "../web/characters/atlas";
 import { characterIds } from "../web/config";
-import { atlasKeys, chatFonts } from "../web/files";
+import { atlasKeys, chatFonts, effectKeys, payoutFonts } from "../web/files";
 import {
   chatArt,
   informationArt,
   paytableArt,
   stateArtwork,
   symbolSlot,
+  threeReelArt,
   ui,
 } from "../web/sprites";
 import { AUDIO_IDS } from "../web/audio/adapter";
@@ -34,6 +35,7 @@ function slotsIn(value: unknown): string[] {
 
 const drawn = new Set([
   ...slotsIn([ui, stateArtwork, informationArt, paytableArt, chatArt]),
+  ...threeReelArt,
   ...SYMBOL_IDS.map(symbolSlot),
   ...characterIds.map((id) => `character-${id}`),
   ...characterIds.flatMap((id) =>
@@ -52,7 +54,12 @@ describe("sprint-royale asset keys", () => {
   it("include every sprite's and sound's file and every file read by key", () => {
     for (const key of [...Object.values(ART), ...Object.values(SOUNDS)])
       expect(keys).toContain(key);
-    for (const key of [...atlasKeys, ...chatFonts.map((font) => font.key)])
+    for (const key of [
+      ...atlasKeys,
+      ...chatFonts.map((font) => font.key),
+      ...payoutFonts.map((font) => font.key),
+      ...effectKeys,
+    ])
       expect(keys).toContain(key);
   });
 

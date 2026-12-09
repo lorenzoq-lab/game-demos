@@ -11,7 +11,9 @@ import {
 import type { Atlases } from "./characters/atlas";
 import type { GameAudio, GameAudioState } from "./audio/game-audio";
 import type { SlotGameController, SlotGameState } from "./controller";
+import type { SymbolBurstEvent } from "./events";
 import type { Presentation } from "./presentations";
+import type { SandboxApi } from "./sandbox";
 import type { UiSprite } from "./sprites";
 
 export type Translate = (
@@ -28,9 +30,22 @@ export type Session = {
   t: Translate;
   /** A URL for a sprite's file (assets/files.ts) once loaded, else null. */
   art: (slot: string) => string | null;
+  /** A URL for any of the game's asset keys, fetched on demand. */
+  url: (key: string) => Promise<string>;
+  /** The latest paid spin's winning cells, for the bursts and ribbons. */
+  symbolBurst: SymbolBurstEvent;
+  /** Moves each time a win is credited, for the win display's highlight. */
+  winEvent: number;
   atlases: Atlases;
   /** The panel's root, outside the scaled stage: dialogs and the chat go here. */
   portal: HTMLElement | null;
+  /** The player has pressed Play and the first screen has loaded. */
+  entered: boolean;
+  /** The tutorial and the development testing tool (practice sessions). */
+  tutorial: SandboxApi["tutorial"];
+  testingTool: SandboxApi["testingTool"];
+  reportVisualReady: SandboxApi["reportVisualReady"];
+  reportReelReveal: SandboxApi["reportReelReveal"];
 };
 
 export const GameSession = createContext<Session | null>(null);

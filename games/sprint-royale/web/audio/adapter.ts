@@ -3,16 +3,17 @@
 // `source`, by sound cue (assets/files.ts), instead of fetching files by path.
 
 export const AUDIO_IDS = [
-  "music-main-loop",
+  "music-main-loop-v2",
   "music-free-spins-loop",
   "ui-click",
   "bet-up",
   "bet-down",
   "spin-start",
-  "reel-spin-loop",
   "reel-stop",
-  "win-small",
-  "big-win",
+  "three-match",
+  "four-five-match",
+  "coins",
+  "big-win-v2",
   "bonus-trigger",
   "free-spins-trigger",
   "wild-land",
@@ -21,19 +22,21 @@ export const AUDIO_IDS = [
   "round-complete",
 ] as const;
 export type AudioId = (typeof AUDIO_IDS)[number];
-export type MusicId = "music-main-loop" | "music-free-spins-loop";
+export type MusicId = "music-main-loop-v2" | "music-free-spins-loop";
 export type AudioCelebration =
-  | "winning"
+  | "three_match"
+  | "four_five_match"
   | "big_win"
   | "bonus"
   | "free_spins"
   | "feature_end";
 export type Bus = "master" | "music" | "sfx";
 
-const MUSIC = new Set<AudioId>(["music-main-loop", "music-free-spins-loop"]);
+const MUSIC = new Set<AudioId>(["music-main-loop-v2", "music-free-spins-loop"]);
 const CELEBRATIONS: Readonly<Record<AudioCelebration, AudioId>> = {
-  winning: "win-small",
-  big_win: "big-win",
+  three_match: "three-match",
+  four_five_match: "four-five-match",
+  big_win: "big-win-v2",
   bonus: "bonus-trigger",
   free_spins: "free-spins-trigger",
   feature_end: "feature-end",
@@ -54,8 +57,10 @@ type PlayOptions = {
   pan?: number;
   loop?: boolean;
   guard?: () => boolean;
+  /** Play only a clip already decoded: a download never delays it. */
+  preloadedOnly?: boolean;
 };
-type Slot = "music" | "reels";
+type Slot = "music";
 
 export type AdapterOptions = {
   /** The clip's encoded bytes. */
@@ -82,6 +87,7 @@ export class SprintRoyaleAudio {
   private musicBus?: GainNode;
   private sfxBus?: GainNode;
   private readonly buffers = new Map<AudioId, AudioBuffer>();
+  private readonly prefetched = new Map<AudioId, Promise<ArrayBuffer>>();
   private readonly loading = new Map<AudioId, Promise<AudioBuffer | null>>();
   private readonly voices = new Set<Voice>();
   private readonly loops = new Map<Slot, Voice>();
@@ -89,8 +95,12 @@ export class SprintRoyaleAudio {
     Slot,
     { id: AudioId; promise: Promise<boolean> }
   >();
-  private readonly versions: Record<Slot, number> = { music: 0, reels: 0 };
+  private readonly versions: Record<Slot, number> = { music: 0 };
+  private spinActive = false;
+  private spinVersion = 0;
   private epoch = 0;
+  /** Moves on whenever gameplay sounds are cleared; older plays are dropped. */
+  private gameplayEpoch = 0;
   private celebrationToken = 0;
   private celebration: Voice | null = null;
   private duck = 1;
@@ -177,6 +187,26 @@ export class SprintRoyaleAudio {
     return results.every(Boolean);
   }
 
+  /**
+   * Before the first Play, fetches encoded clips without creating a context
+   * or trying to play.
+   */
+  prefetch(ids: readonly AudioId[]) {
+    if (this.destroyed || this.muted) return;
+    for (const id of ids) {
+      if (
+        !AUDIO_IDS.includes(id) ||
+        this.buffers.has(id) ||
+        this.loading.has(id) ||
+        this.prefetched.has(id)
+      )
+        continue;
+      const request = this.source(id);
+      this.prefetched.set(id, request);
+      void request.catch(() => this.prefetched.delete(id));
+    }
+  }
+
   private async buffer(id: AudioId): Promise<AudioBuffer | null> {
     const ctx = this.ctx;
     if (!AUDIO_IDS.includes(id) || !ctx || this.destroyed) return null;
@@ -186,7 +216,8 @@ export class SprintRoyaleAudio {
     if (inFlight) return inFlight;
     const promise = (async () => {
       try {
-        const buffer = await ctx.decodeAudioData(await this.source(id));
+        const bytes = await (this.prefetched.get(id) ?? this.source(id));
+        const buffer = await ctx.decodeAudioData(bytes);
         if (this.destroyed) return null;
         this.buffers.set(id, buffer);
         return buffer;
@@ -200,6 +231,7 @@ export class SprintRoyaleAudio {
       return await promise;
     } finally {
       this.loading.delete(id);
+      this.prefetched.delete(id);
     }
   }
 
@@ -320,7 +352,7 @@ export class SprintRoyaleAudio {
   }
 
   play(id: AudioId, options: PlayOptions = {}): Promise<boolean> {
-    if (MUSIC.has(id) || id === "reel-spin-loop") return Promise.resolve(false);
+    if (MUSIC.has(id)) return Promise.resolve(false);
     return this.start(id, options);
   }
 
@@ -330,13 +362,15 @@ export class SprintRoyaleAudio {
     celebrationToken: number | null = null
   ): Promise<boolean> {
     if (!this.ready() || this.muted) return false;
-    const epoch = this.epoch;
-    const buffer = await this.buffer(id);
+    const epoch = this.gameplayEpoch;
+    const buffer = options.preloadedOnly
+      ? this.buffers.get(id)
+      : await this.buffer(id);
     if (
       !buffer ||
       !this.ready() ||
       this.muted ||
-      epoch !== this.epoch ||
+      epoch !== this.gameplayEpoch ||
       (options.guard && !options.guard()) ||
       (celebrationToken !== null && celebrationToken !== this.celebrationToken)
     )
@@ -368,8 +402,15 @@ export class SprintRoyaleAudio {
 
   private async startLoop(slot: Slot, id: AudioId, gain = 1): Promise<boolean> {
     if (!this.ready()) return false;
-    if (this.loops.get(slot)?.id === id) return true;
     const pending = this.pendingLoops.get(slot);
+    if (this.loops.get(slot)?.id === id) {
+      // Going back to the playing track cancels a pending feature track.
+      if (pending && pending.id !== id) {
+        ++this.versions[slot];
+        this.pendingLoops.delete(slot);
+      }
+      return true;
+    }
     if (pending?.id === id) return pending.promise;
     const version = ++this.versions[slot];
     const epoch = this.epoch;
@@ -428,7 +469,7 @@ export class SprintRoyaleAudio {
     this.loops.delete(slot);
   }
 
-  startMusic(id: MusicId = "music-main-loop"): Promise<boolean> {
+  startMusic(id: MusicId = "music-main-loop-v2"): Promise<boolean> {
     return MUSIC.has(id) ? this.startLoop("music", id) : Promise.resolve(false);
   }
 
@@ -436,18 +477,17 @@ export class SprintRoyaleAudio {
     this.stopLoop("music");
   }
 
+  /** The spin's start cue; there is no longer a loop under the reels. */
   startSpin(): Promise<boolean> {
-    if (!this.ready()) return Promise.resolve(false);
-    if (this.loops.has("reels") || this.pendingLoops.has("reels"))
-      return Promise.resolve(true);
+    if (!this.ready() || this.muted) return Promise.resolve(false);
+    if (this.spinActive) return Promise.resolve(true);
+    this.spinActive = true;
+    const version = ++this.spinVersion;
     ++this.celebrationToken;
     this.release(this.celebration);
-    const pending = this.startLoop("reels", "reel-spin-loop", 0.45);
-    const version = this.versions.reels;
-    void this.start("spin-start", {
-      guard: () => version === this.versions.reels,
+    return this.start("spin-start", {
+      guard: () => this.spinActive && version === this.spinVersion,
     });
-    return pending;
   }
 
   stopReel(index = 0): Promise<boolean> {
@@ -455,11 +495,13 @@ export class SprintRoyaleAudio {
     return this.play("reel-stop", {
       rate: 1 + reel * 0.035,
       pan: (reel - 2) * 0.15,
+      preloadedOnly: true,
     });
   }
 
   stopSpin() {
-    this.stopLoop("reels");
+    this.spinActive = false;
+    ++this.spinVersion;
   }
 
   celebrate(kind: AudioCelebration): Promise<boolean> {
@@ -471,14 +513,20 @@ export class SprintRoyaleAudio {
     return this.start(id, {}, token);
   }
 
-  pause() {
-    this.needsGesture = true;
-    ++this.epoch;
+  /** Stops every gameplay sound and drops any still loading; the context stays. */
+  clearGameplaySounds() {
+    ++this.gameplayEpoch;
     ++this.versions.music;
     ++this.celebrationToken;
     this.pendingLoops.delete("music");
     this.stopSpin();
     for (const voice of [...this.voices]) this.release(voice, 0);
+  }
+
+  pause() {
+    this.needsGesture = true;
+    ++this.epoch;
+    this.clearGameplaySounds();
     if (this.ctx && this.ctx.state !== "closed")
       void this.ctx.suspend().catch((error: unknown) => this.error(error));
   }
@@ -491,6 +539,7 @@ export class SprintRoyaleAudio {
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.buffers.clear();
     this.loading.clear();
+    this.prefetched.clear();
     if (this.ctx && this.ctx.state !== "closed") {
       try {
         await this.ctx.close();

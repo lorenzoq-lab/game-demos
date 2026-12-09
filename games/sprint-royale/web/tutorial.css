@@ -1,0 +1,570 @@
+/* The tutorial (slots-demo's tutorial.css): the coach, the outlined
+   controls, the traced paylines and their animation. */
+.sprint-royale {
+  .game-canvas:has(.tutorial-coach) {
+    --tutorial-highlight-color: var(--game-tutorial-highlight);
+    --tutorial-highlight-glow: color-mix(
+      in srgb,
+      var(--tutorial-highlight-color) 70%,
+      transparent
+    );
+    --tutorial-highlight-soft-glow: color-mix(
+      in srgb,
+      var(--game-tutorial-soft-glow) 45%,
+      transparent
+    );
+    --tutorial-highlight-tint: color-mix(
+      in srgb,
+      var(--tutorial-highlight-color) 10%,
+      transparent
+    );
+    --tutorial-highlight-width: 3px;
+    --tutorial-highlight-edge: var(--game-tutorial-edge);
+    --tutorial-highlight-halo:
+      0 0 5px var(--tutorial-highlight-soft-glow),
+      0 0 13px var(--tutorial-highlight-glow);
+    --tutorial-launcher-glow: drop-shadow(
+        0 0 2px var(--tutorial-highlight-soft-glow)
+      )
+      drop-shadow(0 0 4px var(--tutorial-highlight-glow));
+    --tutorial-trace-cycle: 1.65s;
+  }
+
+  #sprint-royale-tutorial[aria-expanded="true"] > img {
+    filter: var(--tutorial-launcher-glow);
+  }
+
+  #sprint-royale-tutorial[aria-expanded="true"]:focus-visible > img {
+    filter: var(--tutorial-launcher-glow)
+      drop-shadow(0 0 2px var(--tutorial-highlight-color));
+  }
+
+  .tutorial-coach {
+    --tutorial-pad: 14px;
+    position: absolute;
+    z-index: 44;
+    top: 121px;
+    left: var(--tutorial-coach-x);
+    width: var(--tutorial-coach-width);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--game-tutorial-border);
+    color: var(--game-tutorial-text);
+    box-shadow: 0 4px 16px
+      color-mix(in srgb, var(--game-tutorial-shadow) 66%, transparent);
+    overflow: hidden;
+    border-radius: 12px;
+    background: linear-gradient(
+      153deg,
+      var(--game-tutorial-coach),
+      var(--game-navy) 68%
+    );
+  }
+
+  .tutorial-coach > :not(.tutorial-lesson) {
+    flex-shrink: 0;
+  }
+
+  .tutorial-coach header {
+    padding: 9px var(--tutorial-pad) 10px;
+    border-bottom: 1px solid var(--game-tutorial-header-rule);
+    background: linear-gradient(
+      var(--game-tutorial-header-top),
+      var(--game-tutorial-header-bottom)
+    );
+  }
+
+  .tutorial-coach header h2 {
+    color: var(--game-tutorial-heading);
+    font-size: 16px;
+    font-weight: 850;
+    letter-spacing: 0.065em;
+  }
+
+  .tutorial-intro {
+    margin-top: 2px;
+    color: var(--game-tutorial-intro);
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .tutorial-progress {
+    display: grid;
+    gap: 5px;
+    padding: 9px var(--tutorial-pad);
+    border-bottom: 1px solid var(--game-tutorial-rule);
+  }
+
+  .tutorial-step {
+    color: var(--tutorial-highlight-color);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .tutorial-progress-bar {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .tutorial-progress-bar > span {
+    height: 5px;
+    border: 1px solid var(--game-tutorial-pip-border);
+    border-radius: 3px;
+    background: var(--game-tutorial-pip);
+  }
+
+  .tutorial-progress-bar [data-progress="complete"] {
+    border-color: var(--tutorial-highlight-glow);
+    background: var(--tutorial-highlight-glow);
+  }
+
+  .tutorial-progress-bar [data-progress="current"] {
+    border-color: var(--tutorial-highlight-color);
+    background: var(--tutorial-highlight-color);
+    box-shadow:
+      0 0 3px var(--tutorial-highlight-soft-glow),
+      0 0 6px var(--tutorial-highlight-glow);
+  }
+
+  .tutorial-lesson {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-color: var(--game-tutorial-button-border) transparent;
+    padding: 10px var(--tutorial-pad) 11px;
+  }
+
+  .tutorial-lesson h3 {
+    margin-bottom: 6px;
+    color: var(--game-tutorial-title);
+    font-size: 23px;
+    font-weight: 850;
+    line-height: 1.19;
+  }
+
+  .tutorial-instructions {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .tutorial-win-examples {
+    display: grid;
+    gap: 8px;
+    margin-top: 7px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .tutorial-win-examples [role="group"] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .tutorial-win-examples button {
+    border: 1px solid var(--game-tutorial-button-border);
+    border-radius: 6px;
+    background: var(--game-tutorial-button);
+    padding: 5px 2px;
+    font-weight: 750;
+    min-height: 40px;
+  }
+  .tutorial-win-examples button small {
+    display: block;
+    font-weight: 500;
+  }
+  .tutorial-win-examples button[aria-pressed="true"] {
+    border-color: var(--tutorial-highlight-color);
+    color: var(--tutorial-highlight-color);
+  }
+  .tutorial-win-examples button:enabled {
+    cursor: pointer;
+  }
+  .tutorial-win-examples button:disabled {
+    opacity: 0.6;
+  }
+  .tutorial-win-examples button:enabled:active {
+    filter: brightness(0.9);
+  }
+
+  .tutorial-reel-direction {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    pointer-events: none;
+    color: var(--tutorial-highlight-color);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-align: center;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px var(--game-tutorial-edge);
+  }
+  .tutorial-reel-direction li {
+    position: relative;
+  }
+  .tutorial-reel-direction li:not(:last-child)::after {
+    content: "→";
+    position: absolute;
+    right: -0.65em;
+  }
+
+  .tutorial-cue {
+    margin-top: 9px;
+    padding: 7px 9px;
+    border: 1px solid var(--tutorial-highlight-glow);
+    border-left: 2px solid var(--tutorial-highlight-color);
+    border-radius: 6px;
+    background: var(--tutorial-highlight-tint);
+    color: var(--game-tutorial-cue);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .tutorial-cue-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 3px;
+    color: var(--tutorial-highlight-color);
+    font-size: 11px;
+    font-weight: 850;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .tutorial-cue-icon {
+    position: relative;
+    width: 9px;
+    height: 13px;
+    border: 1px solid currentColor;
+    border-radius: 5px;
+  }
+
+  .tutorial-cue-icon::after {
+    content: "";
+    position: absolute;
+    inset: 2px auto auto 3px;
+    height: 3px;
+    border-left: 1px solid currentColor;
+  }
+
+  .tutorial-lesson .tutorial-skip {
+    margin-top: 8px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--game-tutorial-skip);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+
+  .tutorial-skip:enabled {
+    cursor: pointer;
+  }
+  .tutorial-skip:enabled:active {
+    color: var(--tutorial-highlight-color);
+  }
+  .tutorial-skip:disabled {
+    opacity: 0.56;
+  }
+
+  .tutorial-actions {
+    display: flex;
+    gap: 7px;
+    padding: 0 var(--tutorial-pad) 8px;
+  }
+
+  .tutorial-actions button {
+    min-height: 38px;
+    padding: 5px 9px;
+    border: 1px solid var(--game-tutorial-button-border);
+    border-radius: 7px;
+    background: var(--game-tutorial-button);
+    font-size: 14px;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+
+  .tutorial-actions .tutorial-next {
+    border-color: var(--game-tutorial-next-border);
+    background: linear-gradient(
+      var(--game-tutorial-next-top),
+      var(--game-tutorial-next-bottom)
+    );
+    color: var(--game-tutorial-next-text);
+  }
+
+  .tutorial-actions .tutorial-exit {
+    margin-inline-start: auto;
+    border-color: var(--game-tutorial-exit-border);
+    background: var(--game-tutorial-exit);
+    color: var(--game-tutorial-exit-text);
+  }
+
+  .tutorial-actions button:enabled {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tutorial-actions button {
+      transition: filter 120ms ease-out;
+    }
+    .tutorial-win-examples button {
+      transition: background-color 120ms ease-out;
+    }
+    .tutorial-skip {
+      transition: color 120ms ease-out;
+    }
+  }
+  @media (hover: hover) {
+    #sprint-royale-tutorial[aria-expanded="true"]:enabled:hover > img {
+      filter: var(--tutorial-launcher-glow)
+        drop-shadow(0 0 5px var(--tutorial-highlight-glow))
+        drop-shadow(0 0 2px var(--tutorial-highlight-color));
+    }
+    .tutorial-actions button:enabled:hover {
+      filter: brightness(1.17);
+    }
+    .tutorial-win-examples button:enabled:hover {
+      background-color: var(--game-tutorial-button-hover);
+    }
+    .tutorial-skip:enabled:hover {
+      text-decoration: underline;
+    }
+  }
+  .tutorial-actions button:enabled:active {
+    filter: brightness(0.93);
+  }
+
+  .tutorial-actions button:disabled {
+    opacity: 0.56;
+  }
+
+  .tutorial-lesson h3:focus {
+    outline: none;
+  }
+  .tutorial-coach
+    :is(
+      .tutorial-actions button,
+      .tutorial-win-examples button,
+      .tutorial-skip
+    ):enabled:focus-visible {
+    outline: 2px solid var(--tutorial-highlight-color);
+    outline-offset: 2px;
+  }
+
+  .tutorial-credits {
+    padding: 0 var(--tutorial-pad) 9px;
+    color: var(--game-tutorial-credits);
+    font-size: 13px;
+  }
+
+  /* Keep the coach readable on narrow screens while the stage retains its proportions. */
+  @media (max-width: 900px) and (orientation: portrait) {
+    .game-canvas:has(.tutorial-coach) {
+      top: calc(16px + var(--game-stage-height) * var(--game-stage-scale) / 2);
+    }
+    .tutorial-coach {
+      top: calc(100% + 8px / var(--game-stage-scale));
+      left: 50%;
+      width: min(420px, calc(100cqw - 24px));
+      max-height: calc(
+        100cqh - 36px - var(--game-stage-height) * var(--game-stage-scale)
+      );
+      transform: translateX(-50%) scale(calc(1 / var(--game-stage-scale)));
+      transform-origin: top center;
+    }
+  }
+
+  @media (max-width: 1100px) and (max-height: 600px) and (orientation: landscape) {
+    .game-canvas:has(.tutorial-coach) {
+      --tutorial-panel-rail: clamp(270px, 44cqw, 320px);
+      --tutorial-stage-width: calc(100cqw - var(--tutorial-panel-rail));
+      left: calc(var(--tutorial-stage-width) / 2);
+    }
+    .tutorial-coach {
+      --tutorial-pad: 12px;
+      top: calc(50% - (50cqh - 8px) / var(--game-stage-scale));
+      left: calc(
+        50% + (var(--tutorial-stage-width) / 2 + 8px) / var(--game-stage-scale)
+      );
+      width: calc(var(--tutorial-panel-rail) - 16px);
+      max-height: calc(100cqh - 16px);
+      transform: scale(calc(1 / var(--game-stage-scale)));
+      transform-origin: top left;
+    }
+    .tutorial-coach header {
+      padding-block: 7px;
+    }
+    .tutorial-intro {
+      font-size: 14px;
+      line-height: 1.28;
+    }
+    .tutorial-progress {
+      padding-block: 6px;
+    }
+    .tutorial-lesson {
+      padding-block: 8px;
+    }
+    .tutorial-lesson h3 {
+      font-size: 21px;
+    }
+    .tutorial-instructions {
+      font-size: 14px;
+    }
+    .tutorial-credits {
+      padding-bottom: 6px;
+    }
+  }
+
+  @media (pointer: coarse) {
+    :is(.tutorial-actions, .tutorial-win-examples) button {
+      min-height: 44px;
+    }
+  }
+
+  .tutorial-highlight,
+  .tutorial-payline {
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .tutorial-highlight[data-tutorial-highlight],
+  .tutorial-payline[data-tutorial-payline] {
+    opacity: 1;
+  }
+
+  .tutorial-highlight {
+    border: var(--tutorial-highlight-width) solid
+      var(--tutorial-highlight-color);
+    border-radius: 9px;
+    box-shadow:
+      0 0 0 2px var(--tutorial-highlight-edge),
+      var(--tutorial-highlight-halo);
+  }
+
+  .tutorial-highlight-spin {
+    border-radius: 50%;
+  }
+
+  /* Bonus actions are already rendered in the reel window. */
+  .game-canvas:has(.tutorial-coach[data-tutorial-step="bonus"])
+    :is(.sprint-finish-card:enabled, .sprint-finish-continue) {
+    border-radius: 5px;
+    box-shadow:
+      0 0 0 var(--tutorial-highlight-width) var(--tutorial-highlight-color),
+      0 0 0 calc(var(--tutorial-highlight-width) + 2px)
+        var(--tutorial-highlight-edge),
+      var(--tutorial-highlight-halo);
+  }
+
+  .tutorial-trace {
+    display: none;
+    position: absolute;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  /* Stroke centerlines align with the existing rings, including the Bonus outset. */
+  .tutorial-trace:not([data-tutorial-trace="line"]) {
+    inset: calc(-1 * var(--tutorial-highlight-width));
+    width: calc(100% + 2 * var(--tutorial-highlight-width));
+    height: calc(100% + 2 * var(--tutorial-highlight-width));
+  }
+
+  .tutorial-trace rect {
+    x: calc(var(--tutorial-highlight-width) / 2);
+    y: calc(var(--tutorial-highlight-width) / 2);
+    width: calc(100% - var(--tutorial-highlight-width));
+    height: calc(100% - var(--tutorial-highlight-width));
+  }
+
+  .tutorial-trace[data-tutorial-trace="line"] {
+    top: calc(-1 * var(--tutorial-highlight-width));
+    left: 0;
+    width: 100%;
+    height: var(--tutorial-highlight-width);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.tutorial-highlight, .tutorial-payline) {
+      transition: opacity 140ms ease-out;
+    }
+    @starting-style {
+      .tutorial-highlight[data-tutorial-highlight],
+      .tutorial-payline[data-tutorial-payline] {
+        opacity: 0;
+      }
+    }
+    .game-canvas:has(.tutorial-coach[data-tutorial-step="bonus"])
+      :is(.sprint-finish-card, .sprint-finish-continue) {
+      transition:
+        filter 120ms ease-out,
+        box-shadow 140ms ease-out;
+    }
+    .tutorial-trace {
+      display: block;
+    }
+    .tutorial-trace :is(rect, line) {
+      fill: none;
+      stroke: color-mix(
+        in srgb,
+        var(--tutorial-highlight-color) 35%,
+        var(--game-white)
+      );
+      stroke-width: calc(var(--tutorial-highlight-width) + 1.5px);
+      stroke-linecap: round;
+      stroke-dasharray: 7 93;
+      filter: drop-shadow(0 0 2.5px var(--tutorial-highlight-soft-glow))
+        drop-shadow(0 0 6px var(--tutorial-highlight-glow));
+      animation: tutorial-trace-perimeter var(--tutorial-trace-cycle) linear
+        infinite;
+    }
+    .tutorial-trace line {
+      animation: tutorial-trace-line calc(var(--tutorial-trace-cycle) / 2)
+        ease-in-out infinite alternate;
+    }
+  }
+
+  .tutorial-payline {
+    border-top: var(--tutorial-highlight-width) dashed
+      var(--tutorial-highlight-color);
+    filter: drop-shadow(0 0 1px var(--tutorial-highlight-edge))
+      drop-shadow(0 0 2.5px var(--tutorial-highlight-soft-glow))
+      drop-shadow(0 0 6.5px var(--tutorial-highlight-glow));
+  }
+
+  .tutorial-payline > span {
+    position: absolute;
+    left: 0;
+    top: -13px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background:
+      linear-gradient(
+        var(--tutorial-highlight-tint),
+        var(--tutorial-highlight-tint)
+      ),
+      var(--game-tutorial-label);
+    color: var(--tutorial-highlight-color);
+    font-size: 13px;
+    font-weight: 850;
+    text-transform: uppercase;
+  }
+}
+
+@keyframes tutorial-trace-perimeter {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes tutorial-trace-line {
+  to {
+    stroke-dashoffset: -93;
+  }
+}

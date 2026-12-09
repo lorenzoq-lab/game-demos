@@ -1,65 +1,88 @@
 "use client";
-// The Free Spins status strip above the reels, and the Sprint Finish board
-// over them (slots-demo's feature components). The server keeps the board:
-// a pick reveals its reward only once the server has answered.
+// The Free Spins bar above the reels, and the Sprint Finish board over them
+// (slots-demo's feature components). The server keeps the board: a pick is
+// marked once the server has answered, and the picked flags' rewards show
+// when the last one is picked.
 import { useEffect, useRef } from "react";
-import { BONUS, RULES } from "../rules/config";
-import { formatChips } from "./format";
-import { layout } from "./layout";
+import { BONUS } from "../rules/config";
+import { fitAmountText, formatChips } from "./format";
+import { box, layout } from "./layout";
 import { Art, useGameSession } from "./session";
-import { symbolSlot, ui } from "./sprites";
+import { informationArt, symbolSlot } from "./sprites";
+import "./features.css";
 
-const first = layout.slots[0]!;
-const last = layout.slots[4]!;
-const reelsWidth = last.x + last.width - first.x;
+const firstReel = layout.slots[0]!;
+const lastReel = layout.slots[4]!;
+const barWidth = lastReel.x + lastReel.width - firstReel.x - 12;
 
 /** Feature information only: the cabinet, console and reels keep their places. */
 export function FreeSpinsStatus() {
   const { state, t } = useGameSession();
   const feature = state.freeSpins;
   if (!feature) return null;
-  const title =
-    feature.phase === "completed"
-      ? t("sprint-royale.free.completed")
-      : feature.phase === "retrigger"
-        ? t("sprint-royale.free.retrigger", {
-            count: RULES.freeSpinRetriggerCount,
-          })
-        : feature.phase === "trigger"
-          ? t("sprint-royale.free.trigger", { count: RULES.freeSpinCount })
-          : t("sprint-royale.free.title");
+  const completed = feature.phase === "completed";
+  const awarded = state.outcome?.freeSpinCount;
+  const announcement = completed
+    ? t("sprint-royale.free.completed")
+    : awarded && feature.phase === "retrigger"
+      ? t("sprint-royale.free.retrigger", { count: awarded })
+      : awarded && feature.phase === "trigger"
+        ? t("sprint-royale.free.trigger", { count: awarded })
+        : null;
+  // The right column is a third of the bar, less its padding, label and gap.
+  const total = fitAmountText(feature.totalWin, {
+    width: barWidth * 0.33 - 136,
+    maxSize: 25,
+  });
   return (
     <aside
       aria-label={t("sprint-royale.free.region")}
       role="status"
       aria-live="polite"
       data-feature-phase={feature.phase}
-      className="text-(color:--game-white) border-(color:--game-gold) bg-(color:--game-navy)/95 absolute z-[35] rounded-lg border px-4 py-2 shadow-lg"
-      style={{ left: first.x, top: first.y - 68, width: reelsWidth }}
+      className="sprint-free-spins-status"
+      style={{
+        left: firstReel.x + 6,
+        top: firstReel.y - 53,
+        width: barWidth,
+      }}
     >
-      <div className="text-(color:--game-gold) flex items-center justify-between gap-4 text-[17px] font-bold">
-        <h2>{title}</h2>
-        <p>
-          {t("sprint-royale.free.remaining")}{" "}
-          <span data-free-spins-remaining>{feature.remaining}</span>
-        </p>
-        <p>
-          {t("sprint-royale.free.total")}{" "}
-          <span data-free-spins-total className="tabular-nums">
-            {formatChips(feature.totalWin)}
+      <div className="sprint-free-spins-bar" data-free-spins-bar>
+        <div className="sprint-free-spins-banner">
+          <h2>{t("sprint-royale.free.title")}</h2>
+          <span className="sprint-free-spins-chevrons" aria-hidden="true">
+            <span />
+            <span />
+            <span />
           </span>
+          {completed ? (
+            <span className="sprint-free-spins-complete" aria-hidden="true">
+              {t("sprint-royale.free.complete")}
+            </span>
+          ) : null}
+        </div>
+        <p className="sprint-free-spins-metric">
+          <span>{t("sprint-royale.free.remaining")}</span>
+          <strong data-free-spins-remaining>{feature.remaining}</strong>
+        </p>
+        <p className="sprint-free-spins-metric">
+          <span>{t("sprint-royale.free.total")}</span>
+          <strong data-free-spins-total style={{ fontSize: total.size }}>
+            {total.text}
+          </strong>
         </p>
       </div>
-      <div className="text-(color:--game-white)/85 mt-1 flex items-center justify-between gap-4 text-[13px]">
-        <p>
-          {feature.phase === "completed"
-            ? t("sprint-royale.free.summary", { played: feature.played })
-            : t("sprint-royale.free.locked", { bet: formatChips(feature.bet) })}
-        </p>
-      </div>
+      {announcement ? <p className="sr-only">{announcement}</p> : null}
+      <p className="sr-only">
+        {completed
+          ? t("sprint-royale.free.summary", { played: feature.played })
+          : t("sprint-royale.free.locked", { bet: formatChips(feature.bet) })}
+      </p>
     </aside>
   );
 }
+
+const frames = ["default", "hover", "pressed"] as const;
 
 /** The board: an interactive sibling of the state artwork, which never takes pointers. */
 export function BonusFeature() {
@@ -77,132 +100,155 @@ export function BonusFeature() {
     // Sound, Turbo and other updates must not move keyboard focus.
   }, [entryId, phase, selectedCount]);
   if (!bonus || bonus.phase === "activation") return null;
+
+  const completed = bonus.phase === "completed";
+  const remaining = BONUS.selections - bonus.selections.length;
+  const total = fitAmountText(bonus.totalWin, { width: 420, maxSize: 43 });
   return (
     <section
       role="region"
       aria-labelledby="sprint-finish-title"
       data-bonus-phase={bonus.phase}
-      className="text-(color:--game-white) border-(color:--game-gold) bg-(color:--game-navy)/98 absolute z-[19] flex flex-col items-center justify-center gap-2 rounded-xl border-2 p-4 text-center shadow-xl"
-      style={{
-        left: first.x,
-        top: first.y,
-        width: reelsWidth,
-        height: first.height,
-      }}
+      className="sprint-finish"
+      style={box(layout.window, 19)}
     >
-      <h2
-        id="sprint-finish-title"
-        className="text-(color:--game-gold) text-[28px] leading-tight font-black italic"
-      >
-        {t("sprint-royale.bonus.title")}
-      </h2>
-      <p className="text-[16px] font-bold tracking-wider">
-        {t("sprint-royale.bonus.choose", { count: BONUS.selections })}
-      </p>
-      <p className="text-(color:--game-white)/80 text-[13px]">
-        {t("sprint-royale.bonus.locked", { bet: formatChips(bonus.bet) })}
-      </p>
+      <header className="sprint-finish-header">
+        <h2 id="sprint-finish-title">{t("sprint-royale.bonus.title")}</h2>
+      </header>
+      <div className="sprint-finish-progress">
+        <p className="sprint-finish-instruction">
+          {completed
+            ? t("sprint-royale.bonus.rewards")
+            : t("sprint-royale.bonus.choose", { count: BONUS.selections })}
+        </p>
+        <div className="sprint-finish-counter" role="status">
+          <div className="sprint-finish-indicators" aria-hidden="true">
+            {Array.from({ length: BONUS.selections }, (_, index) => (
+              <span key={index} data-pick-available={index < remaining} />
+            ))}
+          </div>
+          <p>
+            <span data-bonus-remaining>{remaining}</span>{" "}
+            {t(
+              remaining === 1
+                ? "sprint-royale.bonus.pickLeft"
+                : "sprint-royale.bonus.picksLeft"
+            )}
+          </p>
+        </div>
+      </div>
       <div
-        className="flex w-full justify-center gap-3"
+        className="sprint-finish-cards"
+        role="group"
         aria-label={t("sprint-royale.bonus.flags")}
       >
         {BONUS.rewards.map((_, index) => {
           const selected = bonus.selections.find(
             (selection) => selection.index === index
           );
+          const reward = completed ? selected : undefined;
+          const amount = reward
+            ? fitAmountText(reward.amount, { width: 162, maxSize: 28 })
+            : undefined;
           return (
             <button
-              key={index}
               type="button"
+              key={index}
               ref={(button) => {
                 flags.current[index] = button;
               }}
               aria-label={
-                selected
+                reward && amount
                   ? t("sprint-royale.bonus.flagPicked", {
                       n: index + 1,
-                      multiplier: selected.multiplier,
-                      amount: formatChips(selected.amount),
+                      multiplier: reward.multiplier,
+                      amount: amount.text,
                     })
-                  : t("sprint-royale.bonus.flagCovered", { n: index + 1 })
+                  : t(
+                      selected
+                        ? "sprint-royale.bonus.flagSelected"
+                        : "sprint-royale.bonus.flagCovered",
+                      { n: index + 1 }
+                    )
               }
               data-character-activity
-              disabled={!!selected || bonus.phase !== "selecting"}
+              data-bonus-card={index}
+              data-bonus-selected={!!selected}
+              data-bonus-revealed={!!reward}
+              disabled={!!selected || completed}
               onClick={() => actions.pickBonus(bonus.id, index)}
-              className="focus-visible:outline-(color:--game-white) relative flex h-[112px] w-[112px] shrink-0 flex-col items-center justify-center rounded-full border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 enabled:cursor-pointer enabled:hover:brightness-125 enabled:active:brightness-90"
+              className="sprint-finish-card"
             >
-              <Art
-                slot={ui.buttons.bonusFlagSkin.slot}
-                width={144}
-                height={144}
-                className="pointer-events-none absolute inset-0 h-full w-full"
-              />
-              {selected ? (
-                <span className="relative flex flex-col gap-1 leading-tight font-bold">
-                  <span className="text-(color:--game-gold) text-[20px]">
-                    {t("sprint-royale.bonus.multiplier", {
-                      multiplier: selected.multiplier,
-                    })}
-                  </span>
-                  <span className="text-[14px] tabular-nums">
-                    {formatChips(selected.amount)}
-                  </span>
-                </span>
-              ) : (
-                <span className="relative flex flex-col items-center">
-                  <Art slot={symbolSlot("bonus")} width={64} height={64} />
-                  <span className="text-[12px] font-bold">
-                    {t("sprint-royale.bonus.flag", { n: index + 1 })}
-                  </span>
-                </span>
-              )}
+              <span className="sprint-finish-card-body">
+                {reward && amount ? (
+                  <>
+                    <strong className="sprint-finish-multiplier">
+                      {t("sprint-royale.bonus.multiplier", {
+                        multiplier: reward.multiplier,
+                      })}
+                    </strong>
+                    <span className="sprint-finish-line-bet">
+                      {t("sprint-royale.bonus.lineBet")}
+                    </span>
+                    <span
+                      data-bonus-reward
+                      className="sprint-finish-reward"
+                      style={{ fontSize: `${amount.size / 10}cqw` }}
+                    >
+                      {amount.text}
+                    </span>
+                  </>
+                ) : (
+                  <Art
+                    slot={symbolSlot("bonus")}
+                    width={512}
+                    height={512}
+                    draggable={false}
+                  />
+                )}
+              </span>
+              <span className="sprint-finish-label">
+                {t("sprint-royale.bonus.flag", { n: index + 1 })}
+              </span>
             </button>
           );
         })}
       </div>
-      <div role="status" aria-live="polite" className="flex flex-col gap-1">
-        <p className="text-[16px]">
-          {t("sprint-royale.bonus.remaining")}{" "}
-          <span data-bonus-remaining>
-            {BONUS.selections - bonus.selections.length}
-          </span>
-        </p>
-        <p className="text-(color:--game-gold) text-[24px] font-bold">
-          {t("sprint-royale.bonus.total")}{" "}
-          <span data-bonus-total className="tabular-nums">
-            {formatChips(bonus.totalWin)}
-          </span>
-        </p>
-        {bonus.phase === "completed" ? (
-          <>
-            <h3 className="text-[18px] font-bold">
-              {t("sprint-royale.bonus.completed")}
-            </h3>
-            <p data-bonus-summary className="text-[15px]">
-              {bonus.selections
-                .map((selection) =>
-                  t("sprint-royale.bonus.pick", {
-                    multiplier: selection.multiplier,
-                    amount: formatChips(selection.amount),
-                  })
-                )
-                .join(" + ")}{" "}
-              · {t("sprint-royale.bonus.paid")}
-            </p>
-          </>
+      <p className="sprint-finish-info">{t("sprint-royale.bonus.info")}</p>
+      <footer className="sprint-finish-footer">
+        <div className="sprint-finish-total" role="status">
+          <p>{t("sprint-royale.bonus.total")}</p>
+          <strong
+            data-bonus-total
+            style={{ fontSize: `${total.size / 10}cqw` }}
+          >
+            {total.text}
+          </strong>
+        </div>
+        {completed ? (
+          <div className="sprint-finish-completion">
+            <button
+              type="button"
+              ref={continueButton}
+              data-character-activity
+              className="sprint-finish-continue"
+              onClick={() => actions.continueBonus(bonus.id)}
+            >
+              {frames.map((frame) => (
+                <Art
+                  key={frame}
+                  slot={informationArt.primary[frame].slot}
+                  width={informationArt.primary[frame].width}
+                  height={informationArt.primary[frame].height}
+                  draggable={false}
+                  data-button-frame={frame}
+                />
+              ))}
+              <span>{t("sprint-royale.bonus.continue")}</span>
+            </button>
+          </div>
         ) : null}
-      </div>
-      {bonus.phase === "completed" ? (
-        <button
-          ref={continueButton}
-          type="button"
-          data-character-activity
-          onClick={() => actions.continueBonus(bonus.id)}
-          className="text-(color:--game-white) border-(color:--game-gold) focus-visible:outline-(color:--game-white) cursor-pointer rounded-lg border-2 px-8 py-2 text-[17px] font-bold hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-4"
-        >
-          {t("sprint-royale.bonus.continue")}
-        </button>
-      ) : null}
+      </footer>
     </section>
   );
 }

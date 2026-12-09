@@ -100,3 +100,50 @@ export function characterFrameAtTime(
   }
   return 0;
 }
+
+/**
+ * Where each character's figure sits in its static portrait and in its Base
+ * sprite canvas, measured at alpha above 16/255 so faint export fringes don't
+ * count. The Base bounds cover all of its frames, so poses never change the
+ * scale or anchor. These register the sprites; they crop nothing.
+ */
+export const characterSpriteRegistration = {
+  lina: {
+    staticSize: { w: 1075, h: 1463 },
+    staticBounds: { x: 16, y: 8, w: 1037, h: 1455 },
+    baseBounds: { x: 26, y: 64, w: 458, h: 666 },
+  },
+  hanea: {
+    staticSize: { w: 1039, h: 1514 },
+    staticBounds: { x: 30, y: 7, w: 999, h: 1507 },
+    baseBounds: { x: 76, y: 64, w: 384, h: 666 },
+  },
+} as const satisfies Record<
+  CharacterId,
+  { staticSize: SpriteSize; staticBounds: SpriteRect; baseBounds: SpriteRect }
+>;
+
+/**
+ * The sprite canvas's box in the figure: one uniform scale that matches the
+ * portrait's visible height, centre and baseline, with the whole canvas,
+ * padding included, kept.
+ */
+export function characterSpriteLayout(
+  character: CharacterId,
+  figure: { width: number; height: number },
+  canvas: SpriteSize
+) {
+  const { staticSize, staticBounds, baseBounds } =
+    characterSpriteRegistration[character];
+  const scale = (figure.height * staticBounds.h) / staticSize.h / baseBounds.h;
+  const center =
+    (figure.width * (staticBounds.x + staticBounds.w / 2)) / staticSize.w;
+  const bottom =
+    figure.height * (1 - (staticBounds.y + staticBounds.h) / staticSize.h);
+  return {
+    width: canvas.w * scale,
+    height: canvas.h * scale,
+    left: center - (baseBounds.x + baseBounds.w / 2) * scale,
+    bottom: bottom - (canvas.h - baseBounds.y - baseBounds.h) * scale,
+  };
+}

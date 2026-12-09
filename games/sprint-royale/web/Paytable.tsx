@@ -148,6 +148,7 @@ function Features() {
     scatters: RULES.scatterSymbols,
     spins: RULES.freeSpinCount,
     retrigger: RULES.freeSpinRetriggerCount,
+    cap: RULES.maxFreeSpinsPerFeature,
     bonuses: RULES.bonusSymbols,
     picks: BONUS.selections,
     flags: BONUS.rewards.length,

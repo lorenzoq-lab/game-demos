@@ -1,0 +1,148 @@
+/* The welcome screen (slots-demo's welcome.css), inside the panel. */
+.sprint-royale {
+  .sprint-welcome {
+    position: absolute;
+    inset: 0;
+    z-index: 70;
+    overflow: hidden;
+    background: var(--game-navy);
+    /* Sized to the panel, not the window. */
+    container-type: size;
+  }
+
+  .sprint-welcome-backdrop {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .sprint-welcome-backdrop img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .sprint-welcome-content {
+    --welcome-logo-width: min(1350px, 95cqw, 135cqh);
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: clamp(12px, 2cqh, 24px);
+  }
+
+  .sprint-welcome-logo {
+    width: var(--welcome-logo-width);
+    height: auto;
+    /* The logo's file has 90px of clear space below it at 2416px wide. */
+    margin-bottom: calc(var(--welcome-logo-width) * -90 / 2416);
+    flex-shrink: 0;
+    object-fit: contain;
+  }
+
+  .sprint-welcome-tagline {
+    margin: clamp(8px, 1cqh, 12px) 0 0;
+    color: var(--game-white);
+    font-size: clamp(18px, 2.3cqw, 36px);
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 0.09em;
+    text-align: center;
+    text-shadow: 0 2px 5px var(--game-navy);
+  }
+
+  .sprint-welcome-play {
+    position: relative;
+    width: min(237.6px, 21.12cqh, 57.2cqw);
+    aspect-ratio: 1;
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    margin-top: clamp(10px, 1.5cqh, 18px);
+    background: transparent;
+    cursor: pointer;
+    transition:
+      transform 180ms ease-out,
+      filter 180ms ease-out;
+  }
+
+  .sprint-welcome-play img {
+    width: 100%;
+    height: 100%;
+  }
+
+  .sprint-welcome-play span {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--game-welcome-play-text);
+    font-size: clamp(24.64px, 4.4cqh, 51.04px);
+    font-weight: 900;
+    text-shadow: none;
+  }
+
+  @media (hover: hover) {
+    .sprint-welcome-play:enabled:hover {
+      transform: scale(1.035);
+      filter: drop-shadow(
+        0 0 16px color-mix(in srgb, var(--game-orange) 50%, transparent)
+      );
+    }
+  }
+
+  .sprint-welcome-play:enabled:active {
+    transform: scale(0.98);
+  }
+
+  .sprint-welcome-play:focus-visible {
+    outline: 3px solid var(--game-cyan);
+    outline-offset: 6px;
+    border-radius: 50%;
+  }
+
+  @media (max-width: 700px) {
+    .sprint-welcome-content {
+      --welcome-logo-width: min(95cqw, 87.5cqh);
+      padding-top: 14cqh;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sprint-welcome-play {
+      transition: none;
+    }
+
+    .sprint-welcome-play:enabled:is(:hover, :active) {
+      transform: none;
+    }
+  }
+
+  .sprint-welcome-loading {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    width: min(320px, 86cqw);
+    margin-top: clamp(12px, 2cqh, 26px);
+    padding: 12px 18px;
+    border: 1px solid var(--game-welcome-accent);
+    border-radius: 10px;
+    background: var(--game-navy);
+    color: var(--game-white);
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .sprint-welcome-loading progress {
+    width: 100%;
+    height: 10px;
+    accent-color: var(--game-welcome-accent);
+  }
+
+  /* The stage is prepared out of sight until the game opens. */
+  &:not([data-entry="game"]) > .sprint-entry-game {
+    visibility: hidden;
+  }
+}

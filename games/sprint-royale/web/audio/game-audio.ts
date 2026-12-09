@@ -1,10 +1,28 @@
 // slots-demo's audio session: turns the controller's events into the
 // adapter's cues, keeps the player's sound setting, and waits for a gesture
 // before playing, as browsers require. No results, payouts or timing depend on
-// it; every asynchronous step is guarded by a session epoch.
+// it; every asynchronous step is guarded by a session epoch. Landing cues
+// follow the reels' animations, and a round's result cue waits until the
+// final board is on screen.
 import { BONUS } from "../../rules/config";
 import type { GameEvent } from "../controller";
 import { AUDIO_IDS, SprintRoyaleAudio, type AudioId } from "./adapter";
+
+/** The cues the first moments need, fetched before the first Play. */
+export const essentialAudioIds = [
+  "ui-click",
+  "bet-up",
+  "bet-down",
+  "spin-start",
+  "reel-stop",
+  "music-main-loop-v2",
+] as const satisfies readonly AudioId[];
+
+type Settlement = Extract<GameEvent, { type: "round-settled" }>;
+type AudioOptions = {
+  /** Hold all playback until startFromGesture (the welcome screen's Play). */
+  deferPlayback?: boolean;
+};
 
 export type GameAudioState = {
   /** The player's setting; whether sound can play is `status`. */
@@ -31,7 +49,10 @@ function savedPreference(): boolean {
   }
 }
 
-export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
+export function createGameAudio(
+  source: (id: AudioId) => Promise<ArrayBuffer>,
+  options: AudioOptions = {}
+) {
   const listeners = new Set<() => void>();
   let state = initialState;
   let adapter: SprintRoyaleAudio | undefined;
@@ -40,6 +61,8 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
   let unlocking = false;
   let pendingPlayback = false;
   let listeningForUnlock = false;
+  let playbackAllowed = !options.deferPlayback;
+  let prefetchRequested = false;
   let clips: Promise<boolean> | undefined;
   let epoch = 0;
   let spinId: number | null = null;
@@ -52,6 +75,8 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
   let bonusCompleted = false;
   const bonusPicks = new Set<number>();
   const stopped = new Set<number>();
+  const unrevealedReels = new Set<number>();
+  let settlement: { event: Settlement; following: GameEvent[] } | undefined;
   let removeContextListener: (() => void) | undefined;
 
   function publish(update: Partial<GameAudioState>) {
@@ -73,10 +98,10 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
       failure(error);
     }
   }
-  function playable(): boolean {
+  function canPlayDecodedAudio(): boolean {
     return Boolean(
       active &&
-      ready &&
+      playbackAllowed &&
       state.enabled &&
       adapter &&
       !adapter.muted &&
@@ -85,12 +110,15 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
       !document.hidden
     );
   }
+  function playable(): boolean {
+    return ready && canPlayDecodedAudio();
+  }
   function requireGesture() {
     if (!active || !adapter) return;
     ++epoch;
     unlocking = false;
     ready = false;
-    pendingPlayback = state.enabled;
+    pendingPlayback = playbackAllowed && state.enabled;
     listenForUnlock(pendingPlayback);
     publish({ status: "locked" });
     // The adapter pauses itself when the tab hides; that never changes the
@@ -146,6 +174,8 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
       });
       // Reading the setting never writes it or creates an AudioContext.
       if (adapter.muted === state.enabled) adapter.mute(!state.enabled);
+      if (prefetchRequested && state.enabled && !playbackAllowed)
+        adapter.prefetch(essentialAudioIds);
       publish({ status: "locked" });
       attemptPlayback(false);
     } catch (error) {
@@ -188,7 +218,14 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
     attemptPlayback(true);
   }
   function attemptPlayback(fromGesture: boolean) {
-    if (!active || !state.enabled || document.hidden || playable()) return;
+    if (
+      !active ||
+      !playbackAllowed ||
+      !state.enabled ||
+      document.hidden ||
+      playable()
+    )
+      return;
     pendingPlayback = true;
     listenForUnlock(true);
     const audio = adapter;
@@ -244,7 +281,7 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
         publish({ status: loaded ? "ready" : "degraded" });
         safely(() =>
           audio.startMusic(
-            featureId === null ? "music-main-loop" : "music-free-spins-loop"
+            featureId === null ? "music-main-loop-v2" : "music-free-spins-loop"
           )
         );
         if (spinId !== null) safely(() => audio.startSpin());
@@ -258,8 +295,33 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
         }
       });
   }
+  function clearSpin() {
+    spinId = null;
+    stopped.clear();
+    unrevealedReels.clear();
+    settlement = undefined;
+  }
+  /** The reels now on screen; a held settlement plays once all five are. */
+  function revealReels(id: number, reels: readonly number[]) {
+    if (!active || id !== spinId) return;
+    for (const index of reels) unrevealedReels.delete(index);
+    if (settlement && unrevealedReels.size === 0) {
+      const { event, following } = settlement;
+      handleEvent(event);
+      for (const phase of following) handleEvent(phase);
+    }
+  }
   function handleEvent(event: GameEvent) {
     if (!active) return;
+    if (
+      settlement &&
+      (event.type === "free-spins-phase" ||
+        event.type === "bonus-phase" ||
+        event.type === "bonus-picked")
+    ) {
+      settlement.following.push(event);
+      return;
+    }
     const audio = adapter;
     const on = playable() && audio;
     if (event.type === "free-spins-phase") {
@@ -273,9 +335,12 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
         if (event.phase === "completed" && !featureCompleted) {
           featureCompleted = true;
           if (on) safely(() => audio.celebrate("feature_end"));
-        } else if (event.phase === "ended" && featureCompleted) {
+        } else if (
+          event.phase === "skipped" ||
+          (event.phase === "ended" && featureCompleted)
+        ) {
           featureId = null;
-          if (on) safely(() => audio.startMusic("music-main-loop"));
+          if (on) safely(() => audio.startMusic("music-main-loop-v2"));
         }
       }
     } else if (event.type === "bonus-phase") {
@@ -286,7 +351,7 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
         bonusCompleted = false;
         bonusPicks.clear();
         if (on && featureId === null)
-          safely(() => audio.startMusic("music-main-loop"));
+          safely(() => audio.startMusic("music-main-loop-v2"));
       } else if (event.entryId === bonusId) {
         if (event.phase === "completed" && !bonusCompleted) {
           bonusCompleted = true;
@@ -311,9 +376,10 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
       if (on) safely(() => audio.play("ui-click"));
     } else if (event.type === "spin-started") {
       if (event.spinId <= lastSpinId) return;
+      if (spinId !== null && audio) safely(() => audio.stopSpin());
+      clearSpin();
       lastSpinId = event.spinId;
       spinId = event.spinId;
-      stopped.clear();
       if (on) {
         if (event.manual) safely(() => audio.play("ui-click"));
         safely(() => audio.startSpin());
@@ -328,12 +394,18 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
       )
         return;
       stopped.add(event.index);
-      if (on) {
+      unrevealedReels.add(event.index);
+      // The stop cue plays only if decoded: a download never holds up a landing.
+      if (
+        event.source === "animation-finished" &&
+        canPlayDecodedAudio() &&
+        audio
+      ) {
         safely(() => audio.stopReel(event.index));
         // One landing cue per special symbol per reel, however many land.
-        if (event.symbols.includes("wild"))
+        if (ready && event.symbols.includes("wild"))
           safely(() => audio.play("wild-land"));
-        if (event.symbols.includes("scatter"))
+        if (ready && event.symbols.includes("scatter"))
           safely(() => audio.play("scatter-land"));
       }
     } else if (
@@ -345,12 +417,22 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
         (event.type === "round-settled" && stopped.size !== 5)
       )
         return;
-      spinId = null;
+      if (event.type === "round-settled" && unrevealedReels.size > 0) {
+        settlement ??= { event, following: [] };
+        return;
+      }
+      clearSpin();
       if (audio) safely(() => audio.stopSpin());
       if (event.type === "round-settled" && on) {
         const kind = event.outcome.presentationId;
-        if (kind === "winning") safely(() => audio.celebrate("winning"));
-        else if (kind === "big-win") safely(() => audio.celebrate("big_win"));
+        if (kind === "winning") {
+          // One result cue however many lines win; the longest match leads.
+          const cue = event.outcome.wins.some((win) => win.count >= 4)
+            ? "four_five_match"
+            : "three_match";
+          safely(() => audio.celebrate(cue));
+          safely(() => audio.play("coins"));
+        } else if (kind === "big-win") safely(() => audio.celebrate("big_win"));
         else if (kind === "bonus") safely(() => audio.celebrate("bonus"));
         else if (kind === "free-spins")
           safely(() => audio.celebrate("free_spins"));
@@ -362,6 +444,27 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
       if (event.type === "bet-changed")
         safely(() => audio.play(event.direction > 0 ? "bet-up" : "bet-down"));
     }
+  }
+  function clearGameplayState() {
+    clearSpin();
+    lastSpinId = 0;
+    featureId = null;
+    lastFeatureId = 0;
+    featureCompleted = false;
+    bonusId = null;
+    lastBonusId = 0;
+    bonusCompleted = false;
+    bonusPicks.clear();
+  }
+  /** Forgets the round in play and its sounds, as when a practice table resets. */
+  function resetGameplay() {
+    clearGameplayState();
+    const audio = adapter;
+    if (audio)
+      safely(() => {
+        audio.clearGameplaySounds();
+        if (playable()) return audio.startMusic("music-main-loop-v2");
+      });
   }
   return {
     getSnapshot: () => state,
@@ -383,7 +486,7 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
         status: "preparing",
         error: undefined,
       });
-      pendingPlayback = state.enabled;
+      pendingPlayback = playbackAllowed && state.enabled;
       document.addEventListener("visibilitychange", onVisibility);
       listenForUnlock(pendingPlayback);
       prepare();
@@ -394,17 +497,9 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
       ready = false;
       unlocking = false;
       clips = undefined;
-      spinId = null;
-      lastSpinId = 0;
+      prefetchRequested = false;
       pendingPlayback = false;
-      featureId = null;
-      lastFeatureId = 0;
-      featureCompleted = false;
-      stopped.clear();
-      bonusId = null;
-      lastBonusId = 0;
-      bonusCompleted = false;
-      bonusPicks.clear();
+      clearGameplayState();
       document.removeEventListener("visibilitychange", onVisibility);
       listenForUnlock(false);
       removeContextListener?.();
@@ -414,7 +509,21 @@ export function createGameAudio(source: (id: AudioId) => Promise<ArrayBuffer>) {
       if (previous) safely(() => previous.destroy());
     },
     toggleFromGesture,
+    /** Before the first Play, fetches the cues the first moments need. */
+    prefetchEssential() {
+      if (!active || !state.enabled || playbackAllowed || prefetchRequested)
+        return;
+      prefetchRequested = true;
+      safely(() => adapter?.prefetch(essentialAudioIds));
+    },
+    /** The welcome screen's Play: playback may start from this gesture. */
+    startFromGesture() {
+      playbackAllowed = true;
+      attemptPlayback(true);
+    },
     handleEvent,
+    revealReels,
+    resetGameplay,
   };
 }
 

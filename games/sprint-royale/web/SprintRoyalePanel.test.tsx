@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-// Sprint Royale's panel without files (none in tests): it sits down, shows
-// the console, and sends a spin with the Total Bet.
+// Sprint Royale's panel, with stand-in files: the welcome screen, then it
+// sits down, shows the console and sends a spin with the Total Bet; the
+// tutorial plays on a practice table without asking the server.
 import {
   act as flush,
   cleanup,
@@ -32,11 +33,13 @@ const view = (over: Partial<SlotsView> = {}): SlotsView => ({
 const t = (key: string, vars?: Readonly<Record<string, string | number>>) =>
   vars ? `${key} ${JSON.stringify(vars)}` : key;
 
+/** Every picture at a stand-in URL; no sounds, so nothing is fetched. */
 const assets = {
-  file: () => null,
-  url: () => Promise.reject(new Error("no files in tests")),
-  bytes: () => Promise.reject(new Error("no files in tests")),
-  problem: "no files in tests",
+  file: (key: string) =>
+    key.endsWith(".ogg") ? null : `https://media.test/${key}`,
+  url: () => Promise.reject(new Error("no streamed files in tests")),
+  bytes: () => Promise.reject(new Error("no streamed files in tests")),
+  problem: null,
 };
 
 beforeAll(() => {
@@ -51,6 +54,24 @@ beforeAll(() => {
     removeListener: () => {},
     dispatchEvent: () => false,
   })) as typeof window.matchMedia;
+  // Nor resize observers: sizes that never change.
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  // Nor image loading: every picture has loaded and decodes at once.
+  Object.defineProperties(HTMLImageElement.prototype, {
+    complete: { configurable: true, get: () => true },
+    naturalWidth: { configurable: true, get: () => 1 },
+    currentSrc: {
+      configurable: true,
+      get(this: HTMLImageElement) {
+        return this.src;
+      },
+    },
+  });
+  HTMLImageElement.prototype.decode = () => Promise.resolve();
   // Nor the Web Animations API: animations that never finish.
   Element.prototype.animate ??= function () {
     return {
@@ -65,11 +86,34 @@ beforeAll(() => {
   };
 });
 
+const panel = () => screen.getByTestId("sprint-royale.panel");
+
+/** Presses Play and waits for the first screen to be ready. */
+async function enter() {
+  await flush(async () => {
+    fireEvent.click(
+      screen.getByRole("button", { name: "sprint-royale.welcome.playLabel" })
+    );
+  });
+  for (let i = 0; i < 20 && panel().dataset.entry !== "game"; i++)
+    await flush(async () => {});
+  expect(panel().dataset.entry).toBe("game");
+}
+
 async function renderPanel(
   v: SlotsView,
   act = vi.fn(async () => {}),
   balance = 100_000,
-  error: string | null = null
+  error: string | null = null,
+  {
+    play = true,
+    files = assets,
+  }: {
+    play?: boolean;
+    files?:
+      | typeof assets
+      | (Omit<typeof assets, "problem"> & { problem: string });
+  } = {}
 ) {
   const result = render(
     <SprintRoyalePanel
@@ -81,10 +125,11 @@ async function renderPanel(
       act={act}
       error={error}
       t={t}
-      assets={assets}
+      assets={files}
     />
   );
   await flush(async () => {});
+  if (play) await enter();
   return { act, ...result };
 }
 
@@ -93,12 +138,22 @@ afterEach(cleanup);
 describe("SprintRoyalePanel", () => {
   it("takes the free seat by itself, or says the room is full", async () => {
     const { act, unmount } = await renderPanel(
-      view({ yourSeat: -1, freeSeat: 2 })
+      view({ yourSeat: -1, freeSeat: 2 }),
+      undefined,
+      undefined,
+      null,
+      { play: false }
     );
     expect(act).toHaveBeenCalledWith({ type: "sit", seat: 2 });
     expect(screen.getByText("sprint-royale.seat.joining")).toBeTruthy();
     unmount();
-    const full = await renderPanel(view({ yourSeat: -1, freeSeat: -1 }));
+    const full = await renderPanel(
+      view({ yourSeat: -1, freeSeat: -1 }),
+      undefined,
+      undefined,
+      null,
+      { play: false }
+    );
     expect(full.act).not.toHaveBeenCalled();
     expect(screen.getByText("sprint-royale.seat.full")).toBeTruthy();
   });
@@ -108,7 +163,8 @@ describe("SprintRoyalePanel", () => {
       view({ yourSeat: -1, freeSeat: 2 }),
       undefined,
       undefined,
-      "You're seated at another table"
+      "You're seated at another table",
+      { play: false }
     );
     expect(screen.getByRole("alert").textContent).toBe(
       "You're seated at another table"
@@ -154,6 +210,7 @@ describe("SprintRoyalePanel", () => {
           id: 7,
           phase: "active",
           remaining: 6,
+          totalAwarded: 10,
           played: 4,
           bet: 500,
           totalWin: 1_250,
@@ -234,5 +291,129 @@ describe("SprintRoyalePanel", () => {
     for (let i = 0; i < 20 && !down.disabled; i++) fireEvent.click(down);
     expect(bet.value).toBe(RULES.minimumBet.toLocaleString("en-US"));
     expect(down.disabled).toBe(true);
+  });
+
+  it("opens on the welcome screen, with the game out of reach until Play", async () => {
+    await renderPanel(view(), undefined, undefined, null, { play: false });
+    expect(panel().dataset.entry).toBe("welcome");
+    expect(
+      screen.queryByRole("button", { name: "sprint-royale.control.spin" })
+    ).toBeNull();
+    await enter();
+    expect(
+      screen.getByRole("button", { name: "sprint-royale.control.spin" })
+    ).toBeTruthy();
+  });
+
+  it("offers Retry when the game's files can't load", async () => {
+    await renderPanel(view(), undefined, undefined, null, {
+      play: false,
+      files: { ...assets, file: () => null, problem: "offline" },
+    });
+    await flush(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "sprint-royale.welcome.playLabel" })
+      );
+    });
+    expect(panel().dataset.entry).toBe("error");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "sprint-royale.welcome.error"
+    );
+    expect(screen.getByText("sprint-royale.welcome.retry")).toBeTruthy();
+  });
+
+  it("stays open once entered, whatever happens to the files later", async () => {
+    const { rerender, act } = await renderPanel(view());
+    rerender(
+      <SprintRoyalePanel
+        view={view()}
+        names={{}}
+        playerId="me"
+        balance={100_000}
+        serverNow={() => 0}
+        act={act}
+        error={null}
+        t={t}
+        assets={{ ...assets, problem: "offline" }}
+      />
+    );
+    await flush(async () => {});
+    expect(panel().dataset.entry).toBe("game");
+  });
+
+  it("plays the tutorial on a practice table, never asking the server", async () => {
+    const { act } = await renderPanel(view(), undefined, 100_000);
+    const balance = () =>
+      screen.getByText("sprint-royale.console.balance").nextElementSibling
+        ?.textContent;
+    const before = balance();
+    const sent = act.mock.calls.length;
+    const launcher = screen.getByRole("button", {
+      name: "sprint-royale.tutorial.launcher",
+    });
+    expect((launcher as HTMLButtonElement).disabled).toBe(false);
+    await flush(async () => {
+      fireEvent.click(launcher);
+    });
+    for (let i = 0; i < 10; i++) await flush(async () => {});
+    expect(
+      screen.getByRole("region", { name: "sprint-royale.tutorial.title" })
+    ).toBeTruthy();
+    // The practice table's balance, and a Spin that waits for its lesson.
+    expect(balance()).not.toBe(before);
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "sprint-royale.control.spin",
+      }).disabled
+    ).toBe(true);
+    for (const _lesson of ["interface", "paylines"]) {
+      const next = screen.getByRole<HTMLButtonElement>("button", {
+        name: "sprint-royale.tutorial.next",
+      });
+      expect(next.disabled).toBe(false);
+      await flush(async () => {
+        fireEvent.click(next);
+      });
+    }
+    // Placing a Bet: Next waits for the lesson's bet.
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "sprint-royale.tutorial.next",
+      }).disabled
+    ).toBe(true);
+    const bet = screen.getByLabelText<HTMLInputElement>(
+      "sprint-royale.console.totalBet"
+    );
+    await flush(async () => {
+      fireEvent.focus(bet);
+      fireEvent.change(bet, { target: { value: "300" } });
+      fireEvent.keyDown(bet, { key: "Enter" });
+    });
+    await flush(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "sprint-royale.tutorial.next" })
+      );
+    });
+    // Spinning: the lesson's spin goes to the practice table.
+    const spin = screen.getByRole<HTMLButtonElement>("button", {
+      name: "sprint-royale.control.spin",
+    });
+    expect(spin.disabled).toBe(false);
+    await flush(async () => {
+      fireEvent.click(spin);
+    });
+    expect(spin.disabled).toBe(true);
+    expect(act.mock.calls.length).toBe(sent);
+    await flush(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "sprint-royale.tutorial.exit" })
+      );
+    });
+    for (let i = 0; i < 10; i++) await flush(async () => {});
+    expect(
+      screen.queryByRole("region", { name: "sprint-royale.tutorial.title" })
+    ).toBeNull();
+    expect(balance()).toBe(before);
+    expect(act.mock.calls.length).toBe(sent);
   });
 });

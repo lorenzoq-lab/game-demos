@@ -20,6 +20,8 @@ export const RULES = {
   scatterSymbols: 3,
   freeSpinCount: 10,
   freeSpinRetriggerCount: 5,
+  /** Free Spins one feature can award in all, the first ones included. */
+  maxFreeSpinsPerFeature: 50,
 } as const;
 
 /** Relative draw weights; their sum (94) is the RNG's range. */

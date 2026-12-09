@@ -1,20 +1,11 @@
-// What the reels and the overlay above them show: the live result, or one of
-// slots-demo's fixed previews (development builds only, never sent to the
-// server). The overlay's wording comes from the game's dictionary.
-import { OPENING_REELS } from "../rules/config";
-import {
-  PRESENTATION_IDS,
-  type Cell,
-  type LineWin,
-  type PresentationId,
-} from "../rules/slots";
+// What the reels and the overlay above them show for the result on show.
+// The overlay's wording comes from the game's dictionary.
+import type { Cell, LineWin, PresentationId } from "../rules/slots";
 import type { SymbolId } from "../rules/symbols";
 
 type PresentationBase = {
   id: PresentationId;
-  /** A live result rather than a preview. */
-  gameplay?: boolean;
-  winningLines?: readonly LineWin[];
+  winningLines: readonly LineWin[];
   win: number;
   reels: readonly (readonly SymbolId[])[];
   highlights: readonly Cell[];
@@ -24,66 +15,14 @@ export type Presentation =
   | (PresentationBase & { overlay: "none" | "big-win" | "bonus" })
   | (PresentationBase & { overlay: "free-spins"; freeSpins: number });
 
-const winningReels: readonly (readonly SymbolId[])[] = [
-  ["trophy", "shoes", "cap"],
-  ["stopwatch", "wild", "energy-drink"],
-  ["bottle", "shoes", "medal"],
-  ["bib", "medal", "stopwatch"],
-  ["scatter", "bonus", "shoes"],
-];
-
-/** The previews' amounts, in chips (slots-demo's $1.20 and $4.80). */
-const previewWin = 120;
-const previewBigWin = 480;
-const previewFreeSpins = 10;
-
-export const presentations: readonly Presentation[] = [
-  { id: "base", win: 0, reels: OPENING_REELS, highlights: [], overlay: "none" },
-  {
-    id: "winning",
-    win: previewWin,
-    reels: winningReels,
-    highlights: [
-      { reel: 0, row: 1 },
-      { reel: 1, row: 1 },
-      { reel: 2, row: 1 },
-    ],
-    overlay: "none",
-  },
-  {
-    id: "big-win",
-    win: previewBigWin,
-    reels: OPENING_REELS,
-    highlights: [],
-    overlay: "big-win",
-  },
-  {
-    id: "bonus",
-    win: 0,
-    reels: OPENING_REELS,
-    highlights: [],
-    overlay: "bonus",
-  },
-  {
-    id: "free-spins",
-    win: 0,
-    reels: OPENING_REELS,
-    highlights: [],
-    overlay: "free-spins",
-    freeSpins: previewFreeSpins,
-  },
-];
-
-export const isPresentationId = (
-  value: string | null | undefined
-): value is PresentationId =>
-  value != null && (PRESENTATION_IDS as readonly string[]).includes(value);
-
-export function getPresentation(id: PresentationId): Presentation {
-  const found = presentations.find((entry) => entry.id === id);
-  if (!found) throw new Error(`Missing presentation: ${id}`);
-  return found;
-}
+/** The overlay each result shows over the reels. */
+export const presentationOverlays = {
+  base: "none",
+  winning: "none",
+  "big-win": "big-win",
+  bonus: "bonus",
+  "free-spins": "free-spins",
+} as const satisfies Record<PresentationId, Presentation["overlay"]>;
 
 export type VisualStateId = Exclude<PresentationId, "base">;
 

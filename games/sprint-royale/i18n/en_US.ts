@@ -85,7 +85,6 @@ export const en_US: Readonly<Record<string, string>> = {
     "Autoplay stopped: not enough chips for the next spin.",
 
   "sprint-royale.autoplay.title": "AUTOPLAY",
-  "sprint-royale.autoplay.running": "AUTOPLAY RUNNING",
   "sprint-royale.autoplay.close": "Close Autoplay options",
   "sprint-royale.autoplay.options": "Autoplay options",
   "sprint-royale.autoplay.progress": "Autoplay progress",
@@ -93,6 +92,7 @@ export const en_US: Readonly<Record<string, string>> = {
   "sprint-royale.autoplay.stopping": "Stopping after this spin…",
   "sprint-royale.autoplay.remaining": "{count} spins remaining",
   "sprint-royale.autoplay.stop": "STOP",
+  "sprint-royale.autoplay.stopLabel": "Stop Autoplay",
   "sprint-royale.autoplay.stoppingButton": "STOPPING…",
   "sprint-royale.autoplay.instruction": "Choose your number of paid spins",
   "sprint-royale.autoplay.option": "{count}x Autoplay",
@@ -113,11 +113,12 @@ export const en_US: Readonly<Record<string, string>> = {
 
   "sprint-royale.free.region": "Free Spins feature",
   "sprint-royale.free.title": "FREE SPINS",
+  "sprint-royale.free.complete": "COMPLETE",
   "sprint-royale.free.trigger": "{count} FREE SPINS ACTIVATED",
   "sprint-royale.free.retrigger": "RETRIGGER · +{count} FREE SPINS",
   "sprint-royale.free.completed": "FREE SPINS COMPLETED",
-  "sprint-royale.free.remaining": "Remaining:",
-  "sprint-royale.free.total": "Total won:",
+  "sprint-royale.free.remaining": "SPINS LEFT",
+  "sprint-royale.free.total": "TOTAL WON",
   "sprint-royale.free.summary":
     "{played} spins played · All winnings paid · Returning to Base Game",
   "sprint-royale.free.locked":
@@ -125,19 +126,19 @@ export const en_US: Readonly<Record<string, string>> = {
 
   "sprint-royale.bonus.title": "SPRINT FINISH",
   "sprint-royale.bonus.choose": "CHOOSE {count} FINISH FLAGS",
-  "sprint-royale.bonus.locked":
-    "Locked Total Bet: {bet} · Line Bet = Total Bet / 3 · No extra stake",
+  "sprint-royale.bonus.rewards": "YOUR BONUS REWARDS",
+  "sprint-royale.bonus.pickLeft": "PICK REMAINING",
+  "sprint-royale.bonus.picksLeft": "PICKS REMAINING",
+  "sprint-royale.bonus.info": "Line Bet = Total Bet / 3 · No extra stake",
   "sprint-royale.bonus.flags": "Finish flags",
   "sprint-royale.bonus.flagPicked":
     "Finish flag {n}: {multiplier} times Line Bet, {amount}",
+  "sprint-royale.bonus.flagSelected": "Finish flag {n}, selected",
   "sprint-royale.bonus.flagCovered": "Finish flag {n}, covered",
   "sprint-royale.bonus.flag": "FLAG {n}",
   "sprint-royale.bonus.multiplier": "{multiplier}×",
-  "sprint-royale.bonus.remaining": "Remaining selections:",
-  "sprint-royale.bonus.total": "Bonus total:",
-  "sprint-royale.bonus.completed": "BONUS COMPLETED",
-  "sprint-royale.bonus.pick": "{multiplier}× Line Bet: {amount}",
-  "sprint-royale.bonus.paid": "Already paid",
+  "sprint-royale.bonus.lineBet": "LINE BET",
+  "sprint-royale.bonus.total": "BONUS TOTAL",
   "sprint-royale.bonus.continue": "Continue",
 
   "sprint-royale.paytable.title": "PAYTABLE",
@@ -174,7 +175,7 @@ export const en_US: Readonly<Record<string, string>> = {
   "sprint-royale.feature.scatter.rule1":
     "{scatters} or more Scatters anywhere on the completed 5 × 3 grid trigger {spins} Free Spins.",
   "sprint-royale.feature.scatter.rule2":
-    "During Free Spins, {scatters} or more Scatters award {retrigger} additional Free Spins.",
+    "During Free Spins, {scatters} or more Scatters award up to {retrigger} additional Free Spins, with a maximum of {cap} total per feature.",
   "sprint-royale.feature.scatter.rule3":
     "The triggering bet remains locked throughout the feature.",
   "sprint-royale.feature.scatter.rule4":
@@ -239,7 +240,7 @@ export const en_US: Readonly<Record<string, string>> = {
   "sprint-royale.info.wild":
     "Substitutes for regular paying symbols. Does not substitute for Scatter or Bonus.",
   "sprint-royale.info.scatter":
-    "{scatters} or more anywhere trigger {spins} Free Spins. {scatters} or more during Free Spins award {retrigger} additional spins.",
+    "{scatters} or more anywhere trigger {spins} Free Spins. {scatters} or more during Free Spins award up to {retrigger} additional spins, with a maximum of {cap} total per feature.",
   "sprint-royale.info.bonus":
     "{bonuses} or more anywhere trigger Sprint Finish. Pick {picks} of {flags} hidden reward flags.",
   "sprint-royale.info.symbolsNote":
@@ -264,22 +265,156 @@ export const en_US: Readonly<Record<string, string>> = {
     "Opens symbol payout values and feature rules.",
   "sprint-royale.info.control.sound": "Mutes or unmutes game audio.",
 
-  "sprint-royale.dev.preview": "Development preview",
-  "sprint-royale.dev.label": "DEV PREVIEW",
+  "sprint-royale.welcome.label": "Welcome to Sprint Royale",
+  "sprint-royale.welcome.tagline": "THE RACE STARTS HERE.",
+  "sprint-royale.welcome.play": "PLAY",
+  "sprint-royale.welcome.playLabel": "Play",
+  "sprint-royale.welcome.loading": "Preparing Sprint Royale",
+  "sprint-royale.welcome.error": "Some game artwork couldn’t load.",
+  "sprint-royale.welcome.retry": "Retry",
+
+  "sprint-royale.tutorial.launcher": "TUTORIAL MODE",
+  "sprint-royale.tutorial.launcher.ready": "Tutorial Mode",
+  "sprint-royale.tutorial.launcher.active":
+    "Tutorial Mode is active. Use Exit Tutorial to leave.",
+  "sprint-royale.tutorial.launcher.busy":
+    "Finish the current round or feature, or exit the testing tool, to start the tutorial",
+  "sprint-royale.tutorial.spinTitle":
+    "Follow the tutorial instructions to spin",
+  "sprint-royale.tutorial.title": "TUTORIAL MODE ACTIVE",
+  "sprint-royale.tutorial.intro":
+    "Follow the instructions to learn how to play Sprint Royale.",
+  "sprint-royale.tutorial.step": "Step {step} of {steps}",
+  "sprint-royale.tutorial.progress": "Tutorial progress",
+  "sprint-royale.tutorial.back": "Back",
+  "sprint-royale.tutorial.next": "Next",
+  "sprint-royale.tutorial.finish": "Finish Tutorial",
+  "sprint-royale.tutorial.exit": "Exit Tutorial",
+  "sprint-royale.tutorial.skip": "SKIP",
+  "sprint-royale.tutorial.credits": "Practice chips only.",
+  "sprint-royale.tutorial.interface.title": "Game Interface",
+  "sprint-royale.tutorial.interface.text":
+    "Five reels show three symbols each. Balance shows your practice chips, Total Bet is your stake, and Spin starts a round.",
+  "sprint-royale.tutorial.paylines.title": "Paylines",
+  "sprint-royale.tutorial.paylines.text":
+    "The top, middle and bottom rows are the three active paylines. Match at least three paying symbols in a row starting from the far left.",
+  "sprint-royale.tutorial.bet.title": "Placing a Bet",
+  "sprint-royale.tutorial.bet.text":
+    "Set Total Bet to {bet} and press Enter. The game divides it across three paylines, giving a Line Bet of {lineBet}.",
+  "sprint-royale.tutorial.spin.title": "Spinning",
+  "sprint-royale.tutorial.spin.text":
+    "Press the highlighted Spin button. The reels stop one by one and reveal the result.",
+  "sprint-royale.tutorial.spin.done":
+    "This round landed without a winning line. Your Total Bet was charged once, and WIN shows 0.",
+  "sprint-royale.tutorial.win.title": "Winning Combinations",
+  "sprint-royale.tutorial.win.text":
+    "Winning combinations are checked from LEFT TO RIGHT, starting at Reel 1. Match at least 3 identical symbols consecutively along an active payline to win.",
+  "sprint-royale.tutorial.win.order": "Evaluation order, left to right",
+  "sprint-royale.tutorial.win.reel": "REEL {reel}",
+  "sprint-royale.tutorial.win.mismatch":
+    "A mismatch ends the sequence. Matches after it do not count.",
+  "sprint-royale.tutorial.win.examples": "Winning combination examples",
+  "sprint-royale.tutorial.win.match": "{count}-MATCH",
+  "sprint-royale.tutorial.win.reels": "Reels 1–{count}",
+  "sprint-royale.tutorial.win.example3":
+    "Reel 4 breaks the match. The trophy on Reel 5 does not count.",
+  "sprint-royale.tutorial.win.example4": "Reel 5 breaks the match.",
+  "sprint-royale.tutorial.win.example5":
+    "Trophies match across all five reels.",
+  "sprint-royale.tutorial.win.pays":
+    "Pays {multiplier}× Line Bet ({amount} chips).",
+  "sprint-royale.tutorial.wild.title": "Wild Symbol",
+  "sprint-royale.tutorial.wild.text":
+    "Press Spin to see Wild substitute for a paying symbol. Wild does not count as Scatter or Bonus.",
+  "sprint-royale.tutorial.wild.done":
+    "The Wild in the second reel stands in for a trophy, completing the same {win}-chip top-line win.",
+  "sprint-royale.tutorial.free-spins.title": "Free Spins",
+  "sprint-royale.tutorial.free-spins.text":
+    "Press Spin to land three Scatters. Three anywhere award {count} Free Spins at no extra cost. Three more Scatters can add up to {retrigger}, with a maximum of {cap} total.",
+  "sprint-royale.tutorial.free-spins.playing":
+    "Free Spins play automatically at the triggering bet. Check the remaining spins and total won above the reels.",
+  "sprint-royale.tutorial.free-spins.done":
+    "Free Spins are complete. Any winnings were credited as the reels settled, without charging for the free rounds.",
+  "sprint-royale.tutorial.bonus.title": "Sprint Finish Bonus",
+  "sprint-royale.tutorial.bonus.text":
+    "Three Bonus symbols anywhere activate Sprint Finish. Choose three different flags. Each reveals a multiplier of your Line Bet.",
+  "sprint-royale.tutorial.cue.heading": "Your next action",
+  "sprint-royale.tutorial.cue.interface":
+    "Find the outlined controls, then select Next.",
+  "sprint-royale.tutorial.cue.paylines":
+    "Trace the three dashed paylines, then select Next.",
+  "sprint-royale.tutorial.cue.bet": "Use the highlighted Total Bet field.",
+  "sprint-royale.tutorial.cue.betSet": "Practice bet set. Select Next.",
+  "sprint-royale.tutorial.cue.winChoose":
+    "Choose a match length to spin the practice reels.",
+  "sprint-royale.tutorial.cue.winAgain":
+    "Try another match length or select Next.",
+  "sprint-royale.tutorial.cue.wait": "Let the presentation finish.",
+  "sprint-royale.tutorial.cue.spin.spin":
+    "Press Spin to watch the reels settle.",
+  "sprint-royale.tutorial.cue.spin.wild":
+    "Press Spin to see Wild complete a match.",
+  "sprint-royale.tutorial.cue.spin.free-spins":
+    "Press Spin to land three Scatters.",
+  "sprint-royale.tutorial.cue.spin.bonus":
+    "Press Spin to trigger Sprint Finish.",
+  "sprint-royale.tutorial.cue.skipPending":
+    "SKIP is queued. Wait for this Free Spin to finish.",
+  "sprint-royale.tutorial.cue.skip":
+    "Select SKIP to move on, or let the Free Spins continue.",
+  "sprint-royale.tutorial.cue.reels": "Wait for the reels to settle.",
+  "sprint-royale.tutorial.cue.pickOne": "Choose one more flag.",
+  "sprint-royale.tutorial.cue.pick": "Choose {count} flags.",
+  "sprint-royale.tutorial.cue.bonusDone":
+    "Review the credited rewards, then select Continue on the Bonus panel.",
+  "sprint-royale.tutorial.cue.freeDone":
+    "Review the Free Spins summary before returning to the reels.",
+  "sprint-royale.tutorial.cue.freeNext":
+    "The next Free Spin starts automatically.",
+  "sprint-royale.tutorial.cue.finish":
+    "Select Finish Tutorial to return to your original game.",
+  "sprint-royale.tutorial.cue.wild":
+    "Look for the highlighted Wild, then select Next.",
+  "sprint-royale.tutorial.cue.free": "Select Next to learn Sprint Finish.",
+  "sprint-royale.tutorial.cue.win":
+    "Check the highlighted Win amount, then select Next.",
+
+  "sprint-royale.dev.tools": "Developer Tools",
   "sprint-royale.dev.button": "DEV",
-  "sprint-royale.dev.open": "Open Dev Preview",
-  "sprint-royale.dev.close": "Close Dev Preview",
-  "sprint-royale.dev.locked": "Preview locked while gameplay is active",
-  "sprint-royale.dev.hint": "Visual preview only; does not change chips",
-  "sprint-royale.dev.base": "Base",
-  "sprint-royale.dev.winning": "Win",
-  "sprint-royale.dev.big-win": "Big Win",
-  "sprint-royale.dev.bonus": "Bonus",
-  "sprint-royale.dev.free-spins": "Free Spins",
-  "sprint-royale.dev.mode": "Character Animation Mode",
-  "sprint-royale.dev.mode.sprite-sheet": "Sprite-Sheet",
-  "sprint-royale.dev.mode.css": "CSS Animation",
-  "sprint-royale.dev.mode.static": "Static",
+  "sprint-royale.dev.buttonActive": "DEV · TEST",
+  "sprint-royale.dev.open": "Open Developer Tools",
+  "sprint-royale.dev.close": "Close Developer Tools",
+  "sprint-royale.dev.title": "TESTING TOOL",
+  "sprint-royale.dev.intro":
+    "Prearranged results on a practice table with practice chips.",
+  "sprint-royale.dev.spinTitle": "Run scenarios in the Testing Tool",
+  "sprint-royale.dev.group.base": "Base Game",
+  "sprint-royale.dev.group.regular": "Regular Wins",
+  "sprint-royale.dev.group.special": "Special Wins",
+  "sprint-royale.dev.group.features": "Features",
+  "sprint-royale.dev.scenario.base": "BASE GAME / NO WIN",
+  "sprint-royale.dev.scenario.regular": "REGULAR WIN",
+  "sprint-royale.dev.scenario.match-3": "3-MATCH WIN",
+  "sprint-royale.dev.scenario.match-4": "4-MATCH WIN",
+  "sprint-royale.dev.scenario.match-5": "5-MATCH WIN",
+  "sprint-royale.dev.scenario.big": "BIG WIN",
+  "sprint-royale.dev.scenario.free-spins": "FREE SPINS",
+  "sprint-royale.dev.scenario.bonus": "SPRINT FINISH BONUS",
+  "sprint-royale.dev.scenario.showcase": "FEATURE SHOWCASE",
+  "sprint-royale.dev.step": "Step {step} of {steps}",
+  "sprint-royale.dev.status.idle": "Idle",
+  "sprint-royale.dev.status.running": "Running",
+  "sprint-royale.dev.status.completed": "Completed",
+  "sprint-royale.dev.detail.pick": "Choose three flags.",
+  "sprint-royale.dev.detail.continue": "Select Continue on the Bonus results.",
+  "sprint-royale.dev.detail.free": "Free Spins advance automatically.",
+  "sprint-royale.dev.detail.tutorial": "Exit Tutorial Mode to run a test.",
+  "sprint-royale.dev.detail.wait": "Return to READY TO SPIN to start.",
+  "sprint-royale.dev.run": "RUN TEST",
+  "sprint-royale.dev.replay": "REPLAY",
+  "sprint-royale.dev.next": "NEXT",
+  "sprint-royale.dev.reset": "RESET TEST",
+  "sprint-royale.dev.exit": "EXIT TEST",
 
   "sprint-royale.chat.open": "Open Trackside Chat",
   "sprint-royale.chat.shut": "Close Trackside Chat",

@@ -43,28 +43,19 @@ export const pendingBet = (bet: number, draft: string | null): number =>
 export type AmountTextFit = {
   /** Available text width in the composition's fixed design coordinates. */
   width: number;
-  minSize: number;
   maxSize: number;
 };
 
-export const maximumWinAmount = 999_999_999;
-
 /**
  * slots-demo's conservative Arial-bold glyph budget: a type size for the
- * formatted amount with no measuring after render.
+ * formatted amount with no measuring after render. Every amount is shown
+ * exactly; a longer one gets smaller type.
  */
 export function fitAmountText(amount: number, fit: AmountTextFit) {
-  const shown = Number.isFinite(amount)
-    ? Math.min(maximumWinAmount, Math.max(0, Math.round(amount)))
-    : 0;
-  const text = formatChips(shown);
+  const text = formatChips(Number.isFinite(amount) ? Math.max(0, amount) : 0);
   const emWidth = [...text].reduce(
     (sum, character) => sum + (character === "," ? 0.38 : 0.72),
     0
   );
-  const size = Math.max(
-    fit.minSize,
-    Math.min(fit.maxSize, fit.width / emWidth)
-  );
-  return { text, size };
+  return { text, size: Math.min(fit.maxSize, fit.width / emWidth) };
 }

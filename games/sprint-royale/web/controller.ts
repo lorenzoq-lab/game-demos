@@ -24,7 +24,8 @@ import {
   characterPlayback,
   defaultAutoplaySpins,
   isAutoplayCount,
-  reelStopDuration,
+  regularWinTiming,
+  reelStopTime,
   timing,
 } from "./config";
 import { normalizeBetInput, pendingBet } from "./format";
@@ -53,12 +54,20 @@ export type GameEvent =
     }
   | { type: "bet-changed"; direction: -1 | 1 }
   | { type: "spin-started"; spinId: number; manual: boolean }
-  | { type: "reel-stopped"; spinId: number; index: number; symbols: ReelColumn }
+  | {
+      type: "reel-stopped";
+      spinId: number;
+      index: number;
+      symbols: ReelColumn;
+      /** Whether the reel's animation finished, or it was landed without one. */
+      source: ReelStopSource;
+    }
   | { type: "round-settled"; spinId: number; outcome: Outcome }
   | {
       type: "free-spins-phase";
       featureId: number;
-      phase: "started" | "completed" | "ended";
+      /** "skipped": ended before it completed, as the tutorial's SKIP does. */
+      phase: "started" | "completed" | "ended" | "skipped";
     }
   | {
       type: "bonus-phase";
@@ -67,6 +76,8 @@ export type GameEvent =
     }
   | { type: "bonus-picked"; entryId: number; index: number }
   | { type: "spin-cancelled"; spinId: number };
+
+export type ReelStopSource = "animation-finished" | "recovery";
 
 export type SlotGameState = {
   /** The player's chips, as the host last read them; null when unknown. */
@@ -77,6 +88,8 @@ export type SlotGameState = {
   win: number;
   /** The grid on show: only revealed columns while a spin lands. */
   reels: readonly (readonly SymbolId[])[];
+  /** The spin the revealed columns belong to, kept after it is paid. */
+  reelSpinId: number | null;
   stoppedReels: readonly number[];
   /** Busy from the spin request until the server has paid it. */
   status: SpinStatus;
@@ -90,7 +103,6 @@ export type SlotGameState = {
   autoplayTotal: number;
   autoplayCompleted: number;
   autoplayStopping: boolean;
-  preview: PresentationId | null;
   notice: string;
   freeSpins: FreeSpins | null;
   bonus: BonusShown | null;
@@ -184,7 +196,11 @@ export function createActivity() {
 export type Activity = ReturnType<typeof createActivity>;
 
 export type ControllerOptions = {
-  initialPreview?: PresentationId;
+  /**
+   * The panel reports when a regular win's symbol bursts have played
+   * (`symbolBurstsCompleted`), and Autoplay waits for them.
+   */
+  awaitSymbolBursts?: boolean;
   onEvent?: (event: GameEvent) => void;
   schedule?: (callback: () => void, delay: number) => Timer;
   cancel?: (timer: Timer) => void;
@@ -204,13 +220,13 @@ export function createSlotGameController(options: ControllerOptions = {}) {
     t: (key) => key,
   };
   const t: Translate = (key, vars) => connection.t(key, vars);
-  const initialPreview = options.initialPreview ?? "base";
   let state: SlotGameState = {
     balance: null,
     bet: RULES.initialBet,
     betDraft: null,
     win: 0,
     reels: [],
+    reelSpinId: null,
     stoppedReels: [],
     status: "idle",
     spin: null,
@@ -223,7 +239,6 @@ export function createSlotGameController(options: ControllerOptions = {}) {
     autoplayTotal: 0,
     autoplayCompleted: 0,
     autoplayStopping: false,
-    preview: initialPreview === "base" ? null : initialPreview,
     notice: "",
     freeSpins: null,
     bonus: null,
@@ -248,6 +263,10 @@ export function createSlotGameController(options: ControllerOptions = {}) {
   let watchdog: Timer | undefined;
   let featureTimer: Timer | undefined;
   let bonusTimer: Timer | undefined;
+  /** A regular win waiting for its symbol bursts before Autoplay goes on. */
+  let burstWait:
+    | { spinId: number; complete: boolean; finish?: () => void }
+    | undefined;
   /** The latest Sprint Finish the server showed, for the activation lead-in. */
   let latestBonus: BonusView | null = null;
 
@@ -343,7 +362,6 @@ export function createSlotGameController(options: ControllerOptions = {}) {
     publish({
       bonus: { ...bonus, phase: activation ? "activation" : bonus.phase },
       presentationId: "bonus",
-      preview: null,
       win: activation ? state.win : bonus.totalWin,
       autoplay: false,
       autoplayRemaining: 0,
@@ -450,7 +468,6 @@ export function createSlotGameController(options: ControllerOptions = {}) {
       win: 0,
       outcome: null,
       presentationId: "base",
-      preview: null,
       notice: t(
         freeSpin ? "sprint-royale.notice.free" : "sprint-royale.notice.spinning"
       ),
@@ -490,7 +507,13 @@ export function createSlotGameController(options: ControllerOptions = {}) {
       outcome: spin.outcome,
       turbo: state.turbo,
     });
-    publish({ status: "spinning", spin: animation, stoppedReels: [] });
+    burstWait = undefined;
+    publish({
+      status: "spinning",
+      spin: animation,
+      reelSpinId: spin.id,
+      stoppedReels: [],
+    });
     emit({
       type: "spin-started",
       spinId: spin.id,
@@ -501,11 +524,15 @@ export function createSlotGameController(options: ControllerOptions = {}) {
       () => {
         for (let index = 0; index < 5; index += 1) reelStopped(spin.id, index);
       },
-      reelStopDuration(animation.turbo, 4) + 1_500
+      reelStopTime(animation.turbo, 4) + 1_500
     );
   }
 
-  function reelStopped(id: number, index: number) {
+  function reelStopped(
+    id: number,
+    index: number,
+    source: ReelStopSource = "recovery"
+  ) {
     if (
       !active ||
       !state.spin ||
@@ -524,6 +551,7 @@ export function createSlotGameController(options: ControllerOptions = {}) {
       spinId: id,
       index,
       symbols: spin.result[index]!,
+      source,
     });
     const reels = state.reels.map((column, reel) =>
       reel === index ? spin.result[index]! : column
@@ -600,7 +628,11 @@ export function createSlotGameController(options: ControllerOptions = {}) {
         });
         queueFeatureReturn();
       } else {
-        const hold = presentationId === "base" ? 0 : timing.resultDisplayMs;
+        // A capped Scatter result shows Base while its symbols still play.
+        const hold =
+          presentationId === "base" && !outcome.freeSpinsActivated
+            ? 0
+            : timing.resultDisplayMs;
         queueFeatureSpin(hold + timing.freeSpinGapMs);
       }
       return;
@@ -610,12 +642,42 @@ export function createSlotGameController(options: ControllerOptions = {}) {
       beginBonus(view.bonus, true);
       return;
     }
-    const hold = presentationId === "base" ? 0 : timing.resultDisplayMs;
+    // A paid spin's ordinary win holds for its bursts; features keep theirs.
+    const regularWin = spin.kind === "paid" && presentationId === "winning";
+    const hold =
+      presentationId === "base"
+        ? 0
+        : regularWin
+          ? regularWinTiming.holdMs
+          : timing.resultDisplayMs;
+    const barrier: typeof burstWait =
+      regularWin && options.awaitSymbolBursts
+        ? { spinId: spin.id, complete: false }
+        : undefined;
+    burstWait = barrier;
+    const queueAutoplay = (delay: number) => {
+      autoTimer = schedule(() => {
+        autoTimer = undefined;
+        if (active && state.autoplay) startSpin(true);
+      }, delay);
+    };
+    const finishResult = () => {
+      if (barrier && !barrier.complete) {
+        barrier.finish = finishResult;
+        return;
+      }
+      if (active && state.status === "idle")
+        publish({ presentationId: "base" });
+      if (barrier) {
+        burstWait = undefined;
+        if (active && state.autoplay && state.autoplayRemaining > 0)
+          queueAutoplay(timing.autoplayGapMs);
+      }
+    };
     if (hold)
       resultTimer = schedule(() => {
         resultTimer = undefined;
-        if (active && state.status === "idle")
-          publish({ presentationId: "base" });
+        finishResult();
       }, hold);
     if (
       state.autoplay &&
@@ -623,10 +685,7 @@ export function createSlotGameController(options: ControllerOptions = {}) {
       state.balance !== null &&
       canSpin(state.balance, state.bet)
     ) {
-      autoTimer = schedule(() => {
-        autoTimer = undefined;
-        if (active && state.autoplay) startSpin(true);
-      }, hold + timing.autoplayGapMs);
+      if (!barrier) queueAutoplay(hold + timing.autoplayGapMs);
     } else {
       const short = state.autoplay && state.autoplayRemaining > 0;
       stopAutoplay();
@@ -670,7 +729,11 @@ export function createSlotGameController(options: ControllerOptions = {}) {
         presentationId: "base",
         notice: t("sprint-royale.notice.freeOver"),
       });
-      emit({ type: "free-spins-phase", featureId: ended.id, phase: "ended" });
+      emit({
+        type: "free-spins-phase",
+        featureId: ended.id,
+        phase: ended.phase === "completed" ? "ended" : "skipped",
+      });
     } else if (differs(state.freeSpins, view.freeSpins))
       publish({ freeSpins: view.freeSpins });
     if (state.bonusQueue !== view.bonusQueue)
@@ -809,6 +872,7 @@ export function createSlotGameController(options: ControllerOptions = {}) {
       awaitingCheck = settleCheck = undefined;
       pendingId = undefined;
       if (state.spin) emit({ type: "spin-cancelled", spinId: state.spin.id });
+      burstWait = undefined;
       // The server keeps the spin; the next panel pays it.
       joined = false;
       awaiting = null;
@@ -856,6 +920,12 @@ export function createSlotGameController(options: ControllerOptions = {}) {
       return true;
     },
     reelStopped,
+    /** The panel's symbol bursts for `spinId` have played. */
+    symbolBurstsCompleted(spinId: number) {
+      if (!active || burstWait?.spinId !== spinId || burstWait.complete) return;
+      burstWait.complete = true;
+      burstWait.finish?.();
+    },
     editBet(value: string) {
       if (betLocked()) return;
       activity.notify();
@@ -904,16 +974,6 @@ export function createSlotGameController(options: ControllerOptions = {}) {
         return;
       }
       startAutoplay(defaultAutoplaySpins);
-    },
-    /** Development builds only: shows a preview, never touching the table. */
-    preview(id: PresentationId) {
-      if (
-        active &&
-        state.status === "idle" &&
-        !state.autoplay &&
-        !featureBusy()
-      )
-        publish({ preview: id });
     },
   };
 }

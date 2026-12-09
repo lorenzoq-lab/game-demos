@@ -1,10 +1,29 @@
 "use client";
-// What shows over the reels after a spin: the live win highlights, and the
-// layered Big Win, Bonus and Free Spins artwork with its HTML lettering
-// (slots-demo's state components). One state at a time: the last one fades
-// out before the next one enters.
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import type { LineWin } from "../rules/slots";
+// What shows over the reels after a spin: each paid line's ribbon and
+// effects, the Scatter and Bonus bursts, the coin shower, and the layered
+// Big Win, Bonus and Free Spins artwork with its HTML lettering (slots-demo's
+// state components). One state at a time: the last one fades out before the
+// next one enters.
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import type { Cell, LineWin } from "../rules/slots";
+import { presentationExitMs, symbolBurstDelayMs } from "./config";
+import {
+  BigWinCoins,
+  PaylineWinEffects,
+  prepareSymbolBursts,
+  SymbolBursts,
+  useReducedMotion,
+} from "./Effects";
+import type { SymbolBurstCell, SymbolBurstEvent } from "./events";
 import { fitAmountText, type AmountTextFit } from "./format";
 import { box, cellRect, layout, type Rect } from "./layout";
 import {
@@ -41,7 +60,7 @@ export const gameStateRect: Rect = {
 };
 
 /** Shows one state at a time, finishing the last one's exit first. */
-function usePresentationTransition(presentation: Presentation) {
+export function usePresentationTransition(presentation: Presentation) {
   const [frame, setFrame] = useState({
     current: presentation,
     requested: presentation,
@@ -74,7 +93,7 @@ function usePresentationTransition(presentation: Presentation) {
           revision: previous.revision + 1,
         }));
       },
-      reducedMotion ? 0 : 180
+      reducedMotion ? 0 : presentationExitMs
     );
     return () => window.clearTimeout(timer);
   }, [frame.phase, frame.requested]);
@@ -182,7 +201,6 @@ function AmountText({
   return (
     <p
       data-win-amount
-      data-min-font-size={fit.minSize}
       data-max-font-size={fit.maxSize}
       className="sprint-state-text sprint-state-gold sprint-state-amount"
       style={{
@@ -224,7 +242,7 @@ function BigWinState({
         x={250}
         y={378}
         height={116}
-        fit={{ width: 500, minSize: 56, maxSize: 104 }}
+        fit={{ width: 500, maxSize: 104 }}
       />
       <StateText
         text={text.subtitle ?? text.message}
@@ -302,30 +320,17 @@ function FreeSpinsState({ text }: { text: GameStateText }) {
   );
 }
 
-/** The development preview's complete winning composition. */
-function WinningState() {
-  const artwork = stateArtwork.winning;
-  return (
-    <LayeredState
-      zIndex={16}
-      state="winning"
-      layers={[
-        // The composite includes the rims, outlines and streak: blend its glow
-        // with the single layers rather than doubling their ink.
-        { sprite: artwork.highlights, opacity: 0.35 },
-        { sprite: artwork.rims, opacity: 0.65 },
-        { sprite: artwork.streak, opacity: 0.65 },
-        { sprite: artwork.outlines, opacity: 0.65 },
-      ]}
-    />
-  );
-}
-
 /** A live result: rims, cell outlines and line streaks from single sprites. */
-function WinningEffects({ wins }: { wins: readonly LineWin[] }) {
+function WinningEffects({
+  wins,
+  triggerCells = [],
+}: {
+  wins: readonly LineWin[];
+  triggerCells?: readonly Cell[];
+}) {
   const cells = new Map(
-    wins.flatMap((win) =>
-      win.cells.map((cell) => [`${cell.reel}:${cell.row}`, cell] as const)
+    [...wins.flatMap((win) => win.cells), ...triggerCells].map(
+      (cell) => [`${cell.reel}:${cell.row}`, cell] as const
     )
   );
   const reels = new Set([...cells.values()].map((cell) => cell.reel));
@@ -426,12 +431,8 @@ function WinningEffects({ wins }: { wins: readonly LineWin[] }) {
 function GameStateRenderer({ presentation }: { presentation: Presentation }) {
   const { t } = useGameSession();
   if (presentation.id === "base") return null;
-  if (presentation.id === "winning")
-    return presentation.gameplay ? (
-      <WinningEffects wins={presentation.winningLines ?? []} />
-    ) : (
-      <WinningState />
-    );
+  // A live win shows its lines over the reels instead (ReelPresentation).
+  if (presentation.id === "winning") return null;
   const text = gameStateText(t, presentation.id, {
     amount: presentation.win,
     count:
@@ -449,32 +450,259 @@ function GameStateRenderer({ presentation }: { presentation: Presentation }) {
   }
 }
 
+type PopPhase = "line" | "delay" | "burst" | "complete";
+
 /**
  * The reels and the state above them, in step: the cabinet and its status
  * stay outside the transition, and a state's entrance restarts each time.
+ * A paid spin's line wins show their ribbons over the reels; a Free Spins or
+ * Sprint Finish trigger outlines its symbols, then bursts them (each hidden
+ * on the reel while its burst plays) before the feature's artwork enters.
  */
 export function ReelPresentation({
   presentation,
+  transition,
 }: {
   presentation: Presentation;
+  transition: ReturnType<typeof usePresentationTransition>;
 }) {
-  const { current, phase, revision } = usePresentationTransition(presentation);
-  const { state } = useGameSession();
+  const { current, phase, revision } = transition;
+  const {
+    state,
+    actions,
+    symbolBurst,
+    url,
+    reportVisualReady,
+    reportReelReveal,
+  } = useGameSession();
+  // The round's result sound waits until its board is on screen.
+  useLayoutEffect(() => {
+    if (state.reelSpinId !== null)
+      reportReelReveal(actions, state.reelSpinId, state.stoppedReels);
+  }, [actions, reportReelReveal, state.reelSpinId, state.stoppedReels]);
+  const [coinVideoVisible, setCoinVideoVisible] = useState(false);
+  const [completedLongWin, setCompletedLongWin] =
+    useState<SymbolBurstEvent | null>(null);
+  const reduced = useReducedMotion();
+  const { paylineWins, threeReelWins, longPaylineWins, burstEvent } =
+    useMemo(() => {
+      const paylineWins =
+        state.outcome?.wins.filter(
+          (win) => win.amount > 0 && win.count >= 3 && win.count <= 5
+        ) ?? [];
+      return {
+        paylineWins,
+        threeReelWins: paylineWins.filter((win) => win.count === 3),
+        longPaylineWins: paylineWins.filter((win) => win.count > 3),
+        // Only a feature's triggering symbols burst.
+        burstEvent: {
+          ...symbolBurst,
+          cells: symbolBurst.cells.filter(
+            (cell) => cell.symbol === "scatter" || cell.symbol === "bonus"
+          ),
+        },
+      };
+    }, [state.outcome, symbolBurst]);
+  const skipBursts = reduced || burstEvent.cells.length === 0;
+  const [pop, setPop] = useState({
+    event: symbolBurst,
+    phase: "line" as PopPhase,
+    concealed: [] as readonly SymbolBurstCell[],
+  });
+  const delay = useRef<{
+    event: SymbolBurstEvent;
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  if (pop.event !== symbolBurst)
+    setPop({
+      event: symbolBurst,
+      phase: skipBursts ? "complete" : "line",
+      concealed: [],
+    });
+  else if (skipBursts && (pop.phase !== "complete" || pop.concealed.length))
+    setPop({ ...pop, phase: "complete", concealed: [] });
+  const liveResult = !state.spin && symbolBurst.cells.length > 0;
+  const presentingPop = liveResult && !skipBursts && pop.phase !== "complete";
+  const showPaylineWin =
+    liveResult &&
+    paylineWins.length > 0 &&
+    state.presentationId !== "base" &&
+    (!state.bonus || state.bonus.phase === "activation");
+  const longestPayline = longPaylineWins.some((win) => win.count === 5) ? 5 : 4;
+  const presentingLongWin =
+    showPaylineWin &&
+    longPaylineWins.length > 0 &&
+    !reduced &&
+    completedLongWin !== symbolBurst;
+  const presentingReelEffects = presentingPop || presentingLongWin;
+  // Base on show with nothing still playing over the reels: the tutorial and
+  // the testing tool wait for this before their next step.
+  const visualReady =
+    !state.spin &&
+    current.id === "base" &&
+    phase === "enter" &&
+    !presentingReelEffects &&
+    !coinVideoVisible;
+  useLayoutEffect(() => {
+    reportVisualReady(actions, visualReady);
+  }, [actions, reportVisualReady, visualReady]);
+  // Burst symbols stay hidden through the result's exit and the feature,
+  // and the paid grid shows again once Base is on show.
+  const freeSpinsKeepConcealed = state.freeSpins !== null;
+  const cappedScatter =
+    state.outcome?.freeSpinsActivated &&
+    state.outcome.freeSpinCount === 0 &&
+    !state.outcome.bonusActivated;
+  const concealResult =
+    liveResult &&
+    !reduced &&
+    (presentingPop ||
+      (!cappedScatter &&
+        (current.id !== "base" ||
+          freeSpinsKeepConcealed ||
+          state.bonus !== null)));
+  useEffect(() => {
+    if (state.spin && !reduced)
+      prepareSymbolBursts(
+        url,
+        state.spin.result
+          .flat()
+          .filter((symbol) => symbol === "scatter" || symbol === "bonus")
+      );
+  }, [state.spin, reduced, url]);
+  useEffect(
+    () => () => {
+      if (delay.current?.event === symbolBurst)
+        clearTimeout(delay.current.timer);
+    },
+    [symbolBurst, liveResult, reduced]
+  );
+  const onStart = useCallback(
+    (cells: readonly SymbolBurstCell[]) => {
+      setPop((previous) =>
+        previous.event === symbolBurst && previous.phase === "burst"
+          ? { ...previous, concealed: cells }
+          : previous
+      );
+    },
+    [symbolBurst]
+  );
+  const onComplete = useCallback(() => {
+    setPop((previous) =>
+      previous.event === symbolBurst
+        ? { ...previous, phase: "complete" }
+        : previous
+    );
+  }, [symbolBurst]);
+  useEffect(() => {
+    if (liveResult && pop.phase === "complete")
+      actions.symbolBurstsCompleted(symbolBurst.spinId);
+  }, [actions, liveResult, pop.phase, symbolBurst.spinId]);
   const bonusOpen = state.bonus !== null && state.bonus.phase !== "activation";
   return (
     <>
       <ReelGrid
-        reels={presentation.gameplay ? presentation.reels : current.reels}
-        highlights={state.spin ? [] : current.highlights}
-        dimmed={!state.spin && current.overlay !== "none"}
+        reels={presentation.reels}
+        highlights={
+          state.spin
+            ? []
+            : showPaylineWin
+              ? symbolBurst.cells
+              : current.highlights
+        }
+        threeReelCells={
+          showPaylineWin ? threeReelWins.flatMap((win) => win.cells) : []
+        }
+        longPaylineWins={showPaylineWin ? longPaylineWins : []}
+        concealedCells={concealResult ? pop.concealed : []}
+        dimmed={
+          !state.spin &&
+          current.overlay !== "none" &&
+          !(showPaylineWin && (presentingReelEffects || phase === "exit"))
+        }
+      />
+      {showPaylineWin || presentingPop ? (
+        <div
+          key={symbolBurst.spinId}
+          className="pointer-events-none absolute inset-0 z-[16]"
+          data-burst-line={symbolBurst.spinId}
+          data-pop-phase={pop.phase}
+          onAnimationEnd={(event) => {
+            // A four- and a five-reel line can share a result: both stay
+            // until the longer one's payout has faded.
+            if (
+              event.animationName === "sprint-long-payline-payout" &&
+              (event.target as HTMLElement).parentElement?.dataset
+                .longPaylineLength === String(longestPayline)
+            )
+              setCompletedLongWin(symbolBurst);
+          }}
+          onAnimationStart={(event) => {
+            const outlined =
+              event.animationName === "sprint-layer-reveal" &&
+              (event.target as HTMLElement).dataset.stateLayer ===
+                "cell-outlines";
+            if (!outlined) return;
+            // The outlines' first animation starts the one delay a spin gets.
+            if (
+              !presentingPop ||
+              pop.phase !== "line" ||
+              delay.current?.event === symbolBurst
+            )
+              return;
+            delay.current = {
+              event: symbolBurst,
+              timer: setTimeout(() => {
+                setPop((previous) =>
+                  previous.event === symbolBurst && previous.phase === "delay"
+                    ? { ...previous, phase: "burst" }
+                    : previous
+                );
+              }, symbolBurstDelayMs),
+            };
+            setPop((previous) =>
+              previous.event === symbolBurst && previous.phase === "line"
+                ? { ...previous, phase: "delay" }
+                : previous
+            );
+          }}
+        >
+          {presentingPop ? (
+            <WinningEffects wins={[]} triggerCells={burstEvent.cells} />
+          ) : null}
+          {showPaylineWin
+            ? paylineWins.map((win) => (
+                <PaylineWinEffects key={win.lineId} win={win} />
+              ))
+            : null}
+        </div>
+      ) : null}
+      {presentingPop && pop.phase === "burst" ? (
+        <SymbolBursts
+          event={burstEvent}
+          onStart={onStart}
+          onComplete={onComplete}
+        />
+      ) : null}
+      <BigWinCoins
+        active={
+          !presentingReelEffects &&
+          current.overlay === "big-win" &&
+          phase === "enter" &&
+          !state.spin &&
+          !state.bonus
+        }
+        eventId={state.outcome ?? revision}
+        onVideoVisibility={setCoinVideoVisible}
       />
       <div
         key={`${current.id}-${revision}`}
         data-state-transition={current.id}
         data-phase={phase}
+        data-coin-video={coinVideoVisible || undefined}
         className="sprint-state-transition pointer-events-none absolute inset-0 z-[16]"
       >
-        {state.spin || bonusOpen ? null : (
+        {presentingReelEffects || state.spin || bonusOpen ? null : (
           <GameStateRenderer presentation={current} />
         )}
       </div>
