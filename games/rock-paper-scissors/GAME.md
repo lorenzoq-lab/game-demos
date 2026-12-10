@@ -1,0 +1,135 @@
+# rock-paper-scissors
+
+<!-- Follows docs/templates/GAME.md. The figures blocks are generated from figures.ts by npm run docs:write. -->
+
+## 1. Overview
+
+Rock paper scissors played for hearts: each player starts with a few, a lost round costs one, and the first to run out
+loses the match. Players find matches three ways, as in the prototype: a quick-match queue at a set stake, challenges
+between players seated in a lobby, or a match against the AI. Ported from the Rock Paper Scissors prototype (a
+standalone pnpm monorepo with accounts, a Postgres ledger and WebSockets); its rules engine came over unchanged, and
+its tests with it. The maths are demo values: the game is a fair contest with no house edge (section 5).
+
+## 2. Mechanics
+
+1. **Taking a seat.** A player clicks an empty seat and signs up as a guest: "Play as guest" gives them a random name
+   and avatar (either can be changed), and "Sign up (guest account)" seats them with it. The name and avatar belong
+   to the table, kept while the player is seated; nothing is taken to sit.
+2. **Quick match.** A seated player joins the queue at one of its stakes, putting the stake in at once
+   (`chipsCommitted`). When a second player joins the queue at the same stake, the two are paired, earliest first, and
+   their match starts. A player can stop waiting and get the stake back.
+3. **Lobby challenges.** A seated player clicks another player's seat and challenges them at a stake and a number of
+   hearts, putting their stake in. The other accepts (putting in the same stake, which starts the match), or declines;
+   the challenger can withdraw, and a challenge no one answers lapses (in `tick`). A declined, withdrawn or lapsed
+   challenge gives its stake back (`chipsPaid`). A player has one challenge out at a time, and once a match starts,
+   every other challenge its two players were in lapses.
+4. **Against the AI.** The player sits at the AI table, then puts in a wager of their choice, which starts a match. The
+   AI picks a card at random (one `rng.int` draw, each card equally likely) a moment into each round, in `tick`, and
+   never misses a round.
+5. **A round.** Each player picks rock, paper or scissors before the deadline. Picks stay hidden: the other player sees
+   only that a card is locked in. Rock beats scissors, scissors beats paper, paper beats rock. When both have picked,
+   the round resolves at once; at the deadline (plus a short grace, for the network) the service's `tick` picks a random
+   card (one `rng.int` draw) for anyone who hasn't. The loser of the round loses a heart; a tie costs nobody one. The
+   cards show for a moment, then the next round opens.
+6. **The match ends** when a player has no hearts left: the winner is paid. A player whose card is picked at random too
+   many rounds in a row forfeits, even if that round's random card won: they stopped playing. If both forfeit in the
+   same round, each gets their stake back.
+
+Several matches run at a table at once. Nobody can leave a running match: a player who walks away keeps losing rounds to
+the random card and forfeits. Otherwise a player can leave whenever they like, and any stake waiting in the queue or in a
+challenge, theirs or one made to them, goes back to whoever put it in. The service stands up players it has not heard
+from, which follows the same rule.
+
+## 3. Bets, limits and tables
+
+Quick matches are at the queue's stakes and three hearts; challenges are at any stake and hearts within the limits, the
+same for both players; AI matches take any wager within its limits. Every match plays to the same clock.
+
+<!-- figures:limits -->
+
+| Limit                               | Value                               | In the code                                        |
+| ----------------------------------- | ----------------------------------- | -------------------------------------------------- |
+| Quick-match stakes, each player     | 500, 1,000, 1,500 chips             | `QUEUE_STAKES`, rules/tables.ts                    |
+| Quick-match hearts                  | 3                                   | `QUEUE_HEARTS`, rules/engine.ts                    |
+| Challenge stake, each player        | 100 to 5,000 chips, in steps of 100 | `CHALLENGE_MIN`, `CHALLENGE_MAX`, `CHALLENGE_STEP` |
+| Challenge hearts                    | 3 to 5                              | `HEARTS_MIN`, `HEARTS_MAX`, rules/match.ts         |
+| A challenge stands for              | 30 s                                | `CHALLENGE_TTL_MS`                                 |
+| Wager against the AI                | 100 to 1,000 chips, in steps of 100 | `AI_WAGER_MIN`, `AI_WAGER_MAX`, `AI_WAGER_STEP`    |
+| Hearts against the AI               | 3                                   | `HEARTS_DEFAULT`                                   |
+| Time to pick a card                 | 10 s                                | `ROUND_MS`                                         |
+| Grace past the deadline             | 0.25 s                              | `ROUND_GRACE_MS`                                   |
+| Pause before round 1                | 1.5 s                               | `MATCH_INTRO_MS`                                   |
+| Pause after each reveal             | 2 s                                 | `ROUND_REVEAL_MS`                                  |
+| Missed rounds in a row that forfeit | 3                                   | `AFK_AUTO_PICK_LIMIT`                              |
+| The AI picks after                  | 1.2 s                               | `AI_THINK_MS`                                      |
+
+| Table                         | Plays                | Skin    | Seats |
+| ----------------------------- | -------------------- | ------- | ----: |
+| `rock-paper-scissors-quick-1` | quick match (queues) | default |    16 |
+| `rock-paper-scissors-lobby-1` | lobby (challenges)   | default |     8 |
+| `rock-paper-scissors-lobby-2` | lobby (challenges)   | night   |     8 |
+| `rock-paper-scissors-lobby-3` | lobby (challenges)   | default |     8 |
+| `rock-paper-scissors-ai-1`    | against the AI       | default |     1 |
+| `rock-paper-scissors-ai-2`    | against the AI       | night   |     1 |
+
+<!-- /figures:limits -->
+
+## 4. Payouts
+
+Between players the winner takes both stakes; against the AI, a win pays the wager back twice. Nothing is rounded:
+stakes are whole chips and the payouts are whole multiples of them.
+
+<!-- figures:payouts -->
+
+| Match                                  | Outcome                        | Gets back (stake included) | Pays (to 1) |
+| -------------------------------------- | ------------------------------ | -------------------------- | ----------: |
+| Quick match                            | Winner                         | 1,000 on a 500 stake       |           1 |
+| Lobby challenge                        | Winner                         | 10,000 on a 5,000 stake    |           1 |
+| Quick match or challenge               | Loser                          | 0                          |           — |
+| Quick match or challenge               | Both forfeit in the same round | their own stake            |           — |
+| Against the AI                         | Player wins                    | 2,000 on a 1,000 wager     |           1 |
+| Against the AI                         | AI wins                        | 0                          |           — |
+| Queue spot or challenge left unmatched | —                              | its stake                  |           — |
+
+<!-- /figures:payouts -->
+
+## 5. RTP
+
+Worked out by playing the engine: one round against each of the AI's three cards gives the round odds, and the chance of
+winning the match follows from them and the hearts (ties are replayed, so only decisive rounds count). Matches played
+out through `applyAction` and `tickState` give the payouts. `rules/engine.test.ts` pins the payouts, refunds and the
+AI's pick; `rules/match.test.ts` and `rules/cards.test.ts` pin the rules. The forfeit rule is left out: it only takes
+effect when a player stops picking.
+
+<!-- figures:rtp -->
+
+| Chance, against the AI                 |  Value |
+| -------------------------------------- | -----: |
+| A round won                            | 33.33% |
+| A round lost                           | 33.33% |
+| A round tied (replayed, no heart lost) | 33.33% |
+| The match won                          | 50.00% |
+
+Against the AI the RTP is 100.000%, whatever cards the player picks: the AI's card is uniform, so every pick wins, loses and ties a round alike.
+
+A match between players returns 100.000% of the two stakes to the players: the winner takes both, and the house keeps nothing.
+
+The largest return in one match: 10,000 chips.
+
+<!-- /figures:rtp -->
+
+## 6. RTP levers
+
+Against the AI the RTP moves only with what a win pays and with how the AI picks (uniformly now: a biased AI could be
+read and beaten). The hearts change how long a match lasts, not its odds. A match between players is zero-sum; only a
+cut of the pot would give the house an edge.
+
+<!-- figures:levers -->
+
+| Lever                                 | In the code                                | Now         | Step          | RTP, a step down | RTP, a step up |
+| ------------------------------------- | ------------------------------------------ | ----------- | ------------- | ---------------: | -------------: |
+| What a win against the AI pays        | `stakes * 2`, `afterStep`, rules/engine.ts | 1 to 1      | 0.1 to 1      |          95.000% |       105.000% |
+| What the winner between players takes | `pot`, `afterStep`                         | both stakes | 5% of the pot |          95.000% |              — |
+| Hearts                                | `HEARTS_DEFAULT`, `QUEUE_HEARTS`           | 3           | 1 heart       |         100.000% |       100.000% |
+
+<!-- /figures:levers -->

@@ -1,0 +1,27 @@
+{
+  "name": "@casino/game-rock-paper-scissors",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./meta": "./meta.ts",
+    "./skins": "./skins/skins.ts",
+    "./i18n": "./i18n/en_US.ts",
+    "./web": "./web/RockPaperScissorsPanel.tsx",
+    "./thumbnail.svg": "./thumbnail.svg"
+  },
+  "dependencies": {
+    "@casino/sdk": "*",
+    "@game-demos/shared": "*"
+  },
+  "peerDependencies": {
+    "react": "19.2.6"
+  },
+  "devDependencies": {
+    "@testing-library/react": "16.3.2",
+    "@types/react": "19.2.18",
+    "jsdom": "29.1.1",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  }
+}

@@ -12,6 +12,7 @@
     "@game-demos/shared": "*",
     "@casino/game-hello": "*",
     "@casino/game-live-roulette": "*",
-    "@casino/game-sprint-royale": "*"
+    "@casino/game-sprint-royale": "*",
+    "@casino/game-rock-paper-scissors": "*"
   }
 }

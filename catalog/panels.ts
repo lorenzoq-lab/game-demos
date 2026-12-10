@@ -13,4 +13,8 @@ export const panels: Readonly<Record<string, PanelLoader>> = {
     import("@casino/game-live-roulette/web").then((m) => m.LiveRoulettePanel),
   "sprint-royale": () =>
     import("@casino/game-sprint-royale/web").then((m) => m.SprintRoyalePanel),
+  "rock-paper-scissors": () =>
+    import("@casino/game-rock-paper-scissors/web").then(
+      (m) => m.RockPaperScissorsPanel
+    ),
 };

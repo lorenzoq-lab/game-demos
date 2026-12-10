@@ -1,0 +1,338 @@
+// The table around the matches: guest profiles, the quick-match queue, lobby
+// challenges, the AI, payouts, refunds and leaving.
+import type { ChipEvent } from "@casino/sdk";
+import { describe, expect, it } from "vitest";
+import type { Card } from "./cards";
+import {
+  AI_THINK_MS,
+  applyAction,
+  busyWith,
+  createState,
+  lastGameOf,
+  runningGameOf,
+  tickState,
+  type RpsAction,
+  type RpsState,
+} from "./engine";
+import { MATCH_INTRO_MS } from "./match";
+import { CHALLENGE_TTL_MS, kindOf, TABLES } from "./tables";
+import { sequenceRng } from "./test-rng";
+
+const QUICK = "rock-paper-scissors-quick-1";
+const LOBBY = "rock-paper-scissors-lobby-1";
+const AI = "rock-paper-scissors-ai-1";
+// sequenceRng values: 0 = rock, 1 = paper, 2 = scissors
+const rng = sequenceRng([0]);
+
+function act(
+  state: RpsState,
+  action: RpsAction,
+  now = 0
+): { state: RpsState; events: ChipEvent[] } {
+  const result = applyAction(state, action, rng, now);
+  if (!result.ok) throw new Error(result.error);
+  return result;
+}
+
+function refused(state: RpsState, action: RpsAction, now = 0): string {
+  const result = applyAction(state, action, rng, now);
+  if (result.ok) throw new Error("expected a refusal");
+  return result.error;
+}
+
+const sit = (playerId: string, seat: number, name = `${playerId}_name`) =>
+  ({
+    type: "sit",
+    playerId,
+    seat,
+    profile: { name, avatar: "circle" },
+  }) as const;
+
+const pick = (playerId: string, card: Card): RpsAction => ({
+  type: "pick",
+  playerId,
+  card,
+});
+
+function seated(id: string, players: string[]): RpsState {
+  return players.reduce((s, p, i) => act(s, sit(p, i)).state, createState(id));
+}
+
+/** Plays a running match out: `winner` always rock, the other scissors. */
+function playOut(
+  state: RpsState,
+  winner: string,
+  loser: string
+): { state: RpsState; events: ChipEvent[] } {
+  let s = state;
+  let events: ChipEvent[] = [];
+  for (let guard = 0; guard < 10; guard++) {
+    const game = runningGameOf(s, winner);
+    if (!game || game.match.phase !== "in_round") break;
+    const at = game.match.round.opensAt;
+    s = act(s, pick(winner, "rock"), at).state;
+    ({ state: s, events } = act(s, pick(loser, "scissors"), at));
+  }
+  return { state: s, events };
+}
+
+describe("tables", () => {
+  it("reads each table's kind from its id", () => {
+    expect(kindOf(QUICK)).toBe("quick");
+    expect(kindOf(LOBBY)).toBe("lobby");
+    expect(kindOf(AI)).toBe("ai");
+    expect(() => kindOf("rock-paper-scissors-500-1")).toThrow(RangeError);
+    for (const { id } of TABLES) expect(() => createState(id)).not.toThrow();
+    expect(createState(QUICK).seats).toHaveLength(16);
+    expect(createState(LOBBY).seats).toHaveLength(8);
+    expect(createState(AI).seats).toHaveLength(1);
+  });
+});
+
+describe("guest profiles", () => {
+  it("seats a guest with the name and avatar they signed up with", () => {
+    const s = act(createState(LOBBY), sit("a", 3, "SwiftOtter42")).state;
+    expect(s.seats[3]).toBe("a");
+    expect(s.profiles.a).toEqual({ name: "SwiftOtter42", avatar: "circle" });
+  });
+
+  it("refuses bad names and a name already at the table", () => {
+    expect(refused(createState(LOBBY), sit("a", 0, "no"))).toContain("3 to 20");
+    expect(refused(createState(LOBBY), sit("a", 0, "has space"))).toContain(
+      "letters"
+    );
+    const s = act(createState(LOBBY), sit("a", 0, "Ada")).state;
+    expect(refused(s, sit("b", 1, "ada"))).toBe(
+      "someone at this table has that name"
+    );
+  });
+
+  it("asks for a seat before anything else", () => {
+    expect(
+      refused(createState(QUICK), { type: "queue", playerId: "a", amount: 500 })
+    ).toBe("take a seat first");
+  });
+});
+
+describe("quick match", () => {
+  it("takes the stake to queue and pairs two players at the same stake", () => {
+    let s = seated(QUICK, ["a", "b", "c"]);
+    const a = act(s, { type: "queue", playerId: "a", amount: 500 });
+    expect(a.events).toEqual([
+      { type: "chipsCommitted", playerId: "a", amount: 500, reason: "stake" },
+    ]);
+    expect(busyWith(a.state, "a")).toBe("queued");
+    // A different stake waits in its own queue.
+    s = act(a.state, { type: "queue", playerId: "c", amount: 1000 }).state;
+    expect(runningGameOf(s, "c")).toBeUndefined();
+    s = act(s, { type: "queue", playerId: "b", amount: 500 }, 7).state;
+    const game = runningGameOf(s, "b")!;
+    expect(game.players).toEqual(["a", "b"]);
+    expect(game.match.phase === "in_round" && game.match.round.opensAt).toBe(
+      7 + MATCH_INTRO_MS
+    );
+    expect(s.queue).toEqual([{ playerId: "c", stake: 1000 }]);
+  });
+
+  it("refuses a stake with no queue, and a second queue spot", () => {
+    const s = seated(QUICK, ["a"]);
+    expect(refused(s, { type: "queue", playerId: "a", amount: 700 })).toBe(
+      "no queue at that stake"
+    );
+    const q = act(s, { type: "queue", playerId: "a", amount: 500 }).state;
+    expect(refused(q, { type: "queue", playerId: "a", amount: 1000 })).toBe(
+      "you are already waiting for a match"
+    );
+  });
+
+  it("gives the stake back on leaving the queue or the table", () => {
+    const q = act(seated(QUICK, ["a"]), {
+      type: "queue",
+      playerId: "a",
+      amount: 1500,
+    }).state;
+    const back = {
+      type: "chipsPaid",
+      playerId: "a",
+      amount: 1500,
+      reason: "refund",
+    };
+    expect(act(q, { type: "unqueue", playerId: "a" }).events).toEqual([back]);
+    const left = act(q, { type: "leave", playerId: "a" });
+    expect(left.events).toEqual([back]);
+    expect(left.state.seats[0]).toBeNull();
+    expect(left.state.profiles.a).toBeUndefined();
+  });
+
+  it("pays the winner both stakes and keeps the result", () => {
+    let s = seated(QUICK, ["a", "b"]);
+    s = act(s, { type: "queue", playerId: "a", amount: 1000 }).state;
+    s = act(s, { type: "queue", playerId: "b", amount: 1000 }).state;
+    expect(refused(s, { type: "leave", playerId: "a" })).toBe(
+      "finish your match first"
+    );
+    const { state, events } = playOut(s, "b", "a");
+    expect(events).toEqual([
+      { type: "chipsPaid", playerId: "b", amount: 2000, reason: "win" },
+    ]);
+    expect(lastGameOf(state, "a")).toMatchObject({
+      winner: 1,
+      payouts: { a: 0, b: 2000 },
+    });
+    expect(busyWith(state, "a")).toBeNull();
+  });
+
+  it("runs several matches at once", () => {
+    let s = seated(QUICK, ["a", "b", "c", "d"]);
+    for (const p of ["a", "b"])
+      s = act(s, { type: "queue", playerId: p, amount: 500 }).state;
+    for (const p of ["c", "d"])
+      s = act(s, { type: "queue", playerId: p, amount: 1500 }).state;
+    expect(s.games.filter((g) => g.match.phase === "in_round")).toHaveLength(2);
+    const done = playOut(s, "c", "d");
+    expect(done.events[0]).toMatchObject({ playerId: "c", amount: 3000 });
+    expect(runningGameOf(done.state, "a")).toBeDefined();
+  });
+});
+
+describe("lobby challenges", () => {
+  const challenge = (from: string, seat: number, amount = 300, hearts = 4) =>
+    ({ type: "challenge", playerId: from, seat, amount, hearts }) as const;
+
+  it("takes the challenger's stake, then the other's on accepting", () => {
+    let s = seated(LOBBY, ["a", "b"]);
+    const sent = act(s, challenge("a", 1));
+    expect(sent.events).toEqual([
+      { type: "chipsCommitted", playerId: "a", amount: 300, reason: "stake" },
+    ]);
+    s = sent.state;
+    const accepted = act(s, { type: "accept", playerId: "b", seat: 0 });
+    expect(accepted.events).toEqual([
+      { type: "chipsCommitted", playerId: "b", amount: 300, reason: "stake" },
+    ]);
+    const game = runningGameOf(accepted.state, "a")!;
+    expect(game.players).toEqual(["a", "b"]);
+    expect(game.match.phase === "in_round" && game.match.hearts).toEqual({
+      p1: 4,
+      p2: 4,
+    });
+    expect(accepted.state.challenges).toEqual([]);
+  });
+
+  it("checks the stake, hearts and target", () => {
+    const s = seated(LOBBY, ["a", "b"]);
+    expect(refused(s, challenge("a", 1, 50))).toContain("100 to 5000");
+    expect(refused(s, challenge("a", 1, 5100))).toContain("100 to 5000");
+    expect(refused(s, challenge("a", 1, 300, 6))).toContain("3 to 5 hearts");
+    expect(refused(s, challenge("a", 0))).toBe("you can't challenge yourself");
+    expect(refused(s, challenge("a", 5))).toBe("nobody is sitting there");
+    const out = act(s, challenge("a", 1)).state;
+    expect(refused(out, challenge("a", 1))).toBe(
+      "you already have a challenge out"
+    );
+  });
+
+  it("gives the stake back on a decline, a cancel or a lapse", () => {
+    const s = act(seated(LOBBY, ["a", "b"]), challenge("a", 1), 1_000).state;
+    const back = [
+      { type: "chipsPaid", playerId: "a", amount: 300, reason: "refund" },
+    ];
+    expect(act(s, { type: "decline", playerId: "b", seat: 0 }).events).toEqual(
+      back
+    );
+    expect(act(s, { type: "cancel", playerId: "a" }).events).toEqual(back);
+    expect(tickState(s, rng, 1_000 + CHALLENGE_TTL_MS - 1)).toBeNull();
+    const lapsed = tickState(s, rng, 1_000 + CHALLENGE_TTL_MS)!;
+    expect(lapsed.events).toEqual(back);
+    expect(lapsed.state.challenges).toEqual([]);
+    expect(
+      refused(lapsed.state, { type: "accept", playerId: "b", seat: 0 })
+    ).toBe("that challenge is gone");
+  });
+
+  it("drops the other challenges of two players who start a match", () => {
+    let s = seated(LOBBY, ["a", "b", "c"]);
+    s = act(s, challenge("a", 1, 200)).state;
+    s = act(s, challenge("c", 1, 500)).state;
+    const accepted = act(s, { type: "accept", playerId: "b", seat: 0 });
+    expect(accepted.events).toEqual([
+      { type: "chipsCommitted", playerId: "b", amount: 200, reason: "stake" },
+      { type: "chipsPaid", playerId: "c", amount: 500, reason: "refund" },
+    ]);
+    expect(refused(accepted.state, challenge("c", 1))).toBe(
+      "they are playing a match"
+    );
+  });
+
+  it("gives back the challenges a leaving player was in", () => {
+    let s = seated(LOBBY, ["a", "b"]);
+    s = act(s, challenge("a", 1, 400)).state;
+    expect(act(s, { type: "leave", playerId: "b" }).events).toEqual([
+      { type: "chipsPaid", playerId: "a", amount: 400, reason: "refund" },
+    ]);
+  });
+});
+
+describe("vs AI", () => {
+  const sat = () => seated(AI, ["me"]);
+  const OPEN = MATCH_INTRO_MS;
+
+  it("takes no chips to sit, and the chosen wager to play", () => {
+    expect(
+      refused(sat(), { type: "play", playerId: "me", amount: 150 })
+    ).toContain("100 to 1000");
+    const played = act(sat(), { type: "play", playerId: "me", amount: 300 });
+    expect(played.events).toEqual([
+      { type: "chipsCommitted", playerId: "me", amount: 300, reason: "stake" },
+    ]);
+    expect(runningGameOf(played.state, "me")?.players).toEqual(["me", null]);
+  });
+
+  it("has the AI pick a moment into each round, and never time out", () => {
+    const s = act(sat(), { type: "play", playerId: "me", amount: 100 }).state;
+    expect(tickState(s, rng, OPEN + AI_THINK_MS - 1)).toBeNull();
+    const due = tickState(s, sequenceRng([2]), OPEN + AI_THINK_MS)!;
+    const m = runningGameOf(due.state, "me")!.match;
+    expect(m.phase === "in_round" && m.round.picks).toEqual({
+      p1: null,
+      p2: "scissors",
+    });
+  });
+
+  it("pays twice the wager on a win and nothing on a loss", () => {
+    const run = (ai: number) => {
+      let s = act(sat(), { type: "play", playerId: "me", amount: 400 }).state;
+      let events: ChipEvent[] = [];
+      for (let guard = 0; guard < 10; guard++) {
+        const m = runningGameOf(s, "me")?.match;
+        if (!m || m.phase !== "in_round") break;
+        s = act(s, pick("me", "rock"), m.round.opensAt).state;
+        ({ state: s, events } = tickState(
+          s,
+          sequenceRng([ai]),
+          m.round.opensAt + AI_THINK_MS
+        )!);
+      }
+      return { s, events };
+    };
+    const won = run(2);
+    expect(won.events).toEqual([
+      { type: "chipsPaid", playerId: "me", amount: 800, reason: "win" },
+    ]);
+    const lost = run(1);
+    expect(lost.events).toEqual([]);
+    expect(lastGameOf(lost.s, "me")).toMatchObject({ winner: 1 });
+  });
+
+  it("keeps only the player's latest result", () => {
+    let s = act(sat(), { type: "play", playerId: "me", amount: 100 }).state;
+    for (let guard = 0; guard < 20; guard++) {
+      const m = runningGameOf(s, "me")?.match;
+      if (!m || m.phase !== "in_round") break;
+      s = tickState(s, rng, m.round.resolveAt)!.state;
+    }
+    expect(lastGameOf(s, "me")?.match.phase).toBe("ended");
+    s = act(s, { type: "play", playerId: "me", amount: 100 }).state;
+    expect(s.games).toHaveLength(1);
+  });
+});
