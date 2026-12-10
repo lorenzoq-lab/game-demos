@@ -42,17 +42,16 @@ export interface TableDef {
   skin?: string;
 }
 
-const tables = (prefix: string, n: number, nightAt: number): TableDef[] =>
+const tables = (prefix: string, n: number): TableDef[] =>
   Array.from({ length: n }, (_, i) => ({
     id: `${GAME_ID}-${prefix}-${i + 1}`,
-    ...(i === nightAt ? { skin: "night" } : {}),
   }));
 
 /** Every table: quick match first (the game's page joins the first free one). */
 export const TABLES: readonly TableDef[] = [
-  ...tables("quick", QUICK_TABLES, -1),
-  ...tables("lobby", LOBBY_TABLES, 1),
-  ...tables("ai", AI_TABLES, 1),
+  ...tables("quick", QUICK_TABLES),
+  ...tables("lobby", LOBBY_TABLES),
+  ...tables("ai", AI_TABLES),
 ];
 
 /** What a table plays, from its id. */

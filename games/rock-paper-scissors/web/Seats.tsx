@@ -1,8 +1,11 @@
 "use client";
 // The table's seats, drawn as chairs: an empty one takes the viewer to the
 // guest sign-up for that seat; another player's seat opens their player
-// card (where, in a lobby, the viewer can challenge them).
+// card (where the viewer can challenge them). Hovering a player who is
+// waiting for a quick match shows the stake they're waiting at.
 import type { SeatView } from "../rules/view";
+import { amount } from "./art";
+import { row } from "./look";
 import { AvatarShape, type T } from "./shapes";
 
 export function Seats({
@@ -38,12 +41,13 @@ export function Seats({
       data-testid="rock-paper-scissors.seats"
     >
       {seats.map((seat, i) => {
-        const ring = selected === i ? "border-accent" : "border-border";
+        const ring =
+          selected === i ? "border-(--game-gold)" : "border-(--game-panel-hi)";
         if (seat === null) {
           const content = (
             <>
-              <span className="size-10 rounded-full border border-dashed border-border" />
-              <span className="text-sm text-text-muted">
+              <span className="size-8 rounded-full border-2 border-dashed border-(--game-rim) opacity-70 sm:size-10" />
+              <span className="text-xs text-text-muted sm:text-sm">
                 {onEmpty
                   ? t("rock-paper-scissors.seat.take")
                   : t("rock-paper-scissors.seat.empty")}
@@ -56,14 +60,16 @@ export function Seats({
                 <button
                   type="button"
                   onClick={() => onEmpty(i)}
-                  className={`flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-md border bg-surface p-2 hover:bg-surface-raised ${ring}`}
+                  className={`flex min-h-20 sm:min-h-24 w-full flex-col items-center justify-center gap-1 rounded-xl border-2 p-2 transition-transform hover:-translate-y-0.5 hover:border-(--game-rim) ${ring}`}
+                  style={row()}
                   data-testid={`rock-paper-scissors.seat.${i}`}
                 >
                   {content}
                 </button>
               ) : (
                 <div
-                  className={`flex min-h-24 flex-col items-center justify-center gap-1 rounded-md border bg-surface p-2 opacity-60 ${ring}`}
+                  className={`flex min-h-20 sm:min-h-24 flex-col items-center justify-center gap-1 rounded-xl border-2 p-2 opacity-60 ${ring}`}
+                  style={row()}
                   data-testid={`rock-paper-scissors.seat.${i}`}
                 >
                   {content}
@@ -91,8 +97,27 @@ export function Seats({
             </span>
           </>
         );
+        const waitingAt =
+          seat.stake !== null ? (
+            <span
+              role="tooltip"
+              id={`rps-seat-${i}-stake`}
+              className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap text-text group-focus-within:block group-hover:block"
+              style={{
+                background: "var(--game-panel)",
+                boxShadow:
+                  "0 0 0 2px var(--game-rim), 0 4px 8px var(--game-ink)",
+              }}
+              data-testid={`rock-paper-scissors.seat.${i}.stake`}
+            >
+              {t("rock-paper-scissors.seat.lookingAt", {
+                stake: amount(seat.stake),
+              })}
+            </span>
+          ) : null;
         return (
-          <li key={i}>
+          <li key={i} className="group relative">
+            {waitingAt}
             {clickable ? (
               <button
                 type="button"
@@ -100,16 +125,21 @@ export function Seats({
                 aria-label={t("rock-paper-scissors.player.open", {
                   name: seat.name,
                 })}
-                className={`flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-md border bg-surface p-2 hover:bg-surface-raised ${ring}`}
+                aria-describedby={
+                  seat.stake !== null ? `rps-seat-${i}-stake` : undefined
+                }
+                className={`flex min-h-20 sm:min-h-24 w-full flex-col items-center justify-center gap-1 rounded-xl border-2 p-2 transition-transform hover:-translate-y-0.5 hover:border-(--game-rim) ${ring}`}
+                style={row()}
                 data-testid={`rock-paper-scissors.seat.${i}`}
               >
                 {content}
               </button>
             ) : (
               <div
-                className={`flex min-h-24 flex-col items-center justify-center gap-1 rounded-md border bg-surface-raised p-2 ${
-                  you ? "border-accent" : ring
+                className={`flex min-h-20 sm:min-h-24 flex-col items-center justify-center gap-1 rounded-xl border-2 p-2 ${
+                  you ? "border-(--game-gold)" : ring
                 }`}
+                style={row()}
                 data-testid={`rock-paper-scissors.seat.${i}`}
               >
                 {content}

@@ -182,6 +182,22 @@ describe("quick match", () => {
     expect(busyWith(state, "a")).toBeNull();
   });
 
+  it("keeps the match's rounds for its history", () => {
+    let s = seated(QUICK, ["a", "b"]);
+    s = act(s, { type: "queue", playerId: "a", amount: 500 }).state;
+    s = act(s, { type: "queue", playerId: "b", amount: 500 }).state;
+    expect(runningGameOf(s, "a")!.rounds).toEqual([]);
+    const { state } = playOut(s, "b", "a");
+    const rounds = lastGameOf(state, "a")!.rounds;
+    expect(rounds.map((r) => r.round)).toEqual([1, 2, 3]);
+    expect(rounds[0]).toEqual({
+      round: 1,
+      cards: { p1: "scissors", p2: "rock" },
+      autoPicked: { p1: false, p2: false },
+      loser: "p1",
+    });
+  });
+
   it("runs several matches at once", () => {
     let s = seated(QUICK, ["a", "b", "c", "d"]);
     for (const p of ["a", "b"])
@@ -270,6 +286,50 @@ describe("lobby challenges", () => {
     expect(act(s, { type: "leave", playerId: "b" }).events).toEqual([
       { type: "chipsPaid", playerId: "a", amount: 400, reason: "refund" },
     ]);
+  });
+});
+
+describe("challenges at the quick-match table", () => {
+  const challenge = (from: string, seat: number, amount = 500) =>
+    ({ type: "challenge", playerId: from, seat, amount, hearts: 3 }) as const;
+
+  it("lets a player challenge one who is waiting in the queue", () => {
+    let s = seated(QUICK, ["a", "b"]);
+    s = act(s, { type: "queue", playerId: "b", amount: 1000 }).state;
+    s = act(s, challenge("a", 1)).state;
+    const accepted = act(s, { type: "accept", playerId: "b", seat: 0 });
+    expect(accepted.events).toEqual([
+      { type: "chipsPaid", playerId: "b", amount: 1000, reason: "refund" },
+      { type: "chipsCommitted", playerId: "b", amount: 500, reason: "stake" },
+    ]);
+    expect(accepted.state.queue).toEqual([]);
+    expect(runningGameOf(accepted.state, "a")!.stakes).toEqual([500, 500]);
+  });
+
+  it("refuses a challenge from a player waiting in the queue", () => {
+    let s = seated(QUICK, ["a", "b"]);
+    s = act(s, { type: "queue", playerId: "a", amount: 500 }).state;
+    expect(refused(s, challenge("a", 1))).toBe(
+      "you are already waiting for a match"
+    );
+  });
+
+  it("drops the challenges made to two players the queue pairs", () => {
+    let s = seated(QUICK, ["a", "b", "c"]);
+    s = act(s, { type: "queue", playerId: "b", amount: 500 }).state;
+    s = act(s, challenge("c", 1, 300)).state;
+    const paired = act(s, { type: "queue", playerId: "a", amount: 500 });
+    expect(paired.events).toEqual([
+      { type: "chipsCommitted", playerId: "a", amount: 500, reason: "stake" },
+      { type: "chipsPaid", playerId: "c", amount: 300, reason: "refund" },
+    ]);
+    expect(paired.state.challenges).toEqual([]);
+  });
+
+  it("has none at the AI's tables", () => {
+    expect(refused(seated(AI, ["a"]), challenge("a", 0))).toBe(
+      "the AI's tables have no challenges"
+    );
   });
 });
 

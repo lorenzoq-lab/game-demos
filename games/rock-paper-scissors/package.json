@@ -8,7 +8,9 @@
     "./skins": "./skins/skins.ts",
     "./i18n": "./i18n/en_US.ts",
     "./web": "./web/RockPaperScissorsPanel.tsx",
-    "./thumbnail.svg": "./thumbnail.svg"
+    "./thumbnail.svg": "./thumbnail.svg",
+    "./assets": "./assets/assets.ts",
+    "./asset-keys": "./assets/keys.ts"
   },
   "dependencies": {
     "@casino/sdk": "*",

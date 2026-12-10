@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-// rock-paper-scissors's panel: taking a seat through the guest sign-up, the
-// queue, lobby challenges, the AI, and a match on screen.
+// Elements Duel's panel (rock-paper-scissors): taking a seat through the
+// guest sign-up, the queue and the AI through the bet bar, lobby challenges,
+// a match in the arena, and the history and payouts boards. Without files
+// (as here) it draws text where the art would be.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameView, RockPaperScissorsView, SeatView } from "../rules/view";
@@ -10,8 +12,9 @@ import { randomName } from "./names";
 const seat = (
   playerId: string,
   name: string,
-  status: SeatView["status"] = "idle"
-): SeatView => ({ playerId, name, avatar: "circle", status });
+  status: SeatView["status"] = "idle",
+  stake: number | null = null
+): SeatView => ({ playerId, name, avatar: "circle", status, stake });
 
 const view = (
   over: Partial<RockPaperScissorsView> = {}
@@ -60,6 +63,7 @@ const inRound = (over: Partial<GameView> = {}): GameView => ({
     yourPick: null,
   },
   lastRound: null,
+  history: [],
   reason: null,
   winner: null,
   yourPayout: null,
@@ -149,6 +153,34 @@ describe("taking a seat", () => {
     expect(names.size).toBeGreaterThan(1);
   });
 
+  it("shows the seat page, not the game, until the visitor is seated", () => {
+    renderPanel(visitor);
+    const page = screen.getByTestId("rock-paper-scissors.seatPage");
+    expect(page.textContent).toContain("rock-paper-scissors.seatPage.lobby");
+    expect(page.textContent).toContain('{"free":1,"seats":2}');
+    expect(screen.queryByTestId("rock-paper-scissors.battle")).toBeNull();
+    expect(screen.queryByTestId("rock-paper-scissors.history")).toBeNull();
+    cleanup();
+    renderPanel(view());
+    expect(screen.queryByTestId("rock-paper-scissors.seatPage")).toBeNull();
+    expect(screen.getByTestId("rock-paper-scissors.battle")).toBeTruthy();
+  });
+
+  it("says when the AI's one seat is taken", () => {
+    renderPanel(
+      view({
+        id: "rock-paper-scissors-ai-1",
+        kind: "ai",
+        yourSeat: -1,
+        seats: [seat("ada", "Ada", "playing")],
+      })
+    );
+    expect(screen.queryByTestId("rock-paper-scissors.signup")).toBeNull();
+    expect(
+      screen.getByTestId("rock-paper-scissors.seatPage").textContent
+    ).toContain("rock-paper-scissors.aiTaken");
+  });
+
   it("doesn't offer taken seats", () => {
     renderPanel(visitor);
     expect(screen.getByTestId("rock-paper-scissors.seat.0").tagName).not.toBe(
@@ -170,13 +202,31 @@ describe("quick match", () => {
       ...over,
     });
 
-  it("joins the queue at a stake", () => {
+  it("joins the queue at the stake its chip picks", () => {
     const act = renderPanel(quick());
-    expect(
-      screen.getByTestId("rock-paper-scissors.queue.500").textContent
-    ).toBe('rock-paper-scissors.queue.join {"stake":500,"waiting":1}');
+    expect(screen.getByTestId("rock-paper-scissors.bet").textContent).toContain(
+      'rock-paper-scissors.queue.waitingCount {"waiting":1}'
+    );
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.chip.1000"));
     fireEvent.click(screen.getByTestId("rock-paper-scissors.queue.1000"));
     expect(act).toHaveBeenCalledWith({ type: "queue", amount: 1000 });
+  });
+
+  it("steps through the stakes with minus and plus", () => {
+    renderPanel(quick());
+    const less = screen.getByTestId(
+      "rock-paper-scissors.bet.less"
+    ) as HTMLButtonElement;
+    expect(less.disabled).toBe(true);
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.bet.more"));
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.bet.more"));
+    expect(screen.getByTestId("rock-paper-scissors.wager").textContent).toBe(
+      'rock-paper-scissors.bet.chips {"amount":"1,500"}'
+    );
+    expect(
+      (screen.getByTestId("rock-paper-scissors.bet.more") as HTMLButtonElement)
+        .disabled
+    ).toBe(true);
   });
 
   it("leaves the queue", () => {
@@ -233,15 +283,58 @@ describe("lobby", () => {
     ).toContain("rock-paper-scissors.player.inMatch");
   });
 
-  it("shows a player's card, without challenges, at the quick-match table", () => {
-    renderPanel(view({ id: "rock-paper-scissors-quick-1", kind: "quick" }));
+  it("challenges a player waiting at the quick-match table, at their stake", () => {
+    const act = renderPanel(
+      view({
+        id: "rock-paper-scissors-quick-1",
+        kind: "quick",
+        seats: [seat("me", "SwiftOtter42"), seat("ada", "Ada", "queued", 1000)],
+      })
+    );
+    expect(
+      screen.getByTestId("rock-paper-scissors.seat.1.stake").textContent
+    ).toBe('rock-paper-scissors.seat.lookingAt {"stake":"1,000"}');
     fireEvent.click(screen.getByTestId("rock-paper-scissors.seat.1"));
     expect(
       screen.getByTestId("rock-paper-scissors.player").textContent
-    ).toContain("rock-paper-scissors.player.lobbyOnly");
+    ).toContain("rock-paper-scissors.seat.lookingAt");
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.player.challenge"));
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.challenge.send"));
+    expect(act).toHaveBeenCalledWith({
+      type: "challenge",
+      seat: 1,
+      amount: 1000,
+      spot: "3",
+    });
+  });
+
+  it("lets a player waiting in the queue accept, and says it leaves the queue", () => {
+    renderPanel(
+      view({
+        id: "rock-paper-scissors-quick-1",
+        kind: "quick",
+        seats: [seat("me", "SwiftOtter42", "queued", 500), seat("ada", "Ada")],
+        incoming: [
+          { seat: 1, name: "Ada", stake: 300, hearts: 3, expiresAt: 25_000 },
+        ],
+      })
+    );
     expect(
-      screen.queryByTestId("rock-paper-scissors.player.challenge")
-    ).toBeNull();
+      (screen.getByTestId("rock-paper-scissors.accept.1") as HTMLButtonElement)
+        .disabled
+    ).toBe(false);
+    expect(screen.getByRole("alertdialog").textContent).toContain(
+      "rock-paper-scissors.prompt.leavesQueue"
+    );
+  });
+
+  it("puts the seats below the bet bar", () => {
+    renderPanel(view({ id: "rock-paper-scissors-quick-1", kind: "quick" }));
+    const bar = screen.getByTestId("rock-paper-scissors.bet");
+    const seats = screen.getByTestId("rock-paper-scissors.seats");
+    expect(
+      bar.compareDocumentPosition(seats) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it("prompts the challenged player to accept or decline", () => {
@@ -348,8 +441,11 @@ describe("a match", () => {
     expect(screen.getByTestId("rock-paper-scissors.result").textContent).toBe(
       'rock-paper-scissors.result.won {"amount":1000}'
     );
+    expect(screen.getByTestId("rock-paper-scissors.reveal.1").textContent).toBe(
+      "rock-paper-scissors.card.scissors"
+    );
     expect(
-      screen.getByTestId("rock-paper-scissors.reveal.1").textContent
+      screen.getByTestId("rock-paper-scissors.side.1").textContent
     ).toContain("rock-paper-scissors.reveal.auto");
     expect(screen.getByTestId("rock-paper-scissors.seats")).toBeTruthy();
   });
@@ -364,13 +460,38 @@ describe("against the AI", () => {
       ...over,
     });
 
-  it("plays for the chosen wager", () => {
+  it("plays for the bet its chips and plus set", () => {
     const act = renderPanel(ai());
-    fireEvent.change(screen.getByTestId("rock-paper-scissors.wager"), {
-      target: { value: "700" },
-    });
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.chip.500"));
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.bet.more"));
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.bet.more"));
     fireEvent.click(screen.getByTestId("rock-paper-scissors.play"));
     expect(act).toHaveBeenCalledWith({ type: "play", amount: 700 });
+  });
+
+  it("keeps the bet within the table's limits", () => {
+    renderPanel(ai());
+    expect(
+      (screen.getByTestId("rock-paper-scissors.bet.less") as HTMLButtonElement)
+        .disabled
+    ).toBe(true);
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.chip.1000"));
+    expect(
+      (screen.getByTestId("rock-paper-scissors.bet.more") as HTMLButtonElement)
+        .disabled
+    ).toBe(true);
+  });
+
+  it("pays 1 : 1 at the AI's tables and the pot elsewhere", () => {
+    renderPanel(ai());
+    expect(
+      screen.getByTestId("rock-paper-scissors.payouts").textContent
+    ).toContain("rock-paper-scissors.payouts.winAi");
+    cleanup();
+    renderPanel(view());
+    expect(
+      screen.getByTestId("rock-paper-scissors.payouts").textContent
+    ).toContain("rock-paper-scissors.payouts.winPot");
   });
 
   it("opens the sign-up straight away at its one free seat", () => {
@@ -393,5 +514,71 @@ describe("against the AI", () => {
     expect(
       screen.getByTestId("rock-paper-scissors.side.1").textContent
     ).toContain("rock-paper-scissors.ai.name");
+  });
+});
+
+describe("the arena and the boards", () => {
+  it("names the hands as elements and lets them be picked only in a round", () => {
+    renderPanel(view());
+    const fire = screen.getByTestId(
+      "rock-paper-scissors.pick.rock"
+    ) as HTMLButtonElement;
+    expect(fire.textContent).toBe("rock-paper-scissors.card.rock");
+    expect(fire.disabled).toBe(true);
+    cleanup();
+    renderPanel(view({ yourGame: inRound() }));
+    expect(
+      (screen.getByTestId("rock-paper-scissors.pick.rock") as HTMLButtonElement)
+        .disabled
+    ).toBe(false);
+  });
+
+  it("lists the match's rounds, newest first, from the viewer's side", () => {
+    renderPanel(
+      view({
+        yourGame: inRound({
+          yourSide: 1,
+          history: [
+            {
+              round: 2,
+              cards: ["rock", "paper"],
+              autoPicked: [false, false],
+              loser: 0,
+            },
+            {
+              round: 1,
+              cards: ["rock", "rock"],
+              autoPicked: [false, false],
+              loser: null,
+            },
+          ],
+        }),
+      })
+    );
+    const rows = screen
+      .getByTestId("rock-paper-scissors.history")
+      .querySelectorAll("li");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.textContent).toBe(
+      "rock-paper-scissors.card.paperrock-paper-scissors.history.vsrock-paper-scissors.card.rockrock-paper-scissors.history.win"
+    );
+    expect(rows[1]!.textContent).toContain("rock-paper-scissors.history.tie");
+  });
+
+  it("says when there are no rounds yet", () => {
+    renderPanel(view());
+    expect(
+      screen.getByTestId("rock-paper-scissors.history").textContent
+    ).toContain("rock-paper-scissors.history.empty");
+  });
+
+  it("shows the brand and the balance as text until the art loads", () => {
+    renderPanel(view());
+    expect(screen.getByTestId("rock-paper-scissors.brand").textContent).toBe(
+      "rock-paper-scissors.brand"
+    );
+    expect(screen.getByTestId("rock-paper-scissors.balance").textContent).toBe(
+      'rock-paper-scissors.balance {"amount":"10,000"}'
+    );
   });
 });

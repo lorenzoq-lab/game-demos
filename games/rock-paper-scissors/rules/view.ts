@@ -16,6 +16,8 @@ export interface SeatView {
   name: string;
   avatar: Avatar;
   status: SeatStatus;
+  /** The stake they're waiting for a quick match at, while they wait. */
+  stake: number | null;
 }
 
 export interface SideView {
@@ -55,6 +57,8 @@ export interface GameView {
   heartsMax: number;
   round: RoundView | null;
   lastRound: RevealView | null;
+  /** The match's resolved rounds, newest first. */
+  history: RevealView[];
   reason: EndReason | null;
   /** Once over: the winning side, or null for a refund. */
   winner: number | null;

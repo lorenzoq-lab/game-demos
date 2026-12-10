@@ -22,7 +22,12 @@ import {
   type RpsAction,
   type RpsState,
 } from "../rules/engine";
-import { HEARTS_DEFAULT, HEARTS_MAX, HEARTS_MIN } from "../rules/match";
+import {
+  HEARTS_DEFAULT,
+  HEARTS_MAX,
+  HEARTS_MIN,
+  type ResolvedRound,
+} from "../rules/match";
 import {
   AI_WAGER_MAX,
   AI_WAGER_MIN,
@@ -37,6 +42,7 @@ import type {
   GameView,
   RockPaperScissorsView,
   SideView,
+  RevealView,
 } from "../rules/view";
 
 const AI_SIDE: SideView = { name: "", avatar: AI_AVATAR, ai: true };
@@ -45,6 +51,15 @@ function side(state: RpsState, playerId: string | null): SideView {
   if (playerId === null) return AI_SIDE;
   const p = state.profiles[playerId];
   return { name: p?.name ?? "?", avatar: p?.avatar ?? "circle", ai: false };
+}
+
+function revealView(r: ResolvedRound): RevealView {
+  return {
+    round: r.round,
+    cards: [r.cards.p1, r.cards.p2],
+    autoPicked: [r.autoPicked.p1, r.autoPicked.p2],
+    loser: r.loser === null ? null : r.loser === "p1" ? 0 : 1,
+  };
 }
 
 function gameView(
@@ -79,12 +94,8 @@ function gameView(
                   : null,
           }
         : null,
-    lastRound: last && {
-      round: last.round,
-      cards: [last.cards.p1, last.cards.p2],
-      autoPicked: [last.autoPicked.p1, last.autoPicked.p2],
-      loser: last.loser === null ? null : last.loser === "p1" ? 0 : 1,
-    },
+    lastRound: last && revealView(last),
+    history: [...game.rounds].reverse().map(revealView),
     reason: m.phase === "ended" ? m.reason : null,
     winner: game.winner,
     yourPayout:
@@ -186,6 +197,7 @@ export const rockPaperScissorsGame: GameDef<
               name: state.profiles[id]?.name ?? "?",
               avatar: state.profiles[id]?.avatar ?? "circle",
               status: busyWith(state, id) ?? "idle",
+              stake: state.queue.find((q) => q.playerId === id)?.stake ?? null,
             }
       ),
       yourSeat,

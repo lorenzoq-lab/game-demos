@@ -4,30 +4,33 @@
 
 ## 1. Overview
 
-Rock paper scissors played for hearts: each player starts with a few, a lost round costs one, and the first to run out
-loses the match. Players find matches three ways, as in the prototype: a quick-match queue at a set stake, challenges
+Elements Duel (the `rock-paper-scissors` game): rock paper scissors as fire, water and grass, played for hearts. Each
+player starts with a few, a lost round costs one, and the first to run out loses the match. Players find matches three ways, as in the prototype: a quick-match queue at a set stake, challenges
 between players seated in a lobby, or a match against the AI. Ported from the Rock Paper Scissors prototype (a
 standalone pnpm monorepo with accounts, a Postgres ledger and WebSockets); its rules engine came over unchanged, and
 its tests with it. The maths are demo values: the game is a fair contest with no house edge (section 5).
 
 ## 2. Mechanics
 
-1. **Taking a seat.** A player clicks an empty seat and signs up as a guest: "Play as guest" gives them a random name
+1. **Taking a seat.** A visitor first sees the table's seat page. They click an empty seat and sign up as a guest: "Play as guest" gives them a random name
    and avatar (either can be changed), and "Sign up (guest account)" seats them with it. The name and avatar belong
-   to the table, kept while the player is seated; nothing is taken to sit.
+   to the table, kept while the player is seated; nothing is taken to sit. The game opens once they're seated.
 2. **Quick match.** A seated player joins the queue at one of its stakes, putting the stake in at once
    (`chipsCommitted`). When a second player joins the queue at the same stake, the two are paired, earliest first, and
-   their match starts. A player can stop waiting and get the stake back.
-3. **Lobby challenges.** A seated player clicks another player's seat and challenges them at a stake and a number of
-   hearts, putting their stake in. The other accepts (putting in the same stake, which starts the match), or declines;
+   their match starts. A player can stop waiting and get the stake back. Other players see, on hovering a waiting
+   player's seat, the stake they're waiting at.
+3. **Challenges,** in the lobbies and at the quick-match table. A seated player clicks another player's seat and
+   challenges them at a stake and a number of hearts, putting their stake in (a player waiting in the queue must stop
+   first). A waiting player can be challenged: accepting takes them out of the queue and gives its stake back. The other accepts (putting in the same stake, which starts the match), or declines;
    the challenger can withdraw, and a challenge no one answers lapses (in `tick`). A declined, withdrawn or lapsed
    challenge gives its stake back (`chipsPaid`). A player has one challenge out at a time, and once a match starts,
-   every other challenge its two players were in lapses.
+   every other challenge its two players were in lapses, whether it started from a challenge or from the queue.
 4. **Against the AI.** The player sits at the AI table, then puts in a wager of their choice, which starts a match. The
    AI picks a card at random (one `rng.int` draw, each card equally likely) a moment into each round, in `tick`, and
    never misses a round.
-5. **A round.** Each player picks rock, paper or scissors before the deadline. Picks stay hidden: the other player sees
-   only that a card is locked in. Rock beats scissors, scissors beats paper, paper beats rock. When both have picked,
+5. **A round.** Each player picks a hand before the deadline: fire, water or grass (the code's rock, paper and
+   scissors). Picks stay hidden: the other player sees only that a card is locked in. Fire beats grass, grass beats
+   water, water beats fire. When both have picked,
    the round resolves at once; at the deadline (plus a short grace, for the network) the service's `tick` picks a random
    card (one `rng.int` draw) for anyone who hasn't. The loser of the round loses a heart; a tie costs nobody one. The
    cards show for a moment, then the next round opens.
@@ -63,14 +66,14 @@ same for both players; AI matches take any wager within its limits. Every match 
 | Missed rounds in a row that forfeit | 3                                   | `AFK_AUTO_PICK_LIMIT`                              |
 | The AI picks after                  | 1.2 s                               | `AI_THINK_MS`                                      |
 
-| Table                         | Plays                | Skin    | Seats |
-| ----------------------------- | -------------------- | ------- | ----: |
-| `rock-paper-scissors-quick-1` | quick match (queues) | default |    16 |
-| `rock-paper-scissors-lobby-1` | lobby (challenges)   | default |     8 |
-| `rock-paper-scissors-lobby-2` | lobby (challenges)   | night   |     8 |
-| `rock-paper-scissors-lobby-3` | lobby (challenges)   | default |     8 |
-| `rock-paper-scissors-ai-1`    | against the AI       | default |     1 |
-| `rock-paper-scissors-ai-2`    | against the AI       | night   |     1 |
+| Table                         | Plays                            | Skin    | Seats |
+| ----------------------------- | -------------------------------- | ------- | ----: |
+| `rock-paper-scissors-quick-1` | quick match (queues, challenges) | default |    16 |
+| `rock-paper-scissors-lobby-1` | lobby (challenges)               | default |     8 |
+| `rock-paper-scissors-lobby-2` | lobby (challenges)               | default |     8 |
+| `rock-paper-scissors-lobby-3` | lobby (challenges)               | default |     8 |
+| `rock-paper-scissors-ai-1`    | against the AI                   | default |     1 |
+| `rock-paper-scissors-ai-2`    | against the AI                   | default |     1 |
 
 <!-- /figures:limits -->
 

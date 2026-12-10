@@ -1,7 +1,8 @@
 // A rock-paper-scissors table, pure: its seats and the guest profile of each
-// seated player, the quick-match queue, the lobby's challenges, and the
-// matches (match.ts) being played at it, several at once. No clock or
-// randomness of its own.
+// seated player, the quick-match queue, challenges between seated players
+// (in the lobbies and at the quick-match table, where accepting one leaves
+// the queue), and the matches (match.ts) being played at it, several at
+// once. No clock or randomness of its own.
 //
 // Chips: queuing, challenging, accepting and playing the AI each put the
 // player's stake in (one chipsCommitted). A match pays its winner; a queue
@@ -22,6 +23,7 @@ import {
   type EndReason,
   type MatchState,
   type StepResult,
+  type ResolvedRound,
 } from "./match";
 import {
   AI_WAGER_MAX,
@@ -67,7 +69,12 @@ export interface Game {
   payouts: Record<string, number> | null;
   /** Side index (0, 1) of the winner once over; null for a refund. */
   winner: number | null;
+  /** The match's resolved rounds, oldest first (the panel's history). */
+  rounds: ResolvedRound[];
 }
+
+/** Rounds a game keeps for its history: far more than a match plays. */
+export const ROUNDS_KEPT = 50;
 
 export interface Challenge {
   from: string;
@@ -219,6 +226,7 @@ function startGame(
     match: started.state,
     payouts: null,
     winner: null,
+    rounds: [],
   };
   const involved = (g: Game) =>
     g.players.some((p) => p !== null && players.includes(p));
@@ -236,7 +244,26 @@ function afterStep(
   stepped: Extract<StepResult, { ok: true }>
 ): { state: RpsState; events: ChipEvent[] } {
   const match = stepped.state;
-  let next: Game = { ...game, match };
+  const resolved: ResolvedRound[] = stepped.effects.flatMap((e) =>
+    e.type === "round_resolved"
+      ? [
+          {
+            round: e.round,
+            cards: e.cards,
+            autoPicked: e.autoPicked,
+            loser: e.loser,
+          },
+        ]
+      : []
+  );
+  let next: Game = {
+    ...game,
+    match,
+    rounds:
+      resolved.length > 0
+        ? [...game.rounds, ...resolved].slice(-ROUNDS_KEPT)
+        : game.rounds,
+  };
   const events: ChipEvent[] = [];
   if (match.phase === "ended") {
     const winner = match.winner === null ? null : match.winner === "p1" ? 0 : 1;
@@ -362,8 +389,13 @@ export function applyAction(
           },
           events: [committed(me, action.amount)],
         };
-      const paired = startGame(
+      // Both players are now taken: the challenges made to them lapse.
+      const dropped = dropChallenges(
         { ...state, queue: state.queue.filter((q) => q !== other) },
+        [other.playerId, me]
+      );
+      const paired = startGame(
+        dropped.state,
         [other.playerId, me],
         [other.stake, action.amount],
         QUEUE_HEARTS,
@@ -373,7 +405,7 @@ export function applyAction(
       return {
         ok: true,
         state: paired,
-        events: [committed(me, action.amount)],
+        events: [committed(me, action.amount), ...dropped.events],
       };
     }
     case "unqueue": {
@@ -386,7 +418,8 @@ export function applyAction(
       };
     }
     case "challenge": {
-      if (state.kind !== "lobby") return refuse("challenges are for lobbies");
+      if (state.kind === "ai")
+        return refuse("the AI's tables have no challenges");
       if (busy) return refuse(BUSY[busy]!);
       const target = state.seats[action.seat] ?? null;
       if (target === null) return refuse("nobody is sitting there");
@@ -437,11 +470,14 @@ export function applyAction(
           },
           events: [refund(challenge.from, challenge.stake)],
         };
-      if (busy) return refuse(BUSY[busy]!);
+      // Accepting while waiting in the quick-match queue leaves the queue.
+      if (busy && busy !== "queued") return refuse(BUSY[busy]!);
+      const queued = state.queue.find((q) => q.playerId === me);
       // Both players are now taken: every other challenge they're in lapses.
       const dropped = dropChallenges(
         {
           ...state,
+          queue: state.queue.filter((q) => q !== queued),
           challenges: state.challenges.filter((c) => c !== challenge),
         },
         [challenge.from, me]
@@ -456,7 +492,11 @@ export function applyAction(
           now,
           rng
         ),
-        events: [committed(me, challenge.stake), ...dropped.events],
+        events: [
+          ...(queued ? [refund(me, queued.stake)] : []),
+          committed(me, challenge.stake),
+          ...dropped.events,
+        ],
       };
     }
     case "cancel": {

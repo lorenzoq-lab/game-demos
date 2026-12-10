@@ -1,14 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
-  <rect width="320" height="180" fill="#0f1115"/>
-  <g fill="#1a1d24" stroke="#5b8cff" stroke-width="4">
-    <rect x="34" y="40" width="72" height="100" rx="10"/>
-    <rect x="124" y="40" width="72" height="100" rx="10"/>
-    <rect x="214" y="40" width="72" height="100" rx="10"/>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8f6ad8"/>
+      <stop offset="1" stop-color="#e7a8d8"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="180" fill="url(#sky)"/>
+  <g stroke="#e6b65c" stroke-width="4">
+    <rect x="26" y="44" width="80" height="96" rx="14" fill="#c7313b"/>
+    <rect x="120" y="44" width="80" height="96" rx="14" fill="#2667d6"/>
+    <rect x="214" y="44" width="80" height="96" rx="14" fill="#2f9b3a"/>
   </g>
-  <circle cx="70" cy="90" r="20" fill="#f2c94c"/>
-  <rect x="140" y="62" width="40" height="52" rx="3" fill="#e8eaf0"/>
-  <g stroke="#ff5b6b" stroke-width="6" stroke-linecap="round">
-    <line x1="234" y1="70" x2="266" y2="110"/>
-    <line x1="266" y1="70" x2="234" y2="110"/>
-  </g>
+  <path d="M66 70c10 12 18 20 18 34a18 18 0 0 1-36 0c0-10 6-16 10-22 2 8 6 10 8 10-2-8-2-14 0-22z" fill="#ffb02e"/>
+  <path d="M160 66c12 16 20 26 20 38a20 20 0 0 1-40 0c0-12 8-22 20-38z" fill="#7fd6ff"/>
+  <path d="M234 118c4-30 22-44 44-46-2 24-18 42-44 46z" fill="#9be15d"/>
+  <path d="M236 118l34-38" stroke="#2c6b1f" stroke-width="3"/>
 </svg>

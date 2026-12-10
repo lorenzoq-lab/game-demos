@@ -29,6 +29,33 @@ mode.
   framework's own guest session (and its name) is untouched.
 - **Realtime:** WebSocket events became the framework's polling; a reveal can show up to a second late.
 
+## The Elements Duel look
+
+The game is shown as Elements Duel, after a design mockup (kept in DVC as `assets/src/source/mockup.webp`): rock,
+paper and scissors are drawn as fire, water and grass; the rules and the code's names are unchanged.
+
+- **The art:** only what can be lifted whole was cut from the mockup: the logo, VS, the coin, the element icons, plus
+  and minus, the cycle card, and three corners of the scene (blossom branch with lantern, the bridge lanterns), faded
+  at their inner edges. That's 15 files in `assets/src/art/`, listed in `assets/files.ts`, cut by
+  `assets/src/source/slice.cjs.txt` (a Node script using the repo's `sharp`; run it with `SHARP` set to
+  `node_modules/sharp`). Nothing in them is painted in.
+- **Drawn in CSS** (`web/look.tsx`), from the skin's colour slots: the sky, the boards, ribbons, cards, hand buttons,
+  outcome pills, the bet bar, the chips and Place Bet. They stay sharp at any size and on high-density screens.
+  A first version cut every frame and button from the mockup as well and painted in the text and what lay under the
+  interface; those fills looked blurry, so it was dropped.
+- **The pictures** are the mockup's own pixels (it is 2000 wide), so the large icons and the logo are a little soft
+  when drawn bigger than that on a high-density screen; sources from the designer at twice the size would fix it.
+- **Amounts** are chips, not the mockup's dollars: the repo plays for chips only.
+- **The lettering** uses the system's rounded face (SF Pro Rounded on Apple devices); the mockup's own font would be
+  a font file, a new media type for the framework.
+- **Game History** lists the match's resolved rounds, which the engine now keeps (`Game.rounds`).
+- **Challenges at the quick-match table** (new, not in the prototype): any seated player can be challenged there,
+  including one waiting in the queue, whose stake shows on hovering their seat; accepting leaves the queue. The
+  seats sit below the bet bar, so the stakes come first.
+- **The seat page:** a visitor first sees a page to take a seat (the table's seats, the guest sign-up, and the
+  payouts beside them); the game opens once they're seated.
+- **The night skin** is gone: every table has the Elements Duel look.
+
 ## Left out
 
 - **Real accounts, match history and leaderboards:** the framework has guests only, and keeps nothing across restarts.
@@ -40,11 +67,18 @@ mode.
 ## What has run
 
 - The rules' tests, the table's tests and the panel's tests (`npm run check`).
-- Played in the browser on the dev server, between two guests: guest sign-up; a lobby challenge sent from the player
-  card, declined (stake refunded) and accepted, and one played to the end (pot paid to the winner); two players paired
-  by the quick-match queue (the match started; not played to the end). The AI tables were played on an earlier version
-  of the port, not on this one.
+- Played in the browser on the dev server, between two guests (before the Elements Duel look): guest sign-up; a lobby
+  challenge sent from the player card, declined (stake refunded) and accepted, and one played to the end (pot paid to
+  the winner); two players paired by the quick-match queue (the match started; not played to the end).
+- With the Elements Duel look, at 1440 wide and on a phone (375 wide): sign-up at an AI table, a bet placed with the
+  chips, rounds won, lost and tied with Game History filling in, a match played to the end (lost, by forfeit, then
+  again by hearts), and a lobby with its seats. Then, with the frames drawn in CSS and the seat page: the seat page
+  at a lobby, the AI table and the quick-match table, sign-up from it, rounds against the AI, and the quick-match
+  table's bet bar on a phone. Quick match and lobby challenges were not played again with the new look.
 
 ## Left to do
 
-- Art: the cards are emoji and the avatars simple shapes, as in the prototype.
+- Art: the designer's sources at twice the mockup's size would sharpen the logo and icons, and a full scene without
+  the interface could replace the drawn sky; the avatars are still simple shapes.
+- Rename the slug to `elements-duel` if the name stays: table ids, wording keys and test ids still say
+  `rock-paper-scissors`.

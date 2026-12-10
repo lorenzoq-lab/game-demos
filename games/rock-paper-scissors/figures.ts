@@ -167,7 +167,7 @@ export function aiMatchWinChance(hearts = HEARTS_DEFAULT) {
 }
 
 const PLAYS: Readonly<Record<TableKind, string>> = {
-  quick: "quick match (queues)",
+  quick: "quick match (queues, challenges)",
   lobby: "lobby (challenges)",
   ai: "against the AI",
 };

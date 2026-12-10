@@ -18,6 +18,7 @@ import { en_US as sprintRoyaleWording } from "@casino/game-sprint-royale/i18n";
 import { sprintRoyaleMeta } from "@casino/game-sprint-royale/meta";
 import { sprintRoyaleSkins } from "@casino/game-sprint-royale/skins";
 import { rockPaperScissorsPlugin } from "@casino/game-rock-paper-scissors";
+import { rockPaperScissorsAssets } from "@casino/game-rock-paper-scissors/assets";
 import { en_US as rockPaperScissorsWording } from "@casino/game-rock-paper-scissors/i18n";
 import { rockPaperScissorsMeta } from "@casino/game-rock-paper-scissors/meta";
 import { rockPaperScissorsSkins } from "@casino/game-rock-paper-scissors/skins";
@@ -52,5 +53,6 @@ export const games: readonly GameEntry[] = [
     meta: rockPaperScissorsMeta,
     skins: rockPaperScissorsSkins,
     dictionary: rockPaperScissorsWording,
+    assets: rockPaperScissorsAssets,
   },
 ];

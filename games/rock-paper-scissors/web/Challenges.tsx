@@ -1,11 +1,13 @@
 "use client";
 // Challenging another player: clicking their seat opens their player card;
-// in a lobby its "Challenge" button opens the wager form; the challenged
-// player gets a prompt to accept or decline. The challenger's own challenge
-// shows while it waits.
+// in a lobby or at the quick-match table its "Challenge" button opens the
+// wager form; the challenged player gets a prompt to accept or decline (a
+// player waiting in the queue leaves it by accepting). The challenger's own
+// challenge shows while it waits.
 import { useState } from "react";
 import type { PanelProps } from "@game-demos/shared/panel";
 import type { RockPaperScissorsView, SeatView } from "../rules/view";
+import { amount } from "./art";
 import { AvatarShape, type T } from "./shapes";
 
 export type Send = (
@@ -37,7 +39,7 @@ function blocked(
   return null;
 }
 
-/** The player whose seat was clicked, and in a lobby the way to challenge them. */
+/** The player whose seat was clicked, and the way to challenge them. */
 export function PlayerCard({
   view,
   seat,
@@ -55,9 +57,16 @@ export function PlayerCard({
 }) {
   const { limits } = view;
   const [open, setOpen] = useState(false);
-  const [stake, setStake] = useState(limits.challengeMin);
-  const [hearts, setHearts] = useState(limits.heartsDefault);
   const them = view.seats[seat];
+  // A player waiting in the queue is offered their own stake first.
+  const [stake, setStake] = useState(
+    them?.stake != null &&
+      them.stake >= limits.challengeMin &&
+      them.stake <= limits.challengeMax
+      ? them.stake
+      : limits.challengeMin
+  );
+  const [hearts, setHearts] = useState(limits.heartsDefault);
   if (!them) return null;
   const why = blocked(view, them, t);
   const heartOptions = Array.from(
@@ -76,7 +85,11 @@ export function PlayerCard({
           <div className="flex flex-col">
             <span className="font-display text-xl">{them.name}</span>
             <span className="text-sm text-text-muted">
-              {t(`rock-paper-scissors.status.${them.status}`)}
+              {them.stake !== null
+                ? t("rock-paper-scissors.seat.lookingAt", {
+                    stake: amount(them.stake),
+                  })
+                : t(`rock-paper-scissors.status.${them.status}`)}
             </span>
           </div>
         </div>
@@ -89,11 +102,7 @@ export function PlayerCard({
         </button>
       </div>
 
-      {view.kind !== "lobby" ? (
-        <p className="text-sm text-text-muted">
-          {t("rock-paper-scissors.player.lobbyOnly")}
-        </p>
-      ) : !open ? (
+      {!open ? (
         <>
           <button
             type="button"
@@ -233,7 +242,8 @@ export function ChallengePrompt({
   const c = view.incoming[0];
   if (!c) return null;
   const me = view.seats[view.yourSeat];
-  const canAccept = me?.status === "idle";
+  // A player waiting in the queue can accept: it takes them out of it.
+  const canAccept = me?.status === "idle" || me?.status === "queued";
   const from = view.seats[c.seat];
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/70 p-4">
@@ -269,6 +279,10 @@ export function ChallengePrompt({
         {!canAccept ? (
           <p className="text-sm text-text-muted">
             {t("rock-paper-scissors.prompt.busy")}
+          </p>
+        ) : me?.status === "queued" ? (
+          <p className="text-sm text-text-muted">
+            {t("rock-paper-scissors.prompt.leavesQueue")}
           </p>
         ) : null}
         <div className="flex gap-2">
