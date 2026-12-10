@@ -7,19 +7,13 @@
 import { useState } from "react";
 import type { PanelProps } from "@game-demos/shared/panel";
 import type { RockPaperScissorsView, SeatView } from "../rules/view";
-import { amount } from "./art";
+import { amount, lettering } from "./art";
+import { Bevel, glass, glassCard, goldButton, plateButton } from "./look";
 import { AvatarShape, type T } from "./shapes";
 
 export type Send = (
   action: Parameters<PanelProps<RockPaperScissorsView>["act"]>[0]
 ) => Promise<void>;
-
-const button =
-  "min-h-11 rounded-sm bg-accent px-4 text-accent-text disabled:opacity-60";
-const quiet =
-  "min-h-11 rounded-sm border border-border px-4 disabled:opacity-60";
-const card =
-  "flex flex-col gap-3 rounded-md border border-border bg-surface p-4";
 
 const secondsLeft = (at: number, now: number) =>
   Math.max(0, Math.ceil((at - now) / 1000));
@@ -75,15 +69,14 @@ export function PlayerCard({
   );
 
   return (
-    <div
-      className={`${card} border-accent`}
-      data-testid="rock-paper-scissors.player"
-    >
+    <div className={glassCard} data-testid="rock-paper-scissors.player">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <AvatarShape avatar={them.avatar} size={48} />
           <div className="flex flex-col">
-            <span className="font-display text-xl">{them.name}</span>
+            <span className={`${lettering} text-xl normal-case`}>
+              {them.name}
+            </span>
             <span className="text-sm text-text-muted">
               {them.stake !== null
                 ? t("rock-paper-scissors.seat.lookingAt", {
@@ -93,11 +86,7 @@ export function PlayerCard({
             </span>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-11 rounded-sm px-3 text-text-muted"
-        >
+        <button type="button" onClick={onClose} className={plateButton}>
           {t("rock-paper-scissors.close")}
         </button>
       </div>
@@ -108,7 +97,7 @@ export function PlayerCard({
             type="button"
             disabled={why !== null}
             onClick={() => setOpen(true)}
-            className={`${button} self-start`}
+            className={`${goldButton} self-start`}
             data-testid="rock-paper-scissors.player.challenge"
           >
             {t("rock-paper-scissors.challenge.who", { name: them.name })}
@@ -121,7 +110,7 @@ export function PlayerCard({
           data-testid="rock-paper-scissors.challenge"
         >
           <label className="flex flex-col gap-2">
-            <span className="text-text-muted">
+            <span className="font-bold text-text">
               {t("rock-paper-scissors.challenge.stake", { stake })}
             </span>
             <input
@@ -131,12 +120,12 @@ export function PlayerCard({
               step={limits.challengeStep}
               value={stake}
               onChange={(e) => setStake(Number(e.target.value))}
-              className="accent-(--skin-accent)"
+              className="accent-(--game-gold)"
               data-testid="rock-paper-scissors.challenge.stake"
             />
           </label>
           <fieldset className="flex flex-wrap items-center gap-2">
-            <legend className="mb-2 text-text-muted">
+            <legend className="mb-2 font-bold text-text">
               {t("rock-paper-scissors.challenge.hearts")}
             </legend>
             {heartOptions.map((h) => (
@@ -145,11 +134,7 @@ export function PlayerCard({
                 type="button"
                 aria-pressed={hearts === h}
                 onClick={() => setHearts(h)}
-                className={`min-h-11 min-w-11 rounded-sm border px-3 ${
-                  hearts === h
-                    ? "border-accent bg-accent text-accent-text"
-                    : "border-border bg-surface-raised"
-                }`}
+                className={`${hearts === h ? goldButton : plateButton} min-w-11`}
               >
                 {h}
               </button>
@@ -167,7 +152,7 @@ export function PlayerCard({
                   spot: String(hearts),
                 }).then(onClose)
               }
-              className={button}
+              className={goldButton}
               data-testid="rock-paper-scissors.challenge.send"
             >
               {t("rock-paper-scissors.challenge.send", { stake, hearts })}
@@ -175,7 +160,7 @@ export function PlayerCard({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className={quiet}
+              className={plateButton}
             >
               {t("rock-paper-scissors.challenge.back")}
             </button>
@@ -203,7 +188,7 @@ export function OutgoingChallenge({
   const out = view.outgoing;
   if (!out) return null;
   return (
-    <div className={card} data-testid="rock-paper-scissors.outgoing">
+    <div className={glassCard} data-testid="rock-paper-scissors.outgoing">
       <p>
         {t("rock-paper-scissors.challenge.outgoing", {
           name: out.name,
@@ -216,7 +201,7 @@ export function OutgoingChallenge({
         type="button"
         disabled={busy}
         onClick={() => void send({ type: "cancel" })}
-        className={`${quiet} self-start`}
+        className={`${plateButton} self-start`}
         data-testid="rock-paper-scissors.cancel"
       >
         {t("rock-paper-scissors.challenge.cancel")}
@@ -251,12 +236,17 @@ export function ChallengePrompt({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="rps-challenge-title"
-        className="flex w-full max-w-md flex-col gap-4 rounded-md border border-accent bg-surface-raised p-5 text-text shadow-lg"
+        className="relative isolate flex w-full max-w-md flex-col gap-4 rounded-2xl p-6 text-text"
+        style={glass(true, 90)}
         data-testid="rock-paper-scissors.prompt"
       >
+        <Bevel lit />
         <div className="flex items-center gap-3">
           {from ? <AvatarShape avatar={from.avatar} size={48} /> : null}
-          <h2 id="rps-challenge-title" className="font-display text-xl">
+          <h2
+            id="rps-challenge-title"
+            className={`${lettering} text-xl normal-case`}
+          >
             {t("rock-paper-scissors.prompt.title", { name: c.name })}
           </h2>
         </div>
@@ -291,7 +281,7 @@ export function ChallengePrompt({
             autoFocus
             disabled={busy || !canAccept}
             onClick={() => void send({ type: "accept", seat: c.seat })}
-            className={`${button} flex-1`}
+            className={`${goldButton} flex-1`}
             data-testid={`rock-paper-scissors.accept.${c.seat}`}
           >
             {t("rock-paper-scissors.challenge.accept", { stake: c.stake })}
@@ -300,7 +290,7 @@ export function ChallengePrompt({
             type="button"
             disabled={busy}
             onClick={() => void send({ type: "decline", seat: c.seat })}
-            className={quiet}
+            className={plateButton}
             data-testid={`rock-paper-scissors.decline.${c.seat}`}
           >
             {t("rock-paper-scissors.challenge.decline")}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Elements Duel's panel (rock-paper-scissors): taking a seat through the
+// Bato Bato Pick's panel (rock-paper-scissors): taking a seat through the
 // guest sign-up, the queue and the AI through the bet bar, lobby challenges,
 // a match in the arena, and the history and payouts boards. Without files
 // (as here) it draws text where the art would be.
@@ -518,13 +518,19 @@ describe("against the AI", () => {
 });
 
 describe("the arena and the boards", () => {
-  it("names the hands as elements and lets them be picked only in a round", () => {
+  it("names the hands as fighters, with what they beat, and lets them be picked only in a round", () => {
     renderPanel(view());
-    const fire = screen.getByTestId(
+    const tikbalang = screen.getByTestId(
       "rock-paper-scissors.pick.rock"
     ) as HTMLButtonElement;
-    expect(fire.textContent).toBe("rock-paper-scissors.card.rock");
-    expect(fire.disabled).toBe(true);
+    expect(tikbalang.textContent).toBe(
+      "rock-paper-scissors.card.rock" +
+        "rock-paper-scissors.card.rock.kind" +
+        "rock-paper-scissors.card.rock.hand" +
+        "rock-paper-scissors.card.rock.handNote" +
+        'rock-paper-scissors.beats {"name":"rock-paper-scissors.card.scissors"}'
+    );
+    expect(tikbalang.disabled).toBe(true);
     cleanup();
     renderPanel(view({ yourGame: inRound() }));
     expect(

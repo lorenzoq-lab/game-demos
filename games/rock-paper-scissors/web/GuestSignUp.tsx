@@ -5,6 +5,8 @@
 // table; the site's guest session is untouched.
 import { useState } from "react";
 import { AVATARS, type Avatar, type Profile } from "../rules/engine";
+import { lettering } from "./art";
+import { glassCard, goldButton, plateButton, tile } from "./look";
 import { randomAvatar, randomName } from "./names";
 import { AvatarShape, type T } from "./shapes";
 
@@ -30,19 +32,12 @@ export function GuestSignUp({
     setProfile((p) => (p ? { ...p, avatar } : p));
 
   return (
-    <div
-      className="flex flex-col gap-4 rounded-md border border-accent bg-surface p-4"
-      data-testid="rock-paper-scissors.signup"
-    >
+    <div className={glassCard} data-testid="rock-paper-scissors.signup">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-display text-xl">
+        <h2 className={`${lettering} text-xl normal-case`}>
           {t("rock-paper-scissors.signup.title", { seat: seat + 1 })}
         </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-11 rounded-sm px-3 text-text-muted"
-        >
+        <button type="button" onClick={onClose} className={plateButton}>
           {t("rock-paper-scissors.close")}
         </button>
       </div>
@@ -50,7 +45,7 @@ export function GuestSignUp({
         <button
           type="button"
           onClick={roll}
-          className="min-h-11 rounded-sm bg-accent px-4 text-accent-text"
+          className={goldButton}
           data-testid="rock-paper-scissors.signup.guest"
         >
           {t("rock-paper-scissors.signup.guest")}
@@ -60,11 +55,11 @@ export function GuestSignUp({
           <div className="flex items-center gap-4">
             <AvatarShape avatar={profile.avatar} size={64} />
             <div className="flex flex-col gap-1">
-              <span className="text-sm text-text-muted">
+              <span className="text-sm font-bold text-text-muted">
                 {t("rock-paper-scissors.signup.youAre")}
               </span>
               <span
-                className="font-display text-2xl"
+                className={`${lettering} text-2xl normal-case`}
                 data-testid="rock-paper-scissors.signup.name"
               >
                 {profile.name}
@@ -75,7 +70,7 @@ export function GuestSignUp({
             <button
               type="button"
               onClick={roll}
-              className="min-h-11 rounded-sm border border-border px-3"
+              className={plateButton}
               data-testid="rock-paper-scissors.signup.reroll"
             >
               {t("rock-paper-scissors.signup.reroll")}
@@ -91,11 +86,8 @@ export function GuestSignUp({
                   aria-pressed={profile.avatar === a}
                   aria-label={t(`rock-paper-scissors.avatar.${a}`)}
                   onClick={() => setAvatar(a)}
-                  className={`flex min-h-11 min-w-11 items-center justify-center rounded-sm border p-1 ${
-                    profile.avatar === a
-                      ? "border-accent bg-surface-raised"
-                      : "border-border"
-                  }`}
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-lg p-1 transition-[filter] hover:brightness-125"
+                  style={tile(profile.avatar === a)}
                 >
                   <AvatarShape avatar={a} size={28} />
                 </button>
@@ -106,7 +98,7 @@ export function GuestSignUp({
             type="button"
             disabled={busy}
             onClick={() => onSignUp(profile)}
-            className="min-h-11 rounded-sm bg-accent px-4 text-accent-text disabled:opacity-60"
+            className={goldButton}
             data-testid="rock-paper-scissors.signup.confirm"
           >
             {t("rock-paper-scissors.signup.confirm")}

@@ -1,11 +1,14 @@
-// Elements Duel's wording in English (the rock-paper-scissors game: keys
-// start with its slug). Fire, water and grass play as rock, paper and scissors.
+// Bato Bato Pick's wording in English (the rock-paper-scissors game: keys
+// start with its slug). The Tikbalang, the Manananggal and the Aswang play as
+// rock (bato), paper (papel) and scissors (gunting).
 export const en_US: Readonly<Record<string, string>> = {
-  "rock-paper-scissors.meta.title": "Elements Duel",
+  "rock-paper-scissors.meta.title": "Bato Bato Pick",
   "rock-paper-scissors.meta.summary":
-    "Fire beats grass, grass beats water, water beats fire. Quick matches, lobby challenges or the dealer: first to run out of hearts loses.",
-  "rock-paper-scissors.brand": "Elements Duel",
-  "rock-paper-scissors.skin.default": "Elements Duel",
+    "Tikbalang beats Aswang, Aswang beats Manananggal, Manananggal beats Tikbalang. Quick matches, lobby challenges or the dealer: first to run out of hearts loses.",
+  "rock-paper-scissors.brand": "Bato Bato Pick",
+  "rock-paper-scissors.brand.cast": "Aswang Manananggal Tikbalang",
+  "rock-paper-scissors.brand.tagline": "High stakes duel",
+  "rock-paper-scissors.skin.default": "Bato Bato Pick",
   "rock-paper-scissors.balance": "{amount} chips",
   "rock-paper-scissors.balance.label": "Balance",
   "rock-paper-scissors.table.quick": "Quick match",
@@ -13,9 +16,20 @@ export const en_US: Readonly<Record<string, string>> = {
   "rock-paper-scissors.table.ai": "Against the AI",
   "rock-paper-scissors.ai.name": "Dealer",
   "rock-paper-scissors.opponent": "Opponent",
-  "rock-paper-scissors.card.rock": "Fire",
-  "rock-paper-scissors.card.paper": "Water",
-  "rock-paper-scissors.card.scissors": "Grass",
+  "rock-paper-scissors.card.rock": "Tikbalang",
+  "rock-paper-scissors.card.paper": "Manananggal",
+  "rock-paper-scissors.card.scissors": "Aswang",
+  "rock-paper-scissors.card.rock.kind": "Bato · Rock",
+  "rock-paper-scissors.card.paper.kind": "Papel · Paper",
+  "rock-paper-scissors.card.scissors.kind": "Gunting · Scissors",
+  "rock-paper-scissors.card.rock.hand": "Bato",
+  "rock-paper-scissors.card.paper.hand": "Papel",
+  "rock-paper-scissors.card.scissors.hand": "Gunting",
+  "rock-paper-scissors.card.rock.handNote": "(Hoof / fist)",
+  "rock-paper-scissors.card.paper.handNote": "(Wings / palm)",
+  "rock-paper-scissors.card.scissors.handNote": "(Fangs / claws)",
+  "rock-paper-scissors.beats": "Beats {name}",
+  "rock-paper-scissors.vs": "VS",
   "rock-paper-scissors.avatar.circle": "Circle",
   "rock-paper-scissors.avatar.triangle": "Triangle",
   "rock-paper-scissors.avatar.square": "Square",
@@ -72,7 +86,7 @@ export const en_US: Readonly<Record<string, string>> = {
   "rock-paper-scissors.hearts": "{hearts} of {max} hearts",
   "rock-paper-scissors.round": "Round {round}",
   "rock-paper-scissors.round.starting": "Get ready",
-  "rock-paper-scissors.round.pick": "Choose your hand: {seconds} s",
+  "rock-paper-scissors.round.pick": "Choose your fighter · {seconds} s",
   "rock-paper-scissors.round.locked": "Locked in: {card}",
   "rock-paper-scissors.round.opponentLocked": "Opponent locked in",
   "rock-paper-scissors.round.opponentThinking": "Opponent is choosing",
@@ -111,12 +125,12 @@ export const en_US: Readonly<Record<string, string>> = {
   "rock-paper-scissors.history.lose": "Lose",
   "rock-paper-scissors.payouts.title": "Payouts",
   "rock-paper-scissors.payouts.win": "Win",
-  "rock-paper-scissors.payouts.winAi": "1 : 1",
+  "rock-paper-scissors.payouts.winAi": "1:1",
   "rock-paper-scissors.payouts.winPot": "The pot",
   "rock-paper-scissors.payouts.timeout": "Both time out",
   "rock-paper-scissors.payouts.refund": "Refund",
   "rock-paper-scissors.payouts.cycle":
-    "Fire beats grass, grass beats water, water beats fire",
+    "Tikbalang beats Aswang, Aswang beats Manananggal, Manananggal beats Tikbalang",
   "rock-paper-scissors.payouts.hearts":
     "A tie costs no hearts. Lose all your hearts and you lose the match.",
   "rock-paper-scissors.others.match": "{a} ({ha}) vs {b} ({hb})",

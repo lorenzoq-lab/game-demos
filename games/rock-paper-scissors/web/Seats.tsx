@@ -5,7 +5,7 @@
 // waiting for a quick match shows the stake they're waiting at.
 import type { SeatView } from "../rules/view";
 import { amount } from "./art";
-import { row } from "./look";
+import { glass, tile } from "./look";
 import { AvatarShape, type T } from "./shapes";
 
 export function Seats({
@@ -41,13 +41,11 @@ export function Seats({
       data-testid="rock-paper-scissors.seats"
     >
       {seats.map((seat, i) => {
-        const ring =
-          selected === i ? "border-(--game-gold)" : "border-(--game-panel-hi)";
         if (seat === null) {
           const content = (
             <>
-              <span className="size-8 rounded-full border-2 border-dashed border-(--game-rim) opacity-70 sm:size-10" />
-              <span className="text-xs text-text-muted sm:text-sm">
+              <span className="size-8 rounded-full border-2 border-dashed border-(--game-steel) opacity-70 sm:size-10" />
+              <span className="text-xs font-bold text-text-muted sm:text-sm">
                 {onEmpty
                   ? t("rock-paper-scissors.seat.take")
                   : t("rock-paper-scissors.seat.empty")}
@@ -60,16 +58,16 @@ export function Seats({
                 <button
                   type="button"
                   onClick={() => onEmpty(i)}
-                  className={`flex min-h-20 sm:min-h-24 w-full flex-col items-center justify-center gap-1 rounded-xl border-2 p-2 transition-transform hover:-translate-y-0.5 hover:border-(--game-rim) ${ring}`}
-                  style={row()}
+                  className="flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-xl p-2 transition-[translate,filter] hover:-translate-y-0.5 hover:brightness-125 sm:min-h-24"
+                  style={tile(selected === i)}
                   data-testid={`rock-paper-scissors.seat.${i}`}
                 >
                   {content}
                 </button>
               ) : (
                 <div
-                  className={`flex min-h-20 sm:min-h-24 flex-col items-center justify-center gap-1 rounded-xl border-2 p-2 opacity-60 ${ring}`}
-                  style={row()}
+                  className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl p-2 opacity-60 sm:min-h-24"
+                  style={tile(selected === i)}
                   data-testid={`rock-paper-scissors.seat.${i}`}
                 >
                   {content}
@@ -83,12 +81,14 @@ export function Seats({
         const content = (
           <>
             <AvatarShape avatar={seat.avatar} size={40} />
-            <span className="max-w-full truncate text-sm font-display">
+            <span className="max-w-full truncate font-display text-sm font-bold text-text [text-shadow:0_1px_2px_var(--game-ink)]">
               {you ? t("rock-paper-scissors.seat.you") : seat.name}
             </span>
             <span
               className={`text-xs ${
-                incomingFrom.includes(i) ? "text-accent" : "text-text-muted"
+                incomingFrom.includes(i)
+                  ? "font-bold text-(color:--game-ember-hot)"
+                  : "text-text-muted"
               }`}
             >
               {incomingFrom.includes(i)
@@ -103,11 +103,7 @@ export function Seats({
               role="tooltip"
               id={`rps-seat-${i}-stake`}
               className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap text-text group-focus-within:block group-hover:block"
-              style={{
-                background: "var(--game-panel)",
-                boxShadow:
-                  "0 0 0 2px var(--game-rim), 0 4px 8px var(--game-ink)",
-              }}
+              style={glass(false, 92)}
               data-testid={`rock-paper-scissors.seat.${i}.stake`}
             >
               {t("rock-paper-scissors.seat.lookingAt", {
@@ -128,18 +124,16 @@ export function Seats({
                 aria-describedby={
                   seat.stake !== null ? `rps-seat-${i}-stake` : undefined
                 }
-                className={`flex min-h-20 sm:min-h-24 w-full flex-col items-center justify-center gap-1 rounded-xl border-2 p-2 transition-transform hover:-translate-y-0.5 hover:border-(--game-rim) ${ring}`}
-                style={row()}
+                className="flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-xl p-2 transition-[translate,filter] hover:-translate-y-0.5 hover:brightness-125 sm:min-h-24"
+                style={tile(selected === i)}
                 data-testid={`rock-paper-scissors.seat.${i}`}
               >
                 {content}
               </button>
             ) : (
               <div
-                className={`flex min-h-20 sm:min-h-24 flex-col items-center justify-center gap-1 rounded-xl border-2 p-2 ${
-                  you ? "border-(--game-gold)" : ring
-                }`}
-                style={row()}
+                className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl p-2 sm:min-h-24"
+                style={tile(you || selected === i)}
                 data-testid={`rock-paper-scissors.seat.${i}`}
               >
                 {content}

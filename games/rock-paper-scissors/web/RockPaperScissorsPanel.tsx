@@ -1,16 +1,26 @@
 "use client";
-// Elements Duel's panel (the rock-paper-scissors game): the design's scene,
-// balance and logo over two pages. Before a visitor is seated, the seat
-// page: the table's seats and the guest sign-up. Then the game: Game
-// History, the arena and Payouts, and what the table plays: the quick-match
-// queues and the AI through the bet bar, the lobby's challenges through the
-// players' cards. Gets everything from its host (PanelProps), draws the
-// design's pictures by key and the rest in CSS with the skin's colours.
+// Bato Bato Pick's panel (the rock-paper-scissors game): the design's night
+// scene, balance and title plaque over two pages. Before a visitor is
+// seated, the seat page: the table's seats and the guest sign-up. Then the
+// game: Game History, the arena and Payouts, and what the table plays: the
+// quick-match queues and the AI through the bet bar, the lobby's challenges
+// through the players' cards. Gets everything from its host (PanelProps),
+// draws the design's pictures by key and the rest in CSS with the skin's
+// colours.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { PanelProps } from "@game-demos/shared/panel";
 import type { Profile } from "../rules/engine";
 import type { RockPaperScissorsView } from "../rules/view";
-import { amount, Art, artUrls, gold, lettering, type ArtUrl } from "./art";
+import {
+  amount,
+  Art,
+  artUrls,
+  gold,
+  lettering,
+  paleGold,
+  paleGoldOnScene,
+  type ArtUrl,
+} from "./art";
 import { Arena } from "./Battle";
 import { BetBar } from "./BetBar";
 import { HistoryBoard, PayoutsBoard } from "./Boards";
@@ -21,7 +31,7 @@ import {
   type Send,
 } from "./Challenges";
 import { GuestSignUp } from "./GuestSignUp";
-import { panel, Ribbon, Scene } from "./look";
+import { glass, Glass, Plaque, plateButton, Ribbon, Scene } from "./look";
 import { Seats } from "./Seats";
 import type { T } from "./shapes";
 
@@ -66,9 +76,6 @@ function useNow(serverNow: () => number, running: boolean): number {
   }, [running, serverNow]);
   return running ? now : serverNow();
 }
-
-const quiet =
-  "min-h-11 rounded-full border-2 border-border bg-surface px-4 font-bold disabled:opacity-60";
 
 /** What the arena's ribbon says before a match: the next thing to do. */
 function hintFor(view: RockPaperScissorsView, t: T): string {
@@ -127,20 +134,20 @@ export function RockPaperScissorsPanel({
 
   return (
     <Scene art={art} testId="rock-paper-scissors.panel">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-3 sm:p-5">
-        <header className="grid grid-cols-2 items-center gap-3 lg:grid-cols-[1fr_2.3fr_1fr]">
+      <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-4 p-3 sm:p-5">
+        <header className="grid grid-cols-2 items-start gap-3 lg:grid-cols-[1fr_2.3fr_1fr]">
           {balance !== null ? (
-            <div
-              className="flex w-full max-w-72 items-center gap-3 rounded-full px-5 py-2 sm:py-3"
-              style={panel()}
-            >
-              <Art url={art("coin")} className="h-10 w-auto sm:h-14" />
+            <Glass className="flex w-fit max-w-full items-center gap-3 px-3 py-2 sm:px-4 sm:py-3">
+              <Art
+                url={art("coins")}
+                className="h-11 w-auto shrink-0 drop-shadow-[0_3px_4px_var(--game-ink)] sm:h-16"
+              />
               <div className="flex flex-col leading-tight">
-                <span className={`${gold} text-xs uppercase sm:text-sm`}>
+                <span className={`${paleGold} text-xs sm:text-sm`}>
                   {t("rock-paper-scissors.balance.label")}
                 </span>
                 <span
-                  className="font-display text-base font-black whitespace-nowrap text-text sm:text-2xl"
+                  className="font-display text-base font-bold whitespace-nowrap text-text [text-shadow:0_2px_2px_var(--game-ink)] sm:text-2xl"
                   data-testid="rock-paper-scissors.balance"
                 >
                   {t("rock-paper-scissors.balance", {
@@ -148,22 +155,55 @@ export function RockPaperScissorsPanel({
                   })}
                 </span>
               </div>
-            </div>
+            </Glass>
           ) : (
             <span />
           )}
-          <h1
-            className="order-first col-span-2 flex justify-center lg:order-none lg:col-span-1"
-            data-testid="rock-paper-scissors.brand"
-          >
-            <Art
-              url={art("logo")}
-              alt={t("rock-paper-scissors.brand")}
-              className="w-full max-w-xl font-display text-4xl font-black drop-shadow-[0_6px_10px_var(--game-ink)]"
-            />
-          </h1>
-          <div className="flex flex-col items-end gap-2">
-            <span className={`${gold} text-sm uppercase sm:text-base`}>
+          <div className="order-first col-span-2 flex flex-col items-center lg:order-none lg:col-span-1">
+            <Plaque className="@container flex w-full max-w-[54rem] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-[5%] pt-4 pb-9 sm:pt-5">
+              <h1
+                className={`${gold} text-center text-[length:clamp(1.3rem,5.6cqw,3.4rem)] leading-none tracking-wide uppercase`}
+                data-testid="rock-paper-scissors.brand"
+              >
+                {t("rock-paper-scissors.brand")}
+              </h1>
+              <span
+                aria-hidden="true"
+                className={`${gold} hidden text-[length:3.4cqw] leading-none @min-[34rem]:inline`}
+              >
+                {"•"}
+              </span>
+              <p
+                className={`${gold} max-w-[14.5em] text-center text-[length:clamp(0.7rem,2.9cqw,1.7rem)] leading-tight tracking-wide uppercase`}
+              >
+                {t("rock-paper-scissors.brand.cast")}
+              </p>
+            </Plaque>
+            {/* gold lettering paints its own background: never on the ribbon itself */}
+            <Ribbon className="-mt-7 h-9 gap-2 px-10 sm:h-11 sm:gap-3">
+              <span
+                aria-hidden="true"
+                className="text-xs text-(color:--game-gold) sm:text-sm"
+              >
+                {"✦"}
+              </span>
+              <span
+                className={`${gold} text-sm tracking-[0.08em] uppercase sm:text-lg xl:text-xl`}
+              >
+                {t("rock-paper-scissors.brand.tagline")}
+              </span>
+              <span
+                aria-hidden="true"
+                className="text-xs text-(color:--game-gold) sm:text-sm"
+              >
+                {"✦"}
+              </span>
+            </Ribbon>
+          </div>
+          <div className="flex flex-col items-end gap-2 pt-1">
+            <span
+              className={`${paleGoldOnScene} text-right text-sm sm:text-base`}
+            >
               {t(`rock-paper-scissors.table.${view.kind}`)}
             </span>
             {seated && !playing ? (
@@ -171,7 +211,7 @@ export function RockPaperScissorsPanel({
                 type="button"
                 disabled={busy}
                 onClick={() => void send({ type: "leave" })}
-                className={quiet}
+                className={plateButton}
                 data-testid="rock-paper-scissors.leave"
               >
                 {t("rock-paper-scissors.leave")}
@@ -216,14 +256,13 @@ export function RockPaperScissorsPanel({
                 onValue={setBet}
                 busy={busy}
                 send={send}
-                art={art}
                 t={t}
               />
             ) : null}
 
             {playing || view.kind === "ai" ? null : (
               <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-                <div className="rounded-3xl p-3" style={panel()}>
+                <Glass className="p-3">
                   <Seats
                     seats={view.seats}
                     yourSeat={view.yourSeat}
@@ -233,7 +272,7 @@ export function RockPaperScissorsPanel({
                     incomingFrom={view.incoming.map((c) => c.seat)}
                     t={t}
                   />
-                </div>
+                </Glass>
 
                 <OutgoingChallenge
                   view={view}
@@ -273,14 +312,14 @@ export function RockPaperScissorsPanel({
         )}
 
         {view.others.length > 0 ? (
-          <div
-            className="flex flex-col gap-1 self-center rounded-2xl px-4 py-2 text-sm"
-            style={panel()}
-          >
-            <h2 className={`${gold} uppercase`}>
+          <Glass className="flex flex-col gap-1 self-center px-5 py-3 text-sm">
+            <h2 className={`${gold} tracking-wide uppercase`}>
               {t("rock-paper-scissors.others")}
             </h2>
-            <ul data-testid="rock-paper-scissors.others">
+            <ul
+              className="text-text [text-shadow:0_1px_2px_var(--game-ink)]"
+              data-testid="rock-paper-scissors.others"
+            >
               {view.others.map((m) => (
                 <li key={m.no}>
                   {t("rock-paper-scissors.others.match", {
@@ -292,13 +331,14 @@ export function RockPaperScissorsPanel({
                 </li>
               ))}
             </ul>
-          </div>
+          </Glass>
         ) : null}
 
         {error ? (
           <p
             role="alert"
-            className="self-center rounded-full bg-surface px-4 py-2 font-bold text-danger"
+            className="self-center rounded-full px-5 py-2 font-bold text-danger"
+            style={glass(false, 88)}
             data-testid="rock-paper-scissors.error"
           >
             {error}
@@ -316,7 +356,7 @@ export function RockPaperScissorsPanel({
 /**
  * The page a visitor sees before the game: the table's seats (the AI's
  * table has one), the guest sign-up for the seat they pick, and the payouts
- * and the element cycle beside them. The game opens once they're seated.
+ * and who beats whom beside them. The game opens once they're seated.
  */
 function SeatPage({
   view,
@@ -346,20 +386,17 @@ function SeatPage({
       className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[2.3fr_1fr]"
       data-testid="rock-paper-scissors.seatPage"
     >
-      <section
-        className="flex flex-col gap-4 rounded-3xl p-4 sm:p-6"
-        style={panel()}
-      >
-        <div className="flex flex-col items-center gap-2 text-center">
+      <Glass as="section" ornate className="flex flex-col gap-4 p-4 sm:p-7">
+        <div className="flex flex-col items-center gap-3 text-center">
           <Ribbon
             className={`min-h-12 w-[min(100%,26rem)] ${lettering} text-lg sm:text-2xl`}
           >
             <h2>{t("rock-paper-scissors.seatPage.title")}</h2>
           </Ribbon>
-          <p className="max-w-xl font-bold text-text">
+          <p className="max-w-xl text-lg font-bold text-text [text-shadow:0_1px_2px_var(--game-ink)]">
             {t(`rock-paper-scissors.seatPage.${view.kind}`)}
           </p>
-          <p className={`${gold} text-sm uppercase`}>
+          <p className={`${paleGold} text-sm`}>
             {t("rock-paper-scissors.seatPage.free", {
               free,
               seats: view.seats.length,
@@ -391,7 +428,7 @@ function SeatPage({
             />
           </BroughtIntoView>
         ) : (
-          <p className="text-center font-bold text-text-muted">
+          <p className="text-center font-bold text-text-muted [text-shadow:0_1px_2px_var(--game-ink)]">
             {t(
               ai
                 ? "rock-paper-scissors.aiTaken"
@@ -399,7 +436,7 @@ function SeatPage({
             )}
           </p>
         )}
-      </section>
+      </Glass>
       <PayoutsBoard view={view} art={art} t={t} />
     </div>
   );

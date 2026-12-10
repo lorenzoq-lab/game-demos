@@ -4,8 +4,8 @@
 
 ## 1. Overview
 
-Elements Duel (the `rock-paper-scissors` game): rock paper scissors as fire, water and grass, played for hearts. Each
-player starts with a few, a lost round costs one, and the first to run out loses the match. Players find matches three ways, as in the prototype: a quick-match queue at a set stake, challenges
+Bato Bato Pick (the `rock-paper-scissors` game): rock paper scissors (bato, papel, gunting) fought by three creatures
+of Philippine folklore, the Tikbalang, the Manananggal and the Aswang, played for hearts. Each player starts with a few, a lost round costs one, and the first to run out loses the match. Players find matches three ways, as in the prototype: a quick-match queue at a set stake, challenges
 between players seated in a lobby, or a match against the AI. Ported from the Rock Paper Scissors prototype (a
 standalone pnpm monorepo with accounts, a Postgres ledger and WebSockets); its rules engine came over unchanged, and
 its tests with it. The maths are demo values: the game is a fair contest with no house edge (section 5).
@@ -28,9 +28,10 @@ its tests with it. The maths are demo values: the game is a fair contest with no
 4. **Against the AI.** The player sits at the AI table, then puts in a wager of their choice, which starts a match. The
    AI picks a card at random (one `rng.int` draw, each card equally likely) a moment into each round, in `tick`, and
    never misses a round.
-5. **A round.** Each player picks a hand before the deadline: fire, water or grass (the code's rock, paper and
-   scissors). Picks stay hidden: the other player sees only that a card is locked in. Fire beats grass, grass beats
-   water, water beats fire. When both have picked,
+5. **A round.** Each player picks a fighter before the deadline: the Tikbalang, the Manananggal or the Aswang (bato,
+   papel and gunting: the code's rock, paper and scissors). Picks stay hidden: the other player sees only that a card is
+   locked in. The Tikbalang beats the Aswang, the Aswang beats the Manananggal, the Manananggal beats the Tikbalang.
+   When both have picked,
    the round resolves at once; at the deadline (plus a short grace, for the network) the service's `tick` picks a random
    card (one `rng.int` draw) for anyone who hasn't. The loser of the round loses a heart; a tie costs nobody one. The
    cards show for a moment, then the next round opens.

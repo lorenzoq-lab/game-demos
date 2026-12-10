@@ -1,59 +1,68 @@
-// Elements Duel's look (the rock-paper-scissors game's default skin): the
-// design's twilight purples, a light magenta accent after its Place Bet button and
-// gold lettering outlined in deep ink. Its colour slots also paint the
-// frames, buttons, chips and sky that the panel draws in CSS (web/look.ts);
-// the pictures are the game's files (assets/files.ts). It sets every colour, so the game looks the
-// same in the site's light and dark modes. The rounded display face is the
-// system's (SF Pro Rounded on Apple devices): the design's own lettering
-// would need a font file.
+// Bato Bato Pick's look (the rock-paper-scissors game's default skin), sampled
+// from its design: a moonlit forest night, smoked liquid glass in steel bevels,
+// obsidian plaques with ember cracks, gold engraved lettering, red, gold and
+// steel outcome badges, embossed chips and a molten Place Bet. Its colour
+// slots paint everything the panel draws in CSS (web/look.tsx); the pictures
+// are the game's files (assets/files.ts). It sets every colour, so the game
+// looks the same in the site's light and dark modes. The display face is
+// Cinzel, which the site loads; the body is the system's book serif.
 import { defineSkin } from "@game-demos/shared/skin";
 
 export const defaultSkin = defineSkin({
   id: "default",
   nameKey: "rock-paper-scissors.skin.default",
   tokens: {
-    bg: "#2a1468",
-    surface: "#3a1f7e",
-    "surface-raised": "#4c2a9c",
-    text: "#ffffff",
-    "text-muted": "#e6d8ff",
-    accent: "#ff8cf0",
-    "accent-text": "#2a1150",
-    border: "#e8b04a",
-    danger: "#ff8a95",
-    success: "#7ee2a1",
+    bg: "#070c0e",
+    surface: "#12191c",
+    "surface-raised": "#1c2529",
+    text: "#f4ead2",
+    "text-muted": "#c2b79f",
+    accent: "#e0a24a",
+    "accent-text": "#1b1005",
+    border: "#8b9296",
+    danger: "#ff8f8f",
+    success: "#a5dfa0",
     "radius-md": "0.75rem",
-    "font-display":
-      'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif',
+    "font-display": "var(--font-cinzel)",
+    "font-body":
+      '"Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif',
   },
   colors: {
-    avatar: "#ffd24a",
-    heart: "#ff4d6a",
-    gold: "#ffd65c",
-    ink: "#241050",
+    avatar: "#dcae6e",
+    heart: "#ff5466",
+    ink: "#030605",
     shine: "#ffffff",
-    "sky-top": "#9a78f7",
-    "sky-mid": "#f79ad8",
-    "sky-glow": "#ffe1c4",
-    "sky-low": "#c766b4",
-    "sky-bottom": "#7a3aa8",
-    panel: "#2a1468",
-    "panel-hi": "#4c2a9c",
-    row: "#3a1f84",
-    "rim-light": "#fff1b8",
-    rim: "#f5c254",
-    "rim-low": "#d98b2b",
-    "rim-deep": "#7a3a1c",
-    fire: "#ff6a4a",
-    "fire-deep": "#d21f36",
-    water: "#6ad2ff",
-    "water-deep": "#1c74e6",
-    grass: "#b4ec58",
-    "grass-deep": "#2ba63a",
-    tie: "#5d5cae",
-    "tie-deep": "#34337a",
-    magenta: "#f866e4",
-    "magenta-deep": "#b11ea6",
-    coal: "#3a2f44",
+    "night-top": "#0e1b21",
+    "night-mid": "#2a4150",
+    "night-cloud": "#466779",
+    "night-low": "#142019",
+    "night-ground": "#0a0d08",
+    moon: "#eef0f1",
+    glass: "#10171a",
+    "glass-hi": "#2a3436",
+    stone: "#12171b",
+    "stone-hi": "#2b3236",
+    "steel-light": "#eef1f2",
+    steel: "#a5abae",
+    "steel-low": "#5c6266",
+    "steel-deep": "#1b1f22",
+    "gold-light": "#f6e4b9",
+    gold: "#dcae6e",
+    "gold-low": "#9c6a35",
+    "gold-deep": "#3d2410",
+    bronze: "#b88a52",
+    ember: "#ff7a22",
+    "ember-hot": "#ffd38a",
+    "ember-deep": "#7a2405",
+    molten: "#d9822e",
+    "molten-deep": "#5f2203",
+    win: "#d9b86a",
+    "win-deep": "#7e581e",
+    lose: "#b3334a",
+    "lose-deep": "#4e0a15",
+    tie: "#b5bec4",
+    "tie-deep": "#2a333a",
+    jade: "#2f6e4c",
+    "jade-deep": "#10261b",
   },
 });

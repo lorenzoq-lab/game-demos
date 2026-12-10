@@ -1,11 +1,12 @@
 "use client";
-// The design's bet bar: the amount with minus and plus, chips that set it,
-// and the Place Bet button. At the AI's tables it plays a match for the
-// amount; at the quick-match table the chips are the queues' stakes and the
-// button joins (or leaves) the queue.
+// The design's bet bar, in dark stone: the amount in its well between the
+// minus and plus domes, the embossed chips that set it, and the molten
+// Place Bet in its rune-carved frame. At the AI's tables it plays a match
+// for the amount; at the quick-match table the chips are the queues' stakes
+// and the button joins (or leaves) the queue.
 import type { RockPaperScissorsView } from "../rules/view";
-import { amount, Art, lettering, type ArtUrl } from "./art";
-import { CHIP_TINTS, chip, gem, panel, well } from "./look";
+import { amount, lettering, paleGold } from "./art";
+import { chip, CHIP_LOOKS, Dome, MoltenFace, StoneBar, well } from "./look";
 import type { Send } from "./Challenges";
 import type { T } from "./shapes";
 
@@ -16,14 +17,14 @@ export function aiChips(limits: RockPaperScissorsView["limits"]): number[] {
   return [...new Set(picks.filter((n) => n >= min && n <= max))];
 }
 
-function RoundButton({
-  art,
+function DomeButton({
+  glyph,
   label,
   disabled,
   onClick,
   testId,
 }: {
-  art: string | null;
+  glyph: "minus" | "plus";
   label: string;
   disabled: boolean;
   onClick: () => void;
@@ -35,17 +36,10 @@ function RoundButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-2xl font-black text-accent-text transition-transform enabled:hover:scale-105 disabled:opacity-50 sm:h-14 sm:w-14"
+      className="relative z-10 size-12 shrink-0 rounded-full transition-[scale,filter] enabled:hover:brightness-125 enabled:active:scale-95 disabled:cursor-not-allowed disabled:brightness-[0.6] sm:size-14"
       data-testid={testId}
     >
-      {art ? (
-        <Art
-          url={art}
-          className="h-full w-full drop-shadow-[0_2px_2px_var(--game-ink)]"
-        />
-      ) : (
-        label
-      )}
+      <Dome glyph={glyph} />
     </button>
   );
 }
@@ -56,7 +50,6 @@ export function BetBar({
   onValue,
   busy,
   send,
-  art,
   t,
 }: {
   view: RockPaperScissorsView;
@@ -65,7 +58,6 @@ export function BetBar({
   onValue: (n: number) => void;
   busy: boolean;
   send: Send;
-  art: ArtUrl;
   t: T;
 }) {
   const ai = view.kind === "ai";
@@ -106,99 +98,81 @@ export function BetBar({
       className="flex flex-col items-stretch gap-3 lg:flex-row lg:items-center"
       data-testid="rock-paper-scissors.bet"
     >
-      <div
-        className="flex min-h-20 flex-1 flex-wrap items-center justify-center gap-2 rounded-[2.5rem] px-5 py-2 sm:gap-3"
-        style={panel()}
-      >
-        <span
-          className={`${lettering} hidden text-base text-(color:--game-gold) sm:inline`}
-        >
+      <StoneBar className="flex min-h-24 flex-1 flex-wrap items-center justify-center gap-x-4 gap-y-2 px-8 py-3 sm:px-10 xl:justify-between">
+        <span className={`${lettering} hidden text-base sm:inline xl:text-lg`}>
           {t(
             ai
               ? "rock-paper-scissors.bet.amount"
               : "rock-paper-scissors.bet.stake"
           )}
         </span>
-        <RoundButton
-          art={art("buttonMinus")}
-          label={t("rock-paper-scissors.bet.less")}
-          disabled={locked || (ai ? value <= wagerMin : index <= 0)}
-          onClick={() => step(-1)}
-          testId="rock-paper-scissors.bet.less"
-        />
-        <output
-          className="flex h-12 min-w-36 items-center justify-center rounded-full px-4 font-display text-xl font-black text-text sm:h-14 sm:text-2xl"
-          style={well()}
-          data-testid="rock-paper-scissors.wager"
-        >
-          {queued
-            ? t("rock-paper-scissors.queue.waiting", {
-                stake: amount(queued.stake),
-              })
-            : t("rock-paper-scissors.bet.chips", { amount: amount(value) })}
-        </output>
-        <RoundButton
-          art={art("buttonPlus")}
-          label={t("rock-paper-scissors.bet.more")}
-          disabled={
-            locked || (ai ? value >= wagerMax : index >= chips.length - 1)
-          }
-          onClick={() => step(1)}
-          testId="rock-paper-scissors.bet.more"
-        />
-        <div className="flex items-center gap-1 sm:gap-2">
-          {chips.map((n, i) => {
-            const look = CHIP_TINTS[i % CHIP_TINTS.length]!;
-            return (
-              <button
-                key={n}
-                type="button"
-                aria-pressed={value === n}
-                disabled={locked}
-                onClick={() => onValue(n)}
-                className={`flex h-12 w-12 items-center justify-center rounded-full font-display text-[0.7rem] font-black tracking-tight transition-transform disabled:cursor-not-allowed disabled:brightness-90 sm:h-14 sm:w-14 sm:text-xs ${
-                  look.dark
-                    ? "text-(color:--game-ink)"
-                    : "text-text [text-shadow:0_1px_1px_var(--game-ink)]"
-                } ${
-                  value === n
-                    ? "-translate-y-1 scale-110 outline-3 outline-offset-2 outline-(--game-gold)"
-                    : "enabled:hover:-translate-y-0.5"
-                }`}
-                style={chip(look.tint)}
-                data-testid={`rock-paper-scissors.chip.${n}`}
-              >
-                {amount(n)}
-              </button>
-            );
-          })}
+        <div className="flex items-center">
+          <DomeButton
+            glyph="minus"
+            label={t("rock-paper-scissors.bet.less")}
+            disabled={locked || (ai ? value <= wagerMin : index <= 0)}
+            onClick={() => step(-1)}
+            testId="rock-paper-scissors.bet.less"
+          />
+          <output
+            className="-mx-4 flex h-11 min-w-40 items-center justify-center rounded-md px-8 font-display text-xl font-bold whitespace-nowrap text-(color:--game-gold-light) [text-shadow:0_1px_2px_var(--game-ink)] sm:h-12 sm:min-w-48 sm:text-2xl"
+            style={well()}
+            data-testid="rock-paper-scissors.wager"
+          >
+            {queued
+              ? t("rock-paper-scissors.queue.waiting", {
+                  stake: amount(queued.stake),
+                })
+              : t("rock-paper-scissors.bet.chips", { amount: amount(value) })}
+          </output>
+          <DomeButton
+            glyph="plus"
+            label={t("rock-paper-scissors.bet.more")}
+            disabled={
+              locked || (ai ? value >= wagerMax : index >= chips.length - 1)
+            }
+            onClick={() => step(1)}
+            testId="rock-paper-scissors.bet.more"
+          />
+        </div>
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
+          {chips.map((n, i) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={value === n}
+              disabled={locked}
+              onClick={() => onValue(n)}
+              className={`flex size-12 items-center justify-center rounded-full font-display text-[0.62rem] font-bold tracking-tight text-text [text-shadow:0_1px_1px_var(--game-ink),0_0_3px_var(--game-ink)] transition-[translate,scale,filter] disabled:cursor-not-allowed disabled:brightness-75 sm:size-14 sm:text-xs ${
+                value === n
+                  ? "-translate-y-1 scale-110"
+                  : "enabled:hover:-translate-y-0.5"
+              }`}
+              style={chip(CHIP_LOOKS[i % CHIP_LOOKS.length]!, value === n)}
+              data-testid={`rock-paper-scissors.chip.${n}`}
+            >
+              {amount(n)}
+            </button>
+          ))}
         </div>
         {!ai && !queued ? (
-          <span className="w-full text-center text-xs font-bold text-text-muted lg:w-auto">
+          <span
+            className={`${paleGold} w-full text-center text-xs tracking-normal normal-case xl:w-auto`}
+          >
             {t("rock-paper-scissors.queue.waitingCount", { waiting })}
           </span>
         ) : null}
-      </div>
+      </StoneBar>
       <button
         type="button"
         disabled={busy || playing || (ai && queued !== undefined)}
         onClick={onPlace}
-        className={`flex min-h-20 items-center justify-center rounded-full px-10 transition-transform enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:brightness-75 lg:w-[30%] ${lettering} text-2xl sm:text-3xl`}
-        style={gem("magenta", { lift: 4 })}
+        className="relative isolate flex min-h-24 items-center justify-center px-14 py-6 drop-shadow-[0_8px_14px_var(--game-ink)] transition-[translate,filter] enabled:hover:-translate-y-0.5 enabled:hover:brightness-110 enabled:active:translate-y-0.5 disabled:cursor-not-allowed disabled:brightness-[0.6] disabled:saturate-[0.6] lg:w-[30%] lg:shrink-0"
         data-testid={testId}
       >
-        <span
-          aria-hidden="true"
-          className="mr-3 text-base text-(color:--game-gold)"
-        >
-          {"✦"}
-        </span>
-        {place}
-        <span
-          aria-hidden="true"
-          className="ml-3 text-base text-(color:--game-gold)"
-        >
-          {"✦"}
+        <MoltenFace />
+        <span className="text-center font-display text-2xl leading-none font-bold tracking-wide text-(color:--game-gold-light) uppercase [text-shadow:0_2px_0_var(--game-gold-deep),0_0_2px_var(--game-gold-deep),0_0_10px_var(--game-molten-deep)] sm:text-3xl xl:text-4xl">
+          {place}
         </span>
       </button>
     </div>

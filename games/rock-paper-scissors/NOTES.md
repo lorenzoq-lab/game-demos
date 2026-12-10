@@ -29,32 +29,56 @@ mode.
   framework's own guest session (and its name) is untouched.
 - **Realtime:** WebSocket events became the framework's polling; a reveal can show up to a second late.
 
-## The Elements Duel look
+## The Bato Bato Pick look
 
-The game is shown as Elements Duel, after a design mockup (kept in DVC as `assets/src/source/mockup.webp`): rock,
-paper and scissors are drawn as fire, water and grass; the rules and the code's names are unchanged.
+The game is shown as Bato Bato Pick, after a design mockup (kept in DVC as
+`assets/src/bato-bato-pick/source/mockup.webp`): rock, paper and scissors are fought by the Tikbalang (bato), the
+Manananggal (papel) and the Aswang (gunting); the rules and the code's names are unchanged.
 
-- **The art:** only what can be lifted whole was cut from the mockup: the logo, VS, the coin, the element icons, plus
-  and minus, the cycle card, and three corners of the scene (blossom branch with lantern, the bridge lanterns), faded
-  at their inner edges. That's 15 files in `assets/src/art/`, listed in `assets/files.ts`, cut by
-  `assets/src/source/slice.cjs.txt` (a Node script using the repo's `sharp`; run it with `SHARP` set to
-  `node_modules/sharp`). Nothing in them is painted in.
-- **Drawn in CSS** (`web/look.tsx`), from the skin's colour slots: the sky, the boards, ribbons, cards, hand buttons,
-  outcome pills, the bet bar, the chips and Place Bet. They stay sharp at any size and on high-density screens.
-  A first version cut every frame and button from the mockup as well and painted in the text and what lay under the
-  interface; those fills looked blurry, so it was dropped.
-- **The pictures** are the mockup's own pixels (it is 2000 wide), so the large icons and the logo are a little soft
-  when drawn bigger than that on a high-density screen; sources from the designer at twice the size would fix it.
+- **The art:** the background is the designer's own picture of the village at night, without the interface
+  (`art/scene.webp`, 2000 by 1125), used whole, byte for byte. The rest is only what the mockup shows whole, lifted,
+  never painted in or regenerated: the two card backs, VS in its flames, the fighters' portraits, the hand
+  pictograms, the history heads (the Manananggal's from her portrait: the mockup's history shows another creature),
+  the coin stack, the candles, and the props on the ground (the coins on the left, the coins and the skull on the
+  right), faded all round. That's 18 files in `assets/src/bato-bato-pick/art/` (476 KB, 363 KB of it the background),
+  listed in `assets/files.ts`, cut by `assets/src/bato-bato-pick/source/slice.cjs.txt` (a Node script using the repo's
+  `sharp`; run it from `source/` with `SHARP` set to the absolute path of `node_modules/sharp`, as
+  `node - mockup.webp .. < slice.cjs.txt`).
+- **Drawn in CSS and SVG** (`web/look.tsx`), from the skin's colour slots, so they stay sharp at any size: the smoked
+  liquid glass of the boards, the balance, the fighters' cards and the dialogs (a backdrop blur, a sheen, a steel bevel,
+  gold when lit), the obsidian title plaque with its cut corners, ember cracks and runes, the steel ribbons and the
+  fighters' tab, the outcome badges, the bet bar, the bronze-ringed domes, the embossed chips, the molten Place Bet in
+  its rune-carved frame, and the filigree corners and gold rules.
+- **The fighters' cards** keep the portraits whole, with the panel's own hand badge laid over the mockup's (opaque, so
+  its words are the panel's text); a card face up in the arena shows the portrait without that quarter. They are in
+  the mockup's order: Aswang, Manananggal, Tikbalang.
+- **The tab over the fighters** carries the round's line (the countdown, the outcome, what to do next), as the ribbon
+  did before; the round and the pot sit under VS.
+- **The lettering** is Cinzel, which the site already loads, for titles, names, buttons and badges, and the system's
+  book serif (Palatino) for the rest.
 - **Amounts** are chips, not the mockup's dollars: the repo plays for chips only.
-- **The lettering** uses the system's rounded face (SF Pro Rounded on Apple devices); the mockup's own font would be
-  a font file, a new media type for the framework.
-- **Game History** lists the match's resolved rounds, which the engine now keeps (`Game.rounds`).
-- **Challenges at the quick-match table** (new, not in the prototype): any seated player can be challenged there,
+- **The background** fills the window whatever its shape: cropped at the edges, never stretched, centred, and it
+  stays put while the page scrolls. The coins and the skull are placed on the picture's own grid (where the mockup
+  has them), so they stay on the same spot of its ground at any size; on a phone they are cropped away with the
+  picture's sides. Lettering straight on the picture (the table's name, the round and pot under VS) has a soft dark
+  halo, so it reads where the moon falls behind it. While the picture loads, a CSS gradient of the night stands in.
+  The roots and moss are in the picture, not on the frames, as in the mockup.
+- **The page is wider** (up to 96rem, from 80rem), so the fighters' cards can be read on a laptop; the columns keep
+  their proportions.
+- **Before the designer's background,** this look drew the sky in CSS and laid over it the canopy, the two huts and
+  the ground cut from the mockup, which looked patched; those cuts (`scene-*.webp`) stay in the sources, unused.
+- **Before it:** the Elements Duel look (fire, water and grass; its 15 files stay in `assets/src/art/` and
+  `assets/src/source/`, unused), and an unfinished casino re-skin that was dropped, kept outside the repo in the
+  prototype's `archive/aswang-bawang-tikbalang`. Every table has the one look; there are no other skins.
+
+## New at the table
+
+- **Game History** lists the match's resolved rounds, which the engine keeps (`Game.rounds`).
+- **Challenges at the quick-match table** (not in the prototype): any seated player can be challenged there,
   including one waiting in the queue, whose stake shows on hovering their seat; accepting leaves the queue. The
   seats sit below the bet bar, so the stakes come first.
 - **The seat page:** a visitor first sees a page to take a seat (the table's seats, the guest sign-up, and the
   payouts beside them); the game opens once they're seated.
-- **The night skin** is gone: every table has the Elements Duel look.
 
 ## Left out
 
@@ -70,15 +94,21 @@ paper and scissors are drawn as fire, water and grass; the rules and the code's 
 - Played in the browser on the dev server, between two guests (before the Elements Duel look): guest sign-up; a lobby
   challenge sent from the player card, declined (stake refunded) and accepted, and one played to the end (pot paid to
   the winner); two players paired by the quick-match queue (the match started; not played to the end).
-- With the Elements Duel look, at 1440 wide and on a phone (375 wide): sign-up at an AI table, a bet placed with the
-  chips, rounds won, lost and tied with Game History filling in, a match played to the end (lost, by forfeit, then
-  again by hearts), and a lobby with its seats. Then, with the frames drawn in CSS and the seat page: the seat page
-  at a lobby, the AI table and the quick-match table, sign-up from it, rounds against the AI, and the quick-match
-  table's bet bar on a phone. Quick match and lobby challenges were not played again with the new look.
+- With the Elements Duel look, at 1440 wide and on a phone (375 wide): sign-up at an AI table, bets, rounds won, lost
+  and tied, matches played to the end (by forfeit and by hearts), the seat page at each kind of table, and the
+  quick-match table's bet bar on a phone.
+- With the Bato Bato Pick look, at 1440 wide and on a phone (375 wide): the seat page and sign-up at the AI table, a
+  bet placed, rounds lost, won and tied with Game History filling in, the winning card lit and the losing one dimmed,
+  and a match played to the end (won); the quick-match table's bet bar and seats; a lobby challenge between two tabs
+  (the player card and wager form, the waiting challenge, the prompt, accepted and played to the end, lost). Every
+  picture loaded and no media key was missed. Two players were not paired by the queue with this look.
+- With the designer's background: the seat page and two matches against the AI played to the end (lost, then won),
+  seen at 1280, 1440 and 1920 wide, on a tablet (768 wide) and on a phone (375 wide). Every picture loaded and no
+  media key was missed.
 
 ## Left to do
 
-- Art: the designer's sources at twice the mockup's size would sharpen the logo and icons, and a full scene without
-  the interface could replace the drawn sky; the avatars are still simple shapes.
-- Rename the slug to `elements-duel` if the name stays: table ids, wording keys and test ids still say
+- Art: the designer's sources at twice the mockup's size would sharpen the portraits, the card backs and VS, and the
+  background is a little soft on screens wider than its 2000 pixels; the avatars are still simple shapes.
+- Rename the slug to `bato-bato-pick` if the name stays: table ids, wording keys and test ids still say
   `rock-paper-scissors`.

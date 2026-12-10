@@ -1,7 +1,7 @@
-// Elements Duel's skins (the rock-paper-scissors game): the design's look on
-// every table. Its own colours are the avatars', the hearts', the gold
-// lettering and its ink, and those of the frames, buttons, chips and sky
-// that the panel draws in CSS.
+// Bato Bato Pick's skins (the rock-paper-scissors game): the design's look on
+// every table. Its own colours are those of the night sky, the glass, the
+// stone, steel and gold of the frames, the embers and the molten button, the
+// outcome badges, the chips, the hearts and the avatars, all drawn in CSS.
 import type { GameSkins } from "@game-demos/shared/skin";
 import { defaultSkin } from "./default";
 
@@ -11,31 +11,39 @@ export const rockPaperScissorsSkins: GameSkins = {
   colorSlots: [
     "avatar",
     "heart",
-    "gold",
     "ink",
     "shine",
-    "sky-top",
-    "sky-mid",
-    "sky-glow",
-    "sky-low",
-    "sky-bottom",
-    "panel",
-    "panel-hi",
-    "row",
-    "rim-light",
-    "rim",
-    "rim-low",
-    "rim-deep",
-    "fire",
-    "fire-deep",
-    "water",
-    "water-deep",
-    "grass",
-    "grass-deep",
+    "night-top",
+    "night-mid",
+    "night-cloud",
+    "night-low",
+    "night-ground",
+    "moon",
+    "glass",
+    "glass-hi",
+    "stone",
+    "stone-hi",
+    "steel-light",
+    "steel",
+    "steel-low",
+    "steel-deep",
+    "gold-light",
+    "gold",
+    "gold-low",
+    "gold-deep",
+    "bronze",
+    "ember",
+    "ember-hot",
+    "ember-deep",
+    "molten",
+    "molten-deep",
+    "win",
+    "win-deep",
+    "lose",
+    "lose-deep",
     "tie",
     "tie-deep",
-    "magenta",
-    "magenta-deep",
-    "coal",
+    "jade",
+    "jade-deep",
   ],
 };

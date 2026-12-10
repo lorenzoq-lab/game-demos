@@ -1,19 +1,37 @@
 "use client";
-// The arena, as the Elements Duel design draws it: the two sides' ribbons
-// and cards with VS between them, the "Choose your hand" ribbon that also
-// carries the round's countdown and outcome, and the three hand buttons.
-// Without a match it shows both cards face down, and the line says what to
+// The arena, as the Bato Bato Pick design draws it: each side's name on a
+// steel ribbon over its card (face down, the design's card backs; face up,
+// the fighter), VS in its flames between them, and below, the three
+// fighters under a tab that also carries the round's countdown and its
+// outcome. Without a match both cards lie face down and the tab says what to
 // do next.
-import { CARDS, type Card } from "../rules/cards";
+import type { CSSProperties } from "react";
+import { beats, CARDS, type Card } from "../rules/cards";
 import type { GameView } from "../rules/view";
-import { Art, ELEMENT, lettering, type ArtUrl } from "./art";
-import { card as cardLook, gem, Ribbon } from "./look";
+import {
+  Art,
+  FIGHTER,
+  FIGHTERS_SHOWN,
+  gold,
+  lettering,
+  paleGold,
+  paleGoldOnScene,
+  type ArtUrl,
+} from "./art";
+import { Bevel, c, glass, mix, Ribbon, Tab } from "./look";
 import type { T } from "./shapes";
+
+/** The card a card beats, for its "Beats …" line. */
+const prey = (card: Card): Card => CARDS.find((other) => beats(card, other))!;
+
+const shadowed =
+  "[text-shadow:0_1px_2px_var(--game-ink),0_0_6px_var(--game-ink)]";
 
 function Hearts({ hearts, max, t }: { hearts: number; max: number; t: T }) {
   return (
     <span
-      className="flex gap-1 text-lg text-(color:--game-heart) [text-shadow:0_1px_0_var(--game-ink)]"
+      role="img"
+      className={`flex gap-1 text-lg leading-none text-(color:--game-heart) ${shadowed}`}
       aria-label={t("rock-paper-scissors.hearts", { hearts, max })}
     >
       {Array.from({ length: max }, (_, i) => (
@@ -29,13 +47,66 @@ function Hearts({ hearts, max, t }: { hearts: number; max: number; t: T }) {
   );
 }
 
-/** One side: its ribbon (name), its card, its hearts and a note under it. */
+/** A card face up: the fighter's name and kind, portrait and hand. */
+function Face({
+  card,
+  lit,
+  art,
+  t,
+}: {
+  card: Card;
+  lit: boolean;
+  art: ArtUrl;
+  t: T;
+}) {
+  const f = FIGHTER[card];
+  return (
+    <div
+      className="@container relative isolate flex h-full w-full flex-col items-center overflow-hidden rounded-[0.7rem]"
+      style={glass(lit, 86)}
+    >
+      <span
+        className={`${gold} w-full truncate px-[5%] pt-[8%] text-center text-[length:9cqw] leading-tight uppercase`}
+      >
+        {t(`rock-paper-scissors.card.${card}`)}
+      </span>
+      <span
+        className={`${paleGold} text-center text-[length:5.6cqw] leading-tight`}
+      >
+        {t(`rock-paper-scissors.card.${card}.kind`)}
+      </span>
+      {/* the portrait without its right quarter, where the design's own badge is */}
+      <span className="relative mt-[7%] block aspect-[255/146] w-full overflow-hidden">
+        <Art
+          url={art(f.portrait)}
+          className="absolute inset-0 h-full w-full object-cover object-left"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background: `linear-gradient(180deg, ${mix("glass", 70)} 0%, transparent 22%, transparent 78%, ${mix("glass", 80)} 100%)`,
+          }}
+        />
+      </span>
+      <Art
+        url={art(f.hand)}
+        className="mt-auto mb-[9%] h-[15%] w-auto drop-shadow-[0_2px_3px_var(--game-ink)]"
+      />
+      <Bevel lit={lit} />
+    </div>
+  );
+}
+
+/** One side: its name on a ribbon, its card, its hearts and a note under it. */
 function Side({
   name,
   card,
+  back,
   hearts,
   note,
   dim,
+  lit,
   art,
   t,
   testId,
@@ -43,49 +114,169 @@ function Side({
   name: string;
   /** Face up, or null for face down. */
   card: Card | null;
+  back: "backSun" | "backDiamond";
   hearts: { hearts: number; max: number } | null;
   note: string | null;
   dim: boolean;
+  lit: boolean;
   art: ArtUrl;
   t: T;
   testId: string;
 }) {
+  const backUrl = art(back);
   return (
     <div
-      className="flex w-[min(42%,15rem)] flex-col items-center gap-2"
+      className="flex w-[min(36%,11.5rem)] flex-col items-center gap-2"
       data-testid={testId}
     >
       <Ribbon
-        className={`h-10 w-[88%] ${lettering} text-sm sm:h-12 sm:text-lg`}
+        lit={lit}
+        className={`h-9 w-[112%] ${lettering} sm:h-11 ${
+          // a player's name can be long: smaller, so it rarely needs cutting
+          name.length > 8 ? "text-xs sm:text-base" : "text-sm sm:text-xl"
+        }`}
       >
-        <span className="truncate">{name}</span>
+        <span className="truncate" title={name}>
+          {name}
+        </span>
       </Ribbon>
       <div
-        className={`relative flex aspect-[262/266] w-full items-center justify-center rounded-2xl transition-opacity ${
-          dim ? "opacity-60" : ""
+        className={`relative aspect-[217/278] w-full transition-[opacity,filter] duration-300 ${
+          dim ? "opacity-60 grayscale-[55%]" : ""
         }`}
-        style={cardLook(card ? ELEMENT[card].tint : null)}
       >
         {card ? (
+          <Face card={card} lit={lit} art={art} t={t} />
+        ) : backUrl ? (
           <Art
-            url={art(ELEMENT[card].iconBig)}
-            alt={t(`rock-paper-scissors.card.${card}`)}
-            className={`h-[70%] w-auto object-contain drop-shadow-[0_6px_8px_var(--game-ink)] ${lettering} text-2xl`}
+            url={backUrl}
+            className="h-full w-full drop-shadow-[0_10px_14px_var(--game-ink)]"
           />
         ) : (
           <span
-            aria-hidden="true"
-            className={`${lettering} text-6xl opacity-80`}
-          >
-            ?
-          </span>
+            className="block h-full w-full rounded-[0.7rem]"
+            style={glass()}
+          />
         )}
       </div>
       {hearts ? <Hearts hearts={hearts.hearts} max={hearts.max} t={t} /> : null}
-      <span className="min-h-5 text-center text-sm font-bold text-text [text-shadow:0_1px_2px_var(--game-ink)]">
+      <span
+        className={`min-h-5 text-center text-sm font-bold text-text ${shadowed}`}
+      >
         {note}
       </span>
     </div>
+  );
+}
+
+/** The fighters' opaque glass, where the design's own hand badge is. */
+const handBadge: CSSProperties = {
+  background: [
+    `linear-gradient(180deg, ${mix("shine", 16)} 0%, ${mix("shine", 4)} 38%, transparent 50%)`,
+    `linear-gradient(180deg, ${c("glass-hi")}, ${c("glass")})`,
+  ].join(", "),
+  boxShadow: [
+    `0 0 0 1px ${c("ink")}`,
+    `inset 0 0 0 1.5px ${mix("steel", 75)}`,
+    `inset 0 1px 0 ${mix("steel-light", 70)}`,
+    `0 0 8px 2px ${mix("ink", 70)}`,
+  ].join(", "),
+};
+
+/**
+ * A fighter to pick: its name and kind over its portrait, its hand on a
+ * glass badge, and the fighter it beats along the foot. Picked, it is lit
+ * in gold.
+ */
+function Fighter({
+  card,
+  picked,
+  ready,
+  busy,
+  onPick,
+  art,
+  t,
+}: {
+  card: Card;
+  picked: boolean;
+  /** A card can be picked now. */
+  ready: boolean;
+  busy: boolean;
+  onPick: (card: Card) => void;
+  art: ArtUrl;
+  t: T;
+}) {
+  const f = FIGHTER[card];
+  return (
+    <button
+      type="button"
+      disabled={!ready || busy}
+      onClick={() => onPick(card)}
+      className={`@container relative isolate flex flex-col overflow-hidden rounded-[0.8rem] transition-[translate,filter] duration-150 enabled:hover:-translate-y-1 enabled:hover:brightness-110 enabled:active:translate-y-0.5 disabled:cursor-not-allowed ${
+        ready || picked ? "" : "brightness-[0.85] saturate-[0.85]"
+      }`}
+      style={glass(picked, 88)}
+      data-testid={`rock-paper-scissors.pick.${card}`}
+    >
+      <span
+        className="flex w-full flex-col items-center px-[4%] pt-[4.5%] pb-[1.5%] text-center"
+        style={{
+          background: `linear-gradient(180deg, ${mix("glass", 85)}, ${mix("glass-hi", 92)})`,
+        }}
+      >
+        <span
+          className={`${lettering} max-w-full truncate text-[length:clamp(0.55rem,7.4cqw,1.9rem)] leading-tight`}
+        >
+          {t(`rock-paper-scissors.card.${card}`)}
+        </span>
+        <span
+          className={`${paleGold} max-w-full truncate text-[length:clamp(0.45rem,3.9cqw,1rem)] leading-tight`}
+        >
+          {t(`rock-paper-scissors.card.${card}.kind`)}
+        </span>
+      </span>
+      <span className="relative block aspect-[352/146] w-full">
+        <Art
+          url={art(f.portrait)}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background: `linear-gradient(180deg, ${mix("glass-hi", 92)} 0%, transparent 26%, transparent 72%, ${mix("glass", 92)} 100%)`,
+          }}
+        />
+        <span
+          className="absolute top-[34%] left-[71%] flex h-[64%] w-[28%] flex-col items-center justify-center gap-[4%] rounded-[0.45rem] px-[1%]"
+          style={handBadge}
+        >
+          <Art
+            url={art(f.hand)}
+            className="h-[44%] w-auto drop-shadow-[0_1px_2px_var(--game-ink)]"
+          />
+          <span
+            className={`${lettering} hidden text-[length:clamp(0.4rem,3.6cqw,0.95rem)] leading-none tracking-normal @min-[9rem]:block`}
+          >
+            {t(`rock-paper-scissors.card.${card}.hand`)}
+          </span>
+          <span className="hidden font-body text-[length:max(0.4rem,2.6cqw)] leading-none font-bold text-(color:--game-steel-light) uppercase opacity-90 @min-[14rem]:block">
+            {t(`rock-paper-scissors.card.${card}.handNote`)}
+          </span>
+        </span>
+      </span>
+      <span
+        className={`${lettering} block w-full truncate px-[4%] pt-[1.5%] pb-[3%] text-center text-[length:clamp(0.45rem,3.7cqw,0.95rem)] leading-tight`}
+        style={{
+          background: `linear-gradient(180deg, ${mix("glass", 92)}, ${mix("ink", 92)})`,
+        }}
+      >
+        {t("rock-paper-scissors.beats", {
+          name: t(`rock-paper-scissors.card.${prey(card)}`),
+        })}
+      </span>
+      <Bevel lit={picked} />
+    </button>
   );
 }
 
@@ -103,7 +294,7 @@ export function Arena({
   game: GameView | null;
   /** The other side's name without a match: the dealer at the AI's tables. */
   opponent: string;
-  /** The ribbon's line without a match: what to do next. */
+  /** The tab's line without a match: what to do next. */
   hint: string;
   now: number;
   busy: boolean;
@@ -125,7 +316,7 @@ export function Arena({
     return side === game.yourSide ? t("rock-paper-scissors.seat.you") : s.name;
   };
 
-  // The ribbon's line: the round's state, its outcome, or the match's.
+  // The tab's line: the round's state, its outcome, or the match's.
   let line = hint;
   let resultLine: string | null = null;
   if (game) {
@@ -180,6 +371,10 @@ export function Arena({
       );
     return null;
   };
+  // The round's winner is lit, its loser dimmed, while the reveal shows.
+  const shown = reveal !== null && (showReveal || game?.phase === "ended");
+  const litSide = shown && reveal.loser !== null ? 1 - reveal.loser : -1;
+  const dimSide = reveal !== null && showReveal ? (reveal.loser ?? -1) : -1;
 
   const canPick =
     game !== null &&
@@ -194,108 +389,99 @@ export function Arena({
         ? game.stakes[0] * 2
         : game.stakes[0] + game.stakes[1]
       : null;
+  const caption = game
+    ? [
+        round ? t("rock-paper-scissors.round", { round: round.number }) : null,
+        pot !== null ? t("rock-paper-scissors.pot", { amount: pot }) : null,
+      ]
+        .filter((part) => part !== null)
+        .join(" · ")
+    : "";
+
+  const side = (s: number, back: "backSun" | "backDiamond") => (
+    <Side
+      name={nameOf(s)}
+      card={faceOf(s)}
+      back={back}
+      hearts={game ? { hearts: game.hearts[s]!, max: game.heartsMax } : null}
+      note={noteOf(s)}
+      dim={dimSide === s}
+      lit={litSide === s}
+      art={art}
+      t={t}
+      testId={`rock-paper-scissors.side.${s}`}
+    />
+  );
 
   return (
     <div
-      className="flex flex-col items-center gap-3"
+      className="flex flex-col items-center gap-4"
       data-testid="rock-paper-scissors.battle"
     >
-      {game ? (
-        <p className="text-sm font-bold text-text [text-shadow:0_1px_2px_var(--game-ink)]">
-          {[
-            round
-              ? t("rock-paper-scissors.round", { round: round.number })
-              : null,
-            pot !== null ? t("rock-paper-scissors.pot", { amount: pot }) : null,
-          ]
-            .filter((part) => part !== null)
-            .join(" · ")}
-        </p>
-      ) : null}
-
-      <div className="flex w-full items-center justify-center gap-[3%]">
-        <Side
-          name={nameOf(mine)}
-          card={faceOf(mine)}
-          hearts={
-            game ? { hearts: game.hearts[mine]!, max: game.heartsMax } : null
-          }
-          note={noteOf(mine)}
-          dim={reveal !== null && showReveal && reveal.loser === mine}
-          art={art}
-          t={t}
-          testId={`rock-paper-scissors.side.${mine}`}
-        />
-        <Art
-          url={art("vs")}
-          alt="VS"
-          className={`w-[min(14%,6rem)] shrink-0 object-contain ${lettering} text-3xl`}
-        />
-        <Side
-          name={nameOf(theirs)}
-          card={faceOf(theirs)}
-          hearts={
-            game ? { hearts: game.hearts[theirs]!, max: game.heartsMax } : null
-          }
-          note={noteOf(theirs)}
-          dim={reveal !== null && showReveal && reveal.loser === theirs}
-          art={art}
-          t={t}
-          testId={`rock-paper-scissors.side.${theirs}`}
-        />
+      <div className="flex w-full items-center justify-center gap-[2%]">
+        {side(mine, "backSun")}
+        <div className="flex w-[min(20%,7.5rem)] shrink-0 flex-col items-center gap-2">
+          <Art
+            url={art("vs")}
+            alt={t("rock-paper-scissors.vs")}
+            className={`w-full object-contain drop-shadow-[0_0_18px_var(--game-ember-deep)] ${lettering} text-center text-4xl`}
+          />
+          {caption ? (
+            <p
+              className={`${paleGoldOnScene} text-center text-[0.65rem] leading-snug sm:text-xs`}
+            >
+              {caption}
+            </p>
+          ) : null}
+        </div>
+        {side(theirs, "backDiamond")}
       </div>
 
       {game && reveal && (showReveal || game.phase === "ended") ? (
         <span className="sr-only">
-          {[0, 1].map((side) => (
-            <span key={side} data-testid={`rock-paper-scissors.reveal.${side}`}>
-              {t(`rock-paper-scissors.card.${reveal.cards[side]!}`)}
+          {[0, 1].map((s) => (
+            <span key={s} data-testid={`rock-paper-scissors.reveal.${s}`}>
+              {t(`rock-paper-scissors.card.${reveal.cards[s]!}`)}
             </span>
           ))}
         </span>
       ) : null}
 
-      <Ribbon
-        aria-live="polite"
-        className={`min-h-14 w-[min(100%,40rem)] py-2 text-center ${lettering} text-base sm:text-xl`}
-        data-testid="rock-paper-scissors.status"
-      >
-        {resultLine ? (
-          <span
-            className={game?.yourPayout ? "text-(color:--game-gold)" : ""}
-            data-testid="rock-paper-scissors.result"
-          >
-            {resultLine}
-          </span>
-        ) : (
-          <span>{line}</span>
-        )}
-      </Ribbon>
-
-      <div className="grid w-full grid-cols-3 gap-[2%]">
-        {CARDS.map((card) => (
-          <button
-            key={card}
-            type="button"
-            disabled={!canPick || busy}
-            onClick={() => onPick(card)}
-            className={`relative flex aspect-[370/235] flex-col items-center justify-center gap-[4%] rounded-[1.75rem] pt-[3%] transition-[translate,filter] enabled:hover:-translate-y-1 enabled:active:translate-y-0.5 disabled:cursor-not-allowed ${
-              round?.yourPick === card
-                ? "outline-4 outline-offset-4 outline-(--game-gold)"
-                : ""
-            } ${canPick ? "" : "brightness-90"}`}
-            style={gem(ELEMENT[card].tint)}
-            data-testid={`rock-paper-scissors.pick.${card}`}
-          >
-            <Art
-              url={art(ELEMENT[card].iconBig)}
-              className="h-[46%] w-auto object-contain drop-shadow-[0_3px_3px_var(--game-ink)]"
-            />
-            <span className={`${lettering} text-lg sm:text-3xl`}>
-              {t(`rock-paper-scissors.card.${card}`)}
+      <div className="flex w-full flex-col items-center">
+        <Tab
+          aria-live="polite"
+          className={`-mb-2 min-h-12 w-[min(100%,44rem)] pt-1.5 pb-3.5 text-center ${paleGold} text-sm sm:min-h-14 sm:text-lg`}
+          data-testid="rock-paper-scissors.status"
+        >
+          {resultLine ? (
+            <span
+              className={
+                game?.yourPayout
+                  ? "text-(color:--game-ember-hot) [text-shadow:0_0_10px_var(--game-ember),0_2px_2px_var(--game-ink)]"
+                  : ""
+              }
+              data-testid="rock-paper-scissors.result"
+            >
+              {resultLine}
             </span>
-          </button>
-        ))}
+          ) : (
+            <span>{line}</span>
+          )}
+        </Tab>
+        <div className="grid w-full grid-cols-3 gap-[2%]">
+          {FIGHTERS_SHOWN.map((card) => (
+            <Fighter
+              key={card}
+              card={card}
+              picked={round?.yourPick === card}
+              ready={canPick}
+              busy={busy}
+              onPick={onPick}
+              art={art}
+              t={t}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

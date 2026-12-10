@@ -1,18 +1,57 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+  <!-- Bato Bato Pick: two card backs and VS on the moonlit night, in the skin's colours -->
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#8f6ad8"/>
-      <stop offset="1" stop-color="#e7a8d8"/>
+      <stop offset="0" stop-color="#0e1b21"/>
+      <stop offset="0.42" stop-color="#2a4150"/>
+      <stop offset="0.75" stop-color="#142019"/>
+      <stop offset="1" stop-color="#0a0d08"/>
     </linearGradient>
+    <radialGradient id="moon" cx="0.62" cy="0.16" r="0.36">
+      <stop offset="0" stop-color="#eef0f1" stop-opacity="0.6"/>
+      <stop offset="0.3" stop-color="#466779" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#466779" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3236"/>
+      <stop offset="0.55" stop-color="#12171b"/>
+      <stop offset="1" stop-color="#030605"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef1f2"/>
+      <stop offset="0.45" stop-color="#a5abae"/>
+      <stop offset="1" stop-color="#5c6266"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6e4b9"/>
+      <stop offset="0.5" stop-color="#dcae6e"/>
+      <stop offset="1" stop-color="#9c6a35"/>
+    </linearGradient>
+    <linearGradient id="fire" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd38a"/>
+      <stop offset="0.5" stop-color="#ff7a22"/>
+      <stop offset="1" stop-color="#7a2405"/>
+    </linearGradient>
+    <radialGradient id="ember" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff7a22" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ff7a22" stop-opacity="0"/>
+    </radialGradient>
   </defs>
   <rect width="320" height="180" fill="url(#sky)"/>
-  <g stroke="#e6b65c" stroke-width="4">
-    <rect x="26" y="44" width="80" height="96" rx="14" fill="#c7313b"/>
-    <rect x="120" y="44" width="80" height="96" rx="14" fill="#2667d6"/>
-    <rect x="214" y="44" width="80" height="96" rx="14" fill="#2f9b3a"/>
+  <rect width="320" height="180" fill="url(#moon)"/>
+  <g stroke-linejoin="round">
+    <rect x="52" y="30" width="88" height="120" rx="8" fill="url(#card)" stroke="url(#steel)" stroke-width="2"/>
+    <rect x="59" y="37" width="74" height="106" rx="5" fill="none" stroke="#9c6a35" stroke-width="1.2"/>
+    <circle cx="96" cy="90" r="26" fill="url(#ember)"/>
+    <path d="M96.0 66.0 L93.7 78.2 L98.3 78.2 Z M113.0 73.0 L102.7 80.1 L105.9 83.3 Z M120.0 90.0 L107.8 87.7 L107.8 92.3 Z M113.0 107.0 L105.9 96.7 L102.7 99.9 Z M96.0 114.0 L98.3 101.8 L93.7 101.8 Z M79.0 107.0 L89.3 99.9 L86.1 96.7 Z M72.0 90.0 L84.2 92.3 L84.2 87.7 Z M79.0 73.0 L86.1 83.3 L89.3 80.1 Z" fill="url(#gold)"/>
+    <circle cx="96" cy="90" r="10" fill="#12171b" stroke="url(#gold)" stroke-width="2.5"/>
+    <circle cx="96" cy="90" r="4" fill="#ff7a22"/>
+    <rect x="180" y="30" width="88" height="120" rx="8" fill="url(#card)" stroke="url(#steel)" stroke-width="2"/>
+    <rect x="187" y="37" width="74" height="106" rx="5" fill="none" stroke="#9c6a35" stroke-width="1.2"/>
+    <circle cx="224" cy="90" r="26" fill="url(#ember)"/>
+    <path d="M224 66 L248 90 L224 114 L200 90 Z" fill="none" stroke="url(#gold)" stroke-width="2.5"/>
+    <path d="M224 76 L238 90 L224 104 L210 90 Z" fill="#12171b" stroke="url(#gold)" stroke-width="2"/>
+    <path d="M224 84 L230 90 L224 96 L218 90 Z" fill="#ff7a22"/>
   </g>
-  <path d="M66 70c10 12 18 20 18 34a18 18 0 0 1-36 0c0-10 6-16 10-22 2 8 6 10 8 10-2-8-2-14 0-22z" fill="#ffb02e"/>
-  <path d="M160 66c12 16 20 26 20 38a20 20 0 0 1-40 0c0-12 8-22 20-38z" fill="#7fd6ff"/>
-  <path d="M234 118c4-30 22-44 44-46-2 24-18 42-44 46z" fill="#9be15d"/>
-  <path d="M236 118l34-38" stroke="#2c6b1f" stroke-width="3"/>
+  <text x="160" y="103" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="700" fill="url(#fire)" stroke="#5f2203" stroke-width="1">VS</text>
 </svg>
