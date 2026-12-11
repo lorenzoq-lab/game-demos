@@ -1,7 +1,10 @@
 // The service's Awilix container (tech-core: CLASSIC injection, singletons).
-// Constructor parameter names match the keys registered here.
+// Constructor parameter names match the keys registered here. The two services
+// are built by factories that read the cradle by key (PROXY), so a minified
+// build (the web app's, which runs the API on a Next-only host) still wires
+// them: minifying renames constructor parameters.
 import {
-  asClass,
+  asFunction,
   asValue,
   createContainer,
   InjectionMode,
@@ -40,8 +43,24 @@ export function buildContainer(deps: {
     rng: asValue(deps.rng),
     clock: asValue(deps.clock),
     logger: asValue(deps.logger),
-    sessionService: asClass(SessionService).singleton(),
-    tableService: asClass(TableService).singleton(),
+    sessionService: asFunction(
+      (c: Cradle) => new SessionService(c.ledger, c.clock)
+    )
+      .proxy()
+      .singleton(),
+    tableService: asFunction(
+      (c: Cradle) =>
+        new TableService(
+          c.games,
+          c.ledger,
+          c.rng,
+          c.clock,
+          c.sessionService,
+          c.logger
+        )
+    )
+      .proxy()
+      .singleton(),
   });
   return container;
 }

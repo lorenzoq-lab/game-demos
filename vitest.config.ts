@@ -12,5 +12,8 @@ export default defineConfig({
       "apps/*/src/**/*.test.{ts,tsx}",
     ],
     exclude: ["**/node_modules/**", "services/**"],
+    // Node 25 and later have their own localStorage (empty without
+    // --localstorage-file), which hides jsdom's in the tests: turned off.
+    execArgv: ["--no-experimental-webstorage"],
   },
 });

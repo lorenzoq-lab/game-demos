@@ -519,3 +519,24 @@ interface, its wording, the game's own colours, and any of its files it swaps. I
   VCW's.
 - **VCW:** VCW's table skin is one per plugin and changes the interface only. Several skins per game, and art in a
   skin, go beyond it; they are proposed to VCW with the `panel` kind (phase 6).
+
+## 16. A Vercel prototype
+
+For playtests, the web app can run on a host that runs only Next.js (Vercel), without the service's own process. The
+user asked for it on 2026-12-11; it is a prototype, not the deployment (`docs/TODO.md`, phase 7).
+
+- **The API:** `apps/web/src/app/api/[...path]/route.ts` builds the service's Fastify app (`services/game/src/app.ts`)
+  once per server instance and answers `/api/*` in the same process (Fastify's `inject`). Under the service the
+  service answers `/api/*` first, so the route is only reached on such a host. `next.config.mjs` compiles `services/`
+  with the other workspace packages and loads `fastify` and `awilix` from `node_modules`. The container builds its two
+  services by factories that read the cradle by key (`services/game/src/di/container.ts`), because the minified
+  server build renames constructor parameters.
+- **State:** as in the service, everything is in memory (sessions, chips, tables), held by the server instance. An
+  instance that goes idle or is replaced starts afresh, and two instances don't share tables: fine for one or two
+  playtesters, not for a real deployment.
+- **Assets:** the host builds from git and can't reach the asset sources' drive, so `npm run media:public -- <slugs>`
+  copies the named games' pinned built versions (`npm run assets:build` first) into `apps/web/public/media`, which
+  Next serves at `/media` (the default `NEXT_PUBLIC_MEDIA_URL`), and removes every other game's folder there. That
+  folder is committed for the prototype.
+- **Setting up the host:** the Vercel project's Root Directory is `apps/web` (Vercel installs the workspace from the
+  repository's root), and `GAMES_ENABLED` names only the games whose media is in `public/media`.

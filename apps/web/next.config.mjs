@@ -11,10 +11,14 @@ import nextEnv from "@next/env";
 const root = fileURLToPath(new URL("../..", import.meta.url));
 nextEnv.loadEnvConfig(root, process.env.NODE_ENV !== "production");
 
-/** The names of the workspace packages under packages/, games/ and catalog. */
+/**
+ * The names of the workspace packages under packages/, games/, services/ (the
+ * game API, which the web app runs itself on a Next-only host: app/api) and
+ * catalog.
+ */
 function workspacePackages() {
   const dirs = [join(root, "catalog")];
-  for (const group of ["packages", "games"]) {
+  for (const group of ["packages", "games", "services"]) {
     for (const entry of readdirSync(join(root, group), {
       withFileTypes: true,
     })) {
@@ -31,6 +35,8 @@ function workspacePackages() {
 const config = {
   reactStrictMode: true,
   transpilePackages: workspacePackages(),
+  // the game API's server packages, loaded from node_modules, not bundled
+  serverExternalPackages: ["fastify", "awilix"],
   turbopack: { root },
   outputFileTracingRoot: root,
 };
