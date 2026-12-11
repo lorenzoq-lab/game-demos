@@ -35,8 +35,6 @@ function workspacePackages() {
 const config = {
   reactStrictMode: true,
   transpilePackages: workspacePackages(),
-  // the game API's server packages, loaded from node_modules, not bundled
-  serverExternalPackages: ["fastify", "awilix"],
   turbopack: { root },
   outputFileTracingRoot: root,
 };
