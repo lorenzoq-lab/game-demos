@@ -1,6 +1,7 @@
 // One match between two seats: a pure, deterministic state machine, ported
 // from the prototype's packages/game-core/src/match.ts with its rules
-// unchanged. The table (engine.ts) feeds it events and reads its effects.
+// unchanged but for the held reveal (lockedMs, below). The table (engine.ts)
+// feeds it events and reads its effects.
 //
 //   step(state, event, rng) -> { ok: true, state, effects } | { ok: false, state, reason }
 //
@@ -10,7 +11,10 @@
 // Round timeline:
 //   opensAt ---- roundMs ----> deadline -- graceMs --> resolveAt
 //   picks are accepted from opensAt until resolveAt; at resolveAt anyone not
-//   locked in gets a random card. Both locked in resolves at once.
+//   locked in gets a random card. Once both are locked in, the round resolves
+//   lockedMs later (resolveAt moves up to then), or at its own resolveAt if
+//   that comes sooner. (Changed from the prototype, which resolved at once:
+//   Bato Bato Pick holds the reveal a moment, so it doesn't snap.)
 import type { Rng } from "@casino/sdk";
 import { randomCard, resolveCards, type Card } from "./cards";
 
@@ -29,6 +33,11 @@ export const AFK_AUTO_PICK_LIMIT = 3;
 export const MATCH_INTRO_MS = 1_500;
 /** Pause after a round resolves, so players see the reveal. */
 export const ROUND_REVEAL_MS = 2_000;
+/**
+ * Pause between the second player locking in and the reveal, so a pick made
+ * after the other's doesn't reveal both cards in the same instant.
+ */
+export const ROUND_LOCKED_MS = 1_000;
 
 // ── Seats ────────────────────────────────────────────────────────────────
 
@@ -52,6 +61,8 @@ export interface MatchConfig {
   readonly graceMs: number;
   readonly introMs: number;
   readonly revealMs: number;
+  /** From both locked in to the reveal (0: at once). */
+  readonly lockedMs: number;
   /** Consecutive auto-picks that forfeit the match. */
   readonly afkLimit: number;
 }
@@ -62,6 +73,7 @@ export const DEFAULT_MATCH_CONFIG: MatchConfig = {
   graceMs: ROUND_GRACE_MS,
   introMs: MATCH_INTRO_MS,
   revealMs: ROUND_REVEAL_MS,
+  lockedMs: ROUND_LOCKED_MS,
   afkLimit: AFK_AUTO_PICK_LIMIT,
 };
 
@@ -86,6 +98,7 @@ export function createMatchConfig(
   intIn("graceMs", 0);
   intIn("introMs", 0);
   intIn("revealMs", 0);
+  intIn("lockedMs", 0);
   intIn("afkLimit", 1);
   return config;
 }
@@ -96,7 +109,10 @@ export interface RoundState {
   readonly number: number;
   readonly opensAt: number;
   readonly deadline: number;
-  /** When the round resolves if not everyone has locked in (deadline + grace). */
+  /**
+   * When the round resolves: deadline + grace, or once both have locked in,
+   * lockedMs after the second pick if that is sooner.
+   */
   readonly resolveAt: number;
   readonly picks: Pair<Card | null>;
 }
@@ -255,18 +271,36 @@ export function step(
         effects: [locked],
       };
     }
-    // Both locked in: resolve at once, skipping the rest of the countdown.
-    return resolveRound(
-      state,
-      pair(picks.p1, picks.p2),
-      pair(false, false),
-      event.now,
-      [locked]
-    );
+    // Both locked in: skip the rest of the countdown, after lockedMs (or at
+    // the round's end, if that is sooner).
+    const { lockedMs } = state.config;
+    if (lockedMs === 0)
+      return resolveRound(
+        state,
+        pair(picks.p1, picks.p2),
+        pair(false, false),
+        event.now,
+        [locked]
+      );
+    return {
+      ok: true,
+      state: {
+        ...state,
+        round: {
+          ...round,
+          picks,
+          resolveAt: Math.min(event.now + lockedMs, round.resolveAt),
+        },
+      },
+      effects: [locked],
+    };
   }
 
-  // event.type === "deadline"
-  if (event.now < round.deadline) return reject(state, "too_early");
+  // event.type === "deadline": due at resolveAt; with both locked in that is
+  // the moment the reveal was held to.
+  const bothLocked = round.picks.p1 !== null && round.picks.p2 !== null;
+  if (event.now < (bothLocked ? round.resolveAt : round.deadline))
+    return reject(state, "too_early");
   const cards = mapPair(round.picks, (card) => card ?? randomCard(rng));
   const autoPicked = mapPair(round.picks, (card) => card === null);
   return resolveRound(state, cards, autoPicked, event.now, []);

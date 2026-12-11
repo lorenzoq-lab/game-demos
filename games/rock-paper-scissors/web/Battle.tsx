@@ -2,10 +2,10 @@
 // The arena, as the Bato Bato Pick design draws it: each side's name on a
 // steel ribbon over its card (face down, the design's card backs; face up,
 // the fighter), VS in its flames between them, and below, the three
-// fighters under a tab that also carries the round's countdown and its
-// outcome. Without a match both cards lie face down and the tab says what to
+// fighters under the round's timer bar, which also carries the countdown and its
+// outcome. Without a match both cards lie face down and the bar says what to
 // do next.
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { beats, CARDS, type Card } from "../rules/cards";
 import type { GameView } from "../rules/view";
 import {
@@ -18,8 +18,12 @@ import {
   paleGoldOnScene,
   type ArtUrl,
 } from "./art";
-import { Bevel, c, glass, mix, Ribbon, Tab } from "./look";
+import { Bevel, c, glass, mix, Ribbon, TimerBar } from "./look";
 import type { T } from "./shapes";
+
+/** Cream capitals with a dark burnt edge: the line on the timer's gold. */
+const onFuse =
+  "font-display font-bold uppercase tracking-wide text-text leading-tight text-xs sm:text-base [text-shadow:1px_1px_0_var(--game-molten-deep),-1px_1px_0_var(--game-molten-deep),1px_-1px_0_var(--game-molten-deep),-1px_-1px_0_var(--game-molten-deep),0_2px_4px_var(--game-ink)]";
 
 /** The card a card beats, for its "Beats …" line. */
 const prey = (card: Card): Card => CARDS.find((other) => beats(card, other))!;
@@ -124,6 +128,11 @@ function Side({
   testId: string;
 }) {
   const backUrl = art(back);
+  // The last fighter shown stays on the card's face while it turns back face
+  // down, so the flip never shows a blank face.
+  const [faceCard, setFaceCard] = useState<Card | null>(card);
+  if (card !== null && card !== faceCard) setFaceCard(card);
+  const turned = card !== null;
   return (
     <div
       className="flex w-[min(36%,11.5rem)] flex-col items-center gap-2"
@@ -140,24 +149,44 @@ function Side({
           {name}
         </span>
       </Ribbon>
+      {/* the card turns over on its upright axis, in perspective: the
+          fighter on one side, the design's back on the other */}
       <div
-        className={`relative aspect-[217/278] w-full transition-[opacity,filter] duration-300 ${
+        className={`relative aspect-[217/278] w-full transition-[opacity,filter] duration-300 [perspective:60rem] ${
           dim ? "opacity-60 grayscale-[55%]" : ""
         }`}
       >
-        {card ? (
-          <Face card={card} lit={lit} art={art} t={t} />
-        ) : backUrl ? (
-          <Art
-            url={backUrl}
-            className="h-full w-full drop-shadow-[0_10px_14px_var(--game-ink)]"
-          />
-        ) : (
-          <span
-            className="block h-full w-full rounded-[0.7rem]"
-            style={glass()}
-          />
-        )}
+        <div
+          className="relative h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.3,0.1,0.25,1)] [transform-style:preserve-3d] motion-reduce:transition-none"
+          style={{ transform: turned ? "rotateY(0deg)" : "rotateY(180deg)" }}
+          data-testid={`${testId}.card`}
+          data-face={turned ? "up" : "down"}
+        >
+          <div
+            className="absolute inset-0 [backface-visibility:hidden]"
+            aria-hidden={!turned}
+          >
+            {faceCard ? (
+              <Face card={faceCard} lit={lit} art={art} t={t} />
+            ) : null}
+          </div>
+          <div
+            className="absolute inset-0 [transform:rotateY(180deg)] [backface-visibility:hidden]"
+            aria-hidden={turned}
+          >
+            {backUrl ? (
+              <Art
+                url={backUrl}
+                className="h-full w-full drop-shadow-[0_10px_14px_var(--game-ink)]"
+              />
+            ) : (
+              <span
+                className="block h-full w-full rounded-[0.7rem]"
+                style={glass()}
+              />
+            )}
+          </div>
+        </div>
       </div>
       {hearts ? <Hearts hearts={hearts.hearts} max={hearts.max} t={t} /> : null}
       <span
@@ -353,6 +382,13 @@ export function Arena({
     }
   }
 
+  // The timer bar: the share of the round's time left while it counts down,
+  // else full.
+  const timeLeft =
+    round && !showReveal && now >= round.opensAt
+      ? (round.deadline - now) / (round.deadline - round.opensAt)
+      : 1;
+
   // What each card shows: the reveal, else the viewer's own pick.
   const faceOf = (side: number): Card | null => {
     if (reveal && (showReveal || game?.phase === "ended"))
@@ -448,9 +484,11 @@ export function Arena({
       ) : null}
 
       <div className="flex w-full flex-col items-center">
-        <Tab
+        <TimerBar
+          art={art}
+          left={timeLeft}
           aria-live="polite"
-          className={`-mb-2 min-h-12 w-[min(100%,44rem)] pt-1.5 pb-3.5 text-center ${paleGold} text-sm sm:min-h-14 sm:text-lg`}
+          className={`-mb-1 w-[min(100%,44rem)] text-center ${onFuse}`}
           data-testid="rock-paper-scissors.status"
         >
           {resultLine ? (
@@ -467,7 +505,7 @@ export function Arena({
           ) : (
             <span>{line}</span>
           )}
-        </Tab>
+        </TimerBar>
         <div className="grid w-full grid-cols-3 gap-[2%]">
           {FIGHTERS_SHOWN.map((card) => (
             <Fighter

@@ -75,14 +75,16 @@ export function PlayerCard({
           <AvatarShape avatar={them.avatar} size={48} />
           <div className="flex flex-col">
             <span className={`${lettering} text-xl normal-case`}>
-              {them.name}
+              {them.ai ? t("rock-paper-scissors.ai.name") : them.name}
             </span>
             <span className="text-sm text-text-muted">
               {them.stake !== null
                 ? t("rock-paper-scissors.seat.lookingAt", {
                     stake: amount(them.stake),
                   })
-                : t(`rock-paper-scissors.status.${them.status}`)}
+                : them.ai
+                  ? t("rock-paper-scissors.status.resident")
+                  : t(`rock-paper-scissors.status.${them.status}`)}
             </span>
           </div>
         </div>
@@ -100,7 +102,9 @@ export function PlayerCard({
             className={`${goldButton} self-start`}
             data-testid="rock-paper-scissors.player.challenge"
           >
-            {t("rock-paper-scissors.challenge.who", { name: them.name })}
+            {t("rock-paper-scissors.challenge.who", {
+              name: them.ai ? t("rock-paper-scissors.ai.name") : them.name,
+            })}
           </button>
           {why ? <p className="text-sm text-text-muted">{why}</p> : null}
         </>

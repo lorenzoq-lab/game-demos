@@ -18,6 +18,7 @@ import {
   applyAction,
   createState,
   QUEUE_HEARTS,
+  RESIDENT_AI,
   runningGameOf,
   tickState,
   type RpsAction,
@@ -30,6 +31,7 @@ import {
   HEARTS_MIN,
   MATCH_INTRO_MS,
   ROUND_GRACE_MS,
+  ROUND_LOCKED_MS,
   ROUND_MS,
   ROUND_REVEAL_MS,
 } from "./rules/match";
@@ -69,6 +71,22 @@ const paid = (events: readonly ChipEvent[], playerId: string): number =>
     .filter((e) => e.type === "chipsPaid" && e.playerId === playerId)
     .reduce((sum, e) => sum + e.amount, 0);
 
+/**
+ * The table's clock at the moment `playerId`'s round reveals, once both are
+ * locked in (the match holds the reveal a moment: ROUND_LOCKED_MS).
+ */
+function reveal(
+  state: RpsState,
+  playerId: string,
+  rng: Rng = always(0)
+): { state: RpsState; events: ChipEvent[] } {
+  const m = runningGameOf(state, playerId)?.match;
+  if (!m || m.phase !== "in_round") throw new Error("no round to reveal");
+  const step = tickState(state, rng, m.round.resolveAt);
+  if (!step) throw new Error("the round did not resolve");
+  return step;
+}
+
 /** Plays a two-player match out, `a` always winning: what each gets back. */
 function playOut(state: RpsState): { a: number; b: number } {
   let s = state;
@@ -81,11 +99,12 @@ function playOut(state: RpsState): { a: number; b: number } {
       { type: "pick", playerId: "a", card: "rock" },
       m.round.opensAt
     ).state;
-    ({ state: s, events } = act(
+    s = act(
       s,
       { type: "pick", playerId: "b", card: "scissors" },
       m.round.opensAt
-    ));
+    ).state;
+    ({ state: s, events } = reveal(s, "a"));
   }
   return { a: paid(events, "a"), b: paid(events, "b") };
 }
@@ -112,6 +131,32 @@ export function challengeMatch(stake: number, hearts = HEARTS_MAX) {
   return playOut(s);
 }
 
+/**
+ * A challenge to the resident AI in a lobby at `stake`, the player always on
+ * `mine`, the AI on `ai`: what it pays the player.
+ */
+export function residentMatch(mine: Card, ai: Card, stake: number): number {
+  let s = sit(createState("rock-paper-scissors-lobby-1"), "p", 0);
+  s = act(s, {
+    type: "challenge",
+    playerId: "p",
+    seat: s.seats.indexOf(RESIDENT_AI),
+    amount: stake,
+    hearts: HEARTS_DEFAULT,
+  }).state;
+  let events: ChipEvent[] = [];
+  for (let guard = 0; guard < 20; guard++) {
+    const m = runningGameOf(s, "p")?.match;
+    if (!m || m.phase !== "in_round") break;
+    const { opensAt } = m.round;
+    s = act(s, { type: "pick", playerId: "p", card: mine }, opensAt).state;
+    const step = tickState(s, always(CARDS.indexOf(ai)), opensAt + AI_THINK_MS);
+    if (!step) throw new Error("the AI did not pick");
+    ({ state: s, events } = reveal(step.state, "p"));
+  }
+  return paid(events, "p");
+}
+
 /** An AI match for `wager`, the player always on `mine`, the AI on `ai`: what it pays. */
 export function aiMatch(mine: Card, ai: Card, wager = AI_WAGER_MIN): number {
   let s = sit(createState("rock-paper-scissors-ai-1"), "p", 0);
@@ -124,7 +169,7 @@ export function aiMatch(mine: Card, ai: Card, wager = AI_WAGER_MIN): number {
     s = act(s, { type: "pick", playerId: "p", card: mine }, opensAt).state;
     const step = tickState(s, always(CARDS.indexOf(ai)), opensAt + AI_THINK_MS);
     if (!step) throw new Error("the AI did not pick");
-    ({ state: s, events } = step);
+    ({ state: s, events } = reveal(step.state, "p"));
   }
   return paid(events, "p");
 }
@@ -137,8 +182,10 @@ function aiRound(mine: Card, ai: Card): "win" | "loss" | "tie" {
   if (m.phase !== "in_round") throw new Error("no round");
   const { opensAt } = m.round;
   s = act(s, { type: "pick", playerId: "p", card: mine }, opensAt).state;
-  const step = tickState(s, always(CARDS.indexOf(ai)), opensAt + AI_THINK_MS);
-  const after = step?.state.games[0]?.match;
+  const picked = tickState(s, always(CARDS.indexOf(ai)), opensAt + AI_THINK_MS);
+  if (!picked) throw new Error("the AI did not pick");
+  const step = reveal(picked.state, "p");
+  const after = step.state.games[0]?.match;
   const last = after && after.phase !== "ready" ? after.lastRound : null;
   if (!last) throw new Error("the round did not resolve");
   if (last.loser === null) return "tie";
@@ -178,12 +225,15 @@ export function figures(): Figures {
   const aiPays = won / AI_WAGER_MAX;
   const quick = quickMatch(QUEUE_STAKES[0]);
   const challenge = challengeMatch(CHALLENGE_MAX);
+  const resident = residentMatch("rock", "scissors", CHALLENGE_MAX);
+  const residentLost = residentMatch("rock", "paper", CHALLENGE_MAX);
   const odds = aiMatchWinChance();
   const aiRtp = odds.match * aiPays;
   const pvpRtp = (quick.a + quick.b) / (2 * QUEUE_STAKES[0]);
   const biggest = Math.max(
     won,
     challenge.a,
+    resident,
     quickMatch(QUEUE_STAKES.at(-1)!).a
   );
   return {
@@ -229,6 +279,11 @@ export function figures(): Figures {
             "`ROUND_GRACE_MS`",
           ],
           ["Pause before round 1", seconds(MATCH_INTRO_MS), "`MATCH_INTRO_MS`"],
+          [
+            "From both picks to the reveal",
+            seconds(ROUND_LOCKED_MS),
+            "`ROUND_LOCKED_MS`",
+          ],
           [
             "Pause after each reveal",
             seconds(ROUND_REVEAL_MS),
@@ -284,6 +339,13 @@ export function figures(): Figures {
           aiPays - 1,
         ],
         ["Against the AI", "AI wins", count(lost), "—"],
+        [
+          "Challenge to the seated AI",
+          "Player wins",
+          `${count(resident)} on a ${count(CHALLENGE_MAX)} stake`,
+          resident / CHALLENGE_MAX - 1,
+        ],
+        ["Challenge to the seated AI", "AI wins", count(residentLost), "—"],
         ["Queue spot or challenge left unmatched", "—", "its stake", "—"],
       ]
     ),
@@ -300,7 +362,7 @@ export function figures(): Figures {
           ["The match won", percent(odds.match, 2)],
         ]
       ),
-      `Against the AI the RTP is ${percent(aiRtp)}, whatever cards the player picks: the AI's card is uniform, so every pick wins, loses and ties a round alike.`,
+      `Against the AI, at its tables or seated at the others, the RTP is ${percent(aiRtp)}, whatever cards the player picks: the AI's card is uniform, so every pick wins, loses and ties a round alike.`,
       `A match between players returns ${percent(pvpRtp)} of the two stakes to the players: the winner takes both, and the house keeps nothing.`,
       `The largest return in one match: ${count(biggest)} chips.`,
     ].join("\n\n"),

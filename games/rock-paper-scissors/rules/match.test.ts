@@ -20,12 +20,15 @@ const ROCK = 0;
 const PAPER = 1;
 const SCISSORS = 2;
 
+// The prototype's tests run with its instant reveal (lockedMs 0); the held
+// reveal Bato Bato Pick plays with has its own tests ("the held reveal").
 const CFG = createMatchConfig({
   hearts: 3,
   introMs: 1_000,
   roundMs: 10_000,
   graceMs: 250,
   revealMs: 2_000,
+  lockedMs: 0,
   afkLimit: 3,
 });
 // Round 1 timeline when started at t=0:
@@ -106,6 +109,7 @@ describe("config", () => {
     { graceMs: -1 },
     { introMs: -1 },
     { revealMs: Number.NaN },
+    { lockedMs: -1 },
     { afkLimit: 0 },
   ])("rejects %o", (bad) => {
     expect(() => createMatchConfig(bad)).toThrow(RangeError);
@@ -403,6 +407,66 @@ describe("AFK forfeit", () => {
       winner: null,
       reason: "forfeit_afk",
     });
+  });
+});
+
+describe("the held reveal", () => {
+  const HELD = createMatchConfig({ ...CFG, lockedMs: 1_000 });
+
+  it("is on by default: a second", () => {
+    expect(DEFAULT_MATCH_CONFIG.lockedMs).toBe(1_000);
+  });
+
+  it("holds the reveal a second after the second pick", () => {
+    const s = ok(step(started(HELD), pick("p2", "rock", 1, 2_000), noRng));
+    const r = ok(step(s.state, pick("p1", "paper", 1, 4_000), noRng));
+    // Both locked in: nothing revealed yet, and the round now ends a second on.
+    expect(effectTypes(r.effects)).toEqual(["pick_locked"]);
+    expect(round(r.state)).toMatchObject({
+      picks: { p1: "paper", p2: "rock" },
+      deadline: DEADLINE,
+      resolveAt: 5_000,
+    });
+    // Not before then...
+    expect(
+      step(r.state, { type: "deadline", round: 1, now: 4_999 }, noRng)
+    ).toMatchObject({ ok: false, reason: "too_early" });
+    // ...then the picked cards are revealed, none at random.
+    const at = ok(
+      step(r.state, { type: "deadline", round: 1, now: 5_000 }, noRng)
+    );
+    expect(effectTypes(at.effects)).toEqual([
+      "round_resolved",
+      "round_started",
+    ]);
+    expect(at.effects[0]).toMatchObject({
+      cards: { p1: "paper", p2: "rock" },
+      autoPicked: { p1: false, p2: false },
+      loser: "p2",
+    });
+    expect(at.effects[1]).toMatchObject({ round: 2, opensAt: 5_000 + 2_000 });
+  });
+
+  it("with under a second left, reveals at the round's own end", () => {
+    const s = ok(
+      step(started(HELD), pick("p1", "rock", 1, DEADLINE - 2_000), noRng)
+    );
+    const r = ok(step(s.state, pick("p2", "rock", 1, DEADLINE - 400), noRng));
+    expect(round(r.state).resolveAt).toBe(RESOLVE_AT);
+    const at = ok(
+      step(r.state, { type: "deadline", round: 1, now: RESOLVE_AT }, noRng)
+    );
+    expect(at.effects[0]).toMatchObject({
+      type: "round_resolved",
+      loser: null,
+      autoPicked: { p1: false, p2: false },
+    });
+  });
+
+  it("a second pick during the grace is revealed at the round's end", () => {
+    const s = ok(step(started(HELD), pick("p1", "rock", 1, 3_000), noRng));
+    const r = ok(step(s.state, pick("p2", "paper", 1, DEADLINE + 100), noRng));
+    expect(round(r.state).resolveAt).toBe(RESOLVE_AT);
   });
 });
 

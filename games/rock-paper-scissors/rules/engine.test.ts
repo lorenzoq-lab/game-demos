@@ -9,7 +9,9 @@ import {
   busyWith,
   createState,
   lastGameOf,
+  RESIDENT_AI,
   runningGameOf,
+  seatedPlayers,
   tickState,
   type RpsAction,
   type RpsState,
@@ -58,6 +60,20 @@ function seated(id: string, players: string[]): RpsState {
   return players.reduce((s, p, i) => act(s, sit(p, i)).state, createState(id));
 }
 
+/**
+ * The table's clock at the moment `player`'s round reveals: once both are
+ * locked in, the reveal is held a moment (the match's lockedMs).
+ */
+function reveal(
+  state: RpsState,
+  player: string
+): { state: RpsState; events: ChipEvent[] } {
+  const m = runningGameOf(state, player)!.match;
+  if (m.phase !== "in_round") throw new Error("no round to reveal");
+  expect(m.round.picks.p1 !== null && m.round.picks.p2 !== null).toBe(true);
+  return tickState(state, rng, m.round.resolveAt)!;
+}
+
 /** Plays a running match out: `winner` always rock, the other scissors. */
 function playOut(
   state: RpsState,
@@ -71,7 +87,8 @@ function playOut(
     if (!game || game.match.phase !== "in_round") break;
     const at = game.match.round.opensAt;
     s = act(s, pick(winner, "rock"), at).state;
-    ({ state: s, events } = act(s, pick(loser, "scissors"), at));
+    s = act(s, pick(loser, "scissors"), at).state;
+    ({ state: s, events } = reveal(s, winner));
   }
   return { state: s, events };
 }
@@ -208,6 +225,96 @@ describe("quick match", () => {
     const done = playOut(s, "c", "d");
     expect(done.events[0]).toMatchObject({ playerId: "c", amount: 3000 });
     expect(runningGameOf(done.state, "a")).toBeDefined();
+  });
+});
+
+describe("the resident AI", () => {
+  const challengeAi = (from: string, s: RpsState, amount = 500, hearts = 3) =>
+    ({
+      type: "challenge",
+      playerId: from,
+      seat: s.seats.indexOf(RESIDENT_AI),
+      amount,
+      hearts,
+    }) as const;
+
+  it("sits in the last seat of the quick-match and lobby tables only", () => {
+    expect(createState(QUICK).seats.at(-1)).toBe(RESIDENT_AI);
+    expect(createState(LOBBY).seats.at(-1)).toBe(RESIDENT_AI);
+    expect(createState(AI).seats).toEqual([null]);
+    // the service never stands it up or names it: it is no guest
+    expect(seatedPlayers(seated(LOBBY, ["a"]))).toEqual(["a"]);
+    expect(refused(createState(LOBBY), sit("x", 7))).toBe("that seat is taken");
+  });
+
+  it("accepts a challenge at once, and the house matches the stake", () => {
+    const s = seated(LOBBY, ["a"]);
+    const sent = act(s, challengeAi("a", s, 500, 4), 1_000);
+    expect(sent.events).toEqual([
+      { type: "chipsCommitted", playerId: "a", amount: 500, reason: "stake" },
+    ]);
+    expect(sent.state.challenges).toEqual([]);
+    const game = runningGameOf(sent.state, "a")!;
+    expect(game.players).toEqual(["a", null]);
+    expect(game.stakes).toEqual([500, 0]);
+    expect(game.match.phase === "in_round" && game.match.hearts).toEqual({
+      p1: 4,
+      p2: 4,
+    });
+    // the AI picks a moment into each round; "a" always wins with rock
+    let st = sent.state;
+    let events: ChipEvent[] = [];
+    for (let guard = 0; guard < 10; guard++) {
+      const m = runningGameOf(st, "a")?.match;
+      if (!m || m.phase !== "in_round") break;
+      st = act(st, pick("a", "rock"), m.round.opensAt).state;
+      st = tickState(
+        st,
+        sequenceRng([2]),
+        m.round.opensAt + AI_THINK_MS
+      )!.state;
+      ({ state: st, events } = reveal(st, "a"));
+    }
+    expect(events).toEqual([
+      { type: "chipsPaid", playerId: "a", amount: 1000, reason: "win" },
+    ]);
+  });
+
+  it("plays any number of challengers at once, at the quick-match table too", () => {
+    let s = seated(QUICK, ["a", "b"]);
+    s = act(s, challengeAi("a", s)).state;
+    s = act(s, challengeAi("b", s)).state;
+    expect(runningGameOf(s, "a")).toBeDefined();
+    expect(runningGameOf(s, "b")).toBeDefined();
+    expect(busyWith(s, RESIDENT_AI)).toBeNull();
+  });
+
+  it("checks the stake and hearts as for anyone, and never acts itself", () => {
+    const s = seated(LOBBY, ["a"]);
+    expect(refused(s, challengeAi("a", s, 50))).toContain("100 to 5000");
+    expect(refused(s, challengeAi("a", s, 500, 9))).toContain("hearts");
+    expect(refused(s, { type: "leave", playerId: RESIDENT_AI })).toBe(
+      "the AI's seat is its own"
+    );
+  });
+
+  it("drops the challenges made to its challenger, giving their stakes back", () => {
+    let s = seated(LOBBY, ["a", "b"]);
+    s = act(s, {
+      type: "challenge",
+      playerId: "b",
+      seat: 0,
+      amount: 300,
+      hearts: 3,
+    }).state;
+    const sent = act(s, challengeAi("a", s));
+    expect(sent.state.challenges).toEqual([]);
+    expect(sent.events).toContainEqual({
+      type: "chipsPaid",
+      playerId: "b",
+      amount: 300,
+      reason: "refund",
+    });
   });
 });
 
@@ -367,11 +474,12 @@ describe("vs AI", () => {
         const m = runningGameOf(s, "me")?.match;
         if (!m || m.phase !== "in_round") break;
         s = act(s, pick("me", "rock"), m.round.opensAt).state;
-        ({ state: s, events } = tickState(
+        s = tickState(
           s,
           sequenceRng([ai]),
           m.round.opensAt + AI_THINK_MS
-        )!);
+        )!.state;
+        ({ state: s, events } = reveal(s, "me"));
       }
       return { s, events };
     };

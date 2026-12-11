@@ -1,12 +1,12 @@
 "use client";
 // The design's bet bar, in dark stone: the amount in its well between the
-// minus and plus domes, the embossed chips that set it, and the molten
-// Place Bet in its rune-carved frame. At the AI's tables it plays a match
-// for the amount; at the quick-match table the chips are the queues' stakes
-// and the button joins (or leaves) the queue.
+// minus and plus domes, the embossed chips that set it, and Place Bet, the
+// designer's glowing onyx in its rune-carved frame. At the AI's tables Place
+// Bet plays a match for the amount; at the quick-match table the chips are
+// the queues' stakes, and Place Bet joins the queue (Stop looking leaves it).
 import type { RockPaperScissorsView } from "../rules/view";
-import { amount, lettering, paleGold } from "./art";
-import { chip, CHIP_LOOKS, Dome, MoltenFace, StoneBar, well } from "./look";
+import { amount, lettering, paleGold, type ArtUrl } from "./art";
+import { chip, CHIP_LOOKS, Dome, PlaceBetFace, StoneBar, well } from "./look";
 import type { Send } from "./Challenges";
 import type { T } from "./shapes";
 
@@ -50,6 +50,7 @@ export function BetBar({
   onValue,
   busy,
   send,
+  art,
   t,
 }: {
   view: RockPaperScissorsView;
@@ -58,6 +59,7 @@ export function BetBar({
   onValue: (n: number) => void;
   busy: boolean;
   send: Send;
+  art: ArtUrl;
   t: T;
 }) {
   const ai = view.kind === "ai";
@@ -88,7 +90,7 @@ export function BetBar({
     onPlace = () => void send({ type: "unqueue" });
     testId = "rock-paper-scissors.unqueue";
   } else {
-    place = t("rock-paper-scissors.bet.find");
+    place = t("rock-paper-scissors.bet.place");
     onPlace = () => void send({ type: "queue", amount: value });
     testId = `rock-paper-scissors.queue.${value}`;
   }
@@ -167,11 +169,13 @@ export function BetBar({
         type="button"
         disabled={busy || playing || (ai && queued !== undefined)}
         onClick={onPlace}
-        className="relative isolate flex min-h-24 items-center justify-center px-14 py-6 drop-shadow-[0_8px_14px_var(--game-ink)] transition-[translate,filter] enabled:hover:-translate-y-0.5 enabled:hover:brightness-110 enabled:active:translate-y-0.5 disabled:cursor-not-allowed disabled:brightness-[0.6] disabled:saturate-[0.6] lg:w-[30%] lg:shrink-0"
+        // the design's proportions at every size; the lettering is sized by
+        // the button, so the longest label (Stop looking) fits its onyx
+        className="@container relative isolate flex aspect-[840/297] h-24 shrink-0 items-center justify-center self-center drop-shadow-[0_8px_14px_var(--game-ink)] transition-[translate,filter] enabled:hover:-translate-y-0.5 enabled:hover:brightness-110 enabled:active:translate-y-0.5 disabled:cursor-not-allowed disabled:brightness-[0.6] disabled:saturate-[0.6] sm:h-26 xl:h-28"
         data-testid={testId}
       >
-        <MoltenFace />
-        <span className="text-center font-display text-2xl leading-none font-bold tracking-wide text-(color:--game-gold-light) uppercase [text-shadow:0_2px_0_var(--game-gold-deep),0_0_2px_var(--game-gold-deep),0_0_10px_var(--game-molten-deep)] sm:text-3xl xl:text-4xl">
+        <PlaceBetFace art={art} />
+        <span className="text-center font-display text-[length:9.4cqw] leading-none font-bold tracking-wide whitespace-nowrap text-(color:--game-gold-light) uppercase [text-shadow:1px_1px_0_var(--game-gold-deep),-1px_1px_0_var(--game-gold-deep),1px_-1px_0_var(--game-gold-deep),-1px_-1px_0_var(--game-gold-deep),0_3px_4px_var(--game-ink),0_0_14px_var(--game-molten-deep)]">
           {place}
         </span>
       </button>

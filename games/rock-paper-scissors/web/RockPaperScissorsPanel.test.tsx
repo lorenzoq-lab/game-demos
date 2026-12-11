@@ -14,7 +14,14 @@ const seat = (
   name: string,
   status: SeatView["status"] = "idle",
   stake: number | null = null
-): SeatView => ({ playerId, name, avatar: "circle", status, stake });
+): SeatView => ({
+  playerId,
+  name,
+  avatar: "circle",
+  ai: false,
+  status,
+  stake,
+});
 
 const view = (
   over: Partial<RockPaperScissorsView> = {}
@@ -82,14 +89,14 @@ const assets = {
 
 function renderPanel(
   v: RockPaperScissorsView,
-  { now = 5_000, act = vi.fn(async () => {}) } = {}
+  { now = 5_000, act = vi.fn(async () => {}), balance = 10_000 } = {}
 ) {
   render(
     <RockPaperScissorsPanel
       view={v}
       names={{}}
       playerId="me"
-      balance={10_000}
+      balance={balance}
       serverNow={() => now}
       act={act}
       error={null}
@@ -242,6 +249,31 @@ describe("quick match", () => {
 });
 
 describe("lobby", () => {
+  it("shows the resident AI as the Dealer, challenged like anyone", () => {
+    const act = renderPanel(
+      view({
+        seats: [
+          seat("me", "SwiftOtter42"),
+          null,
+          null,
+          { ...seat("@ai", "Dealer"), avatar: "square", ai: true },
+        ],
+      })
+    );
+    const ai = screen.getByTestId("rock-paper-scissors.seat.3");
+    expect(ai.textContent).toContain("rock-paper-scissors.ai.name");
+    expect(ai.textContent).toContain("rock-paper-scissors.status.resident");
+    fireEvent.click(ai);
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.player.challenge"));
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.challenge.send"));
+    expect(act).toHaveBeenCalledWith({
+      type: "challenge",
+      seat: 3,
+      amount: 100,
+      spot: "3",
+    });
+  });
+
   it("opens a player's card on click, then the wager form, then sends the challenge", () => {
     const act = renderPanel(view());
     expect(screen.queryByTestId("rock-paper-scissors.player")).toBeNull();
@@ -413,6 +445,19 @@ describe("a match", () => {
     ).toContain('rock-paper-scissors.round.pick {"seconds":6}');
   });
 
+  it("burns the timer down with the round's time, full otherwise", () => {
+    // the round runs 1 s to 11 s: at 5 s, 60% of it is left
+    renderPanel(view({ yourGame: inRound() }), { now: 5_000 });
+    const timer = () => screen.getByTestId("rock-paper-scissors.status");
+    expect(timer().dataset.left).toBe("0.60");
+    cleanup();
+    renderPanel(view({ yourGame: inRound() }), { now: 500 });
+    expect(timer().dataset.left).toBe("1.00");
+    cleanup();
+    renderPanel(view());
+    expect(timer().dataset.left).toBe("1.00");
+  });
+
   it("sends the card a player picks", () => {
     const act = renderPanel(view({ yourGame: inRound() }));
     fireEvent.click(screen.getByTestId("rock-paper-scissors.pick.paper"));
@@ -448,6 +493,33 @@ describe("a match", () => {
       screen.getByTestId("rock-paper-scissors.side.1").textContent
     ).toContain("rock-paper-scissors.reveal.auto");
     expect(screen.getByTestId("rock-paper-scissors.seats")).toBeTruthy();
+  });
+
+  it("turns the opponent's card face up when the round is revealed", () => {
+    renderPanel(view({ yourGame: inRound() }));
+    const card = () => screen.getByTestId("rock-paper-scissors.side.1.card");
+    expect(card().dataset.face).toBe("down");
+    cleanup();
+    renderPanel(
+      view({
+        yourGame: inRound({
+          phase: "ended",
+          round: null,
+          hearts: [1, 0],
+          reason: "hearts",
+          winner: 0,
+          yourPayout: 1000,
+          lastRound: {
+            round: 5,
+            cards: ["rock", "scissors"],
+            autoPicked: [false, true],
+            loser: 1,
+          },
+        }),
+      })
+    );
+    expect(card().dataset.face).toBe("up");
+    expect(card().textContent).toContain("rock-paper-scissors.card.scissors");
   });
 });
 
@@ -584,7 +656,38 @@ describe("the arena and the boards", () => {
       "rock-paper-scissors.brand"
     );
     expect(screen.getByTestId("rock-paper-scissors.balance").textContent).toBe(
-      'rock-paper-scissors.balance {"amount":"10,000"}'
+      'rock-paper-scissors.balance {"amount":"10,000.00"}'
+    );
+  });
+
+  // (this test environment has no local storage: the choice holds for the page)
+  it("toggles the moving background in its settings", () => {
+    renderPanel(view());
+    const scene = () =>
+      screen.getByTestId("rock-paper-scissors.panel.scene").dataset.moving;
+    expect(scene()).toBe("on");
+    expect(
+      screen.queryByTestId("rock-paper-scissors.settings.pane")
+    ).toBeNull();
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.settings"));
+    const toggle = screen.getByTestId("rock-paper-scissors.settings.motion");
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(scene()).toBe("off");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(
+      screen.queryByTestId("rock-paper-scissors.settings.pane")
+    ).toBeNull();
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.settings"));
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.settings.motion"));
+    expect(scene()).toBe("on");
+  });
+
+  it("shows the balance with two decimals, up to 999,999,999.00", () => {
+    renderPanel(view(), { balance: 999_999_999 });
+    expect(screen.getByTestId("rock-paper-scissors.balance").textContent).toBe(
+      'rock-paper-scissors.balance {"amount":"999,999,999.00"}'
     );
   });
 });

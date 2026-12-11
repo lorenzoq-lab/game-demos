@@ -101,3 +101,10 @@ export const gold =
 
 /** A number as the design shows it: with thousands separators. */
 export const amount = (n: number): string => n.toLocaleString("en-US");
+
+/** The balance as the design shows it: thousands separators and two decimals. */
+export const balanceAmount = (n: number): string =>
+  n.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });

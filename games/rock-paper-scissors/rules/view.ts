@@ -15,6 +15,8 @@ export interface SeatView {
   playerId: string;
   name: string;
   avatar: Avatar;
+  /** The resident AI, which accepts every challenge. */
+  ai: boolean;
   status: SeatStatus;
   /** The stake they're waiting for a quick match at, while they wait. */
   stake: number | null;

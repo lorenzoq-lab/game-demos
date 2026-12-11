@@ -11,6 +11,11 @@
 // Nobody leaves a running match: a player who stops picking forfeits it
 // (AFK_AUTO_PICK_LIMIT random cards in a row). Leaving the table otherwise
 // gives back any stake waiting in the queue or in a challenge.
+//
+// The quick-match and lobby tables keep the AI in their last seat (the
+// resident AI): challenged like anyone, it accepts at once, and plays as at
+// the AI's tables, the house matching the stake. It plays any number of
+// challengers at once, and never leaves.
 import type { ChipEvent, EngineResult, Rng } from "@casino/sdk";
 import { randomCard, type Card } from "./cards";
 import {
@@ -51,6 +56,13 @@ export const AI_AVATAR: Avatar = "square";
 export const AI_THINK_MS = 1_200;
 /** Quick matches play to the default hearts (the prototype's queue rule). */
 export const QUEUE_HEARTS = HEARTS_DEFAULT;
+
+/**
+ * The resident AI's seat holder: not a player id the service hands out (they
+ * never start with "@"), so no guest is ever taken for it.
+ */
+export const RESIDENT_AI = "@ai";
+const RESIDENT_AI_PROFILE: Profile = { name: "Dealer", avatar: AI_AVATAR };
 
 /** The name and avatar a guest signs up with at the table. */
 export interface Profile {
@@ -134,11 +146,18 @@ export type RpsAction =
 
 export function createState(id: string): RpsState {
   const kind = kindOf(id);
+  const seats: (string | null)[] = Array.from(
+    { length: SEATS_BY_KIND[kind] },
+    () => null
+  );
+  // The resident AI takes the last seat where players challenge each other.
+  const resident = kind !== "ai";
+  if (resident) seats[seats.length - 1] = RESIDENT_AI;
   return {
     id,
     kind,
-    seats: Array.from({ length: SEATS_BY_KIND[kind] }, () => null),
-    profiles: {},
+    seats,
+    profiles: resident ? { [RESIDENT_AI]: RESIDENT_AI_PROFILE } : {},
     queue: [],
     challenges: [],
     games: [],
@@ -148,6 +167,10 @@ export function createState(id: string): RpsState {
 
 export const seatOf = (state: RpsState, playerId: string): number =>
   state.seats.indexOf(playerId);
+
+/** The seated players, without the resident AI (the service's players). */
+export const seatedPlayers = (state: RpsState): string[] =>
+  state.seats.filter((id): id is string => id !== null && id !== RESIDENT_AI);
 
 const running = (game: Game): boolean => game.match.phase === "in_round";
 
@@ -320,6 +343,7 @@ export function applyAction(
   now: number
 ): EngineResult<RpsState> {
   const me = action.playerId;
+  if (me === RESIDENT_AI) return refuse("the AI's seat is its own");
   const seat = seatOf(state, me);
   if (action.type === "sit") {
     if (seat !== -1) return refuse("you are already seated");
@@ -436,6 +460,24 @@ export function applyAction(
         action.hearts > HEARTS_MAX
       )
         return refuse(`matches are ${HEARTS_MIN} to ${HEARTS_MAX} hearts`);
+      // The resident AI accepts at once and plays as the AI does: the house
+      // matches the stake. The challenger is now taken: challenges made to
+      // them lapse, as on accepting one.
+      if (target === RESIDENT_AI) {
+        const dropped = dropChallenges(state, [me]);
+        return {
+          ok: true,
+          state: startGame(
+            dropped.state,
+            [me, null],
+            [action.amount, 0],
+            action.hearts,
+            now,
+            rng
+          ),
+          events: [committed(me, action.amount), ...dropped.events],
+        };
+      }
       return {
         ok: true,
         state: {

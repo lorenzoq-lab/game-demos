@@ -6,7 +6,8 @@
 
 Bato Bato Pick (the `rock-paper-scissors` game): rock paper scissors (bato, papel, gunting) fought by three creatures
 of Philippine folklore, the Tikbalang, the Manananggal and the Aswang, played for hearts. Each player starts with a few, a lost round costs one, and the first to run out loses the match. Players find matches three ways, as in the prototype: a quick-match queue at a set stake, challenges
-between players seated in a lobby, or a match against the AI. Ported from the Rock Paper Scissors prototype (a
+between players seated in a lobby, or a match against the AI; the AI also sits at the quick-match and lobby tables,
+where a challenge to it starts a match at once. Ported from the Rock Paper Scissors prototype (a
 standalone pnpm monorepo with accounts, a Postgres ledger and WebSockets); its rules engine came over unchanged, and
 its tests with it. The maths are demo values: the game is a fair contest with no house edge (section 5).
 
@@ -27,13 +28,16 @@ its tests with it. The maths are demo values: the game is a fair contest with no
    every other challenge its two players were in lapses, whether it started from a challenge or from the queue.
 4. **Against the AI.** The player sits at the AI table, then puts in a wager of their choice, which starts a match. The
    AI picks a card at random (one `rng.int` draw, each card equally likely) a moment into each round, in `tick`, and
-   never misses a round.
+   never misses a round. The AI also sits in the last seat of the quick-match and lobby tables (shown as the Dealer):
+   challenged like a player, at a stake and hearts of the challenger's choosing, it accepts at once, so the challenge
+   starts the match, and it plays as at its own tables, the house matching the stake. It plays any number of
+   challengers at once and never leaves its seat.
 5. **A round.** Each player picks a fighter before the deadline: the Tikbalang, the Manananggal or the Aswang (bato,
    papel and gunting: the code's rock, paper and scissors). Picks stay hidden: the other player sees only that a card is
    locked in. The Tikbalang beats the Aswang, the Aswang beats the Manananggal, the Manananggal beats the Tikbalang.
-   When both have picked,
-   the round resolves at once; at the deadline (plus a short grace, for the network) the service's `tick` picks a random
-   card (one `rng.int` draw) for anyone who hasn't. The loser of the round loses a heart; a tie costs nobody one. The
+   When both have picked, the round resolves a second after the second pick (or at the round's end, deadline plus grace,
+   if that comes sooner), so the cards don't turn the instant a player picks; the service's `tick` resolves it. At the
+   deadline (plus a short grace, for the network) `tick` picks a random card (one `rng.int` draw) for anyone who hasn't. The loser of the round loses a heart; a tie costs nobody one. The
    cards show for a moment, then the next round opens.
 6. **The match ends** when a player has no hearts left: the winner is paid. A player whose card is picked at random too
    many rounds in a row forfeits, even if that round's random card won: they stopped playing. If both forfeit in the
@@ -63,6 +67,7 @@ same for both players; AI matches take any wager within its limits. Every match 
 | Time to pick a card                 | 10 s                                | `ROUND_MS`                                         |
 | Grace past the deadline             | 0.25 s                              | `ROUND_GRACE_MS`                                   |
 | Pause before round 1                | 1.5 s                               | `MATCH_INTRO_MS`                                   |
+| From both picks to the reveal       | 1 s                                 | `ROUND_LOCKED_MS`                                  |
 | Pause after each reveal             | 2 s                                 | `ROUND_REVEAL_MS`                                  |
 | Missed rounds in a row that forfeit | 3                                   | `AFK_AUTO_PICK_LIMIT`                              |
 | The AI picks after                  | 1.2 s                               | `AI_THINK_MS`                                      |
@@ -80,7 +85,8 @@ same for both players; AI matches take any wager within its limits. Every match 
 
 ## 4. Payouts
 
-Between players the winner takes both stakes; against the AI, a win pays the wager back twice. Nothing is rounded:
+Between players the winner takes both stakes; against the AI (at its tables, or challenged in its seat at the others),
+a win pays the wager or stake back twice. Nothing is rounded:
 stakes are whole chips and the payouts are whole multiples of them.
 
 <!-- figures:payouts -->
@@ -93,6 +99,8 @@ stakes are whole chips and the payouts are whole multiples of them.
 | Quick match or challenge               | Both forfeit in the same round | their own stake            |           — |
 | Against the AI                         | Player wins                    | 2,000 on a 1,000 wager     |           1 |
 | Against the AI                         | AI wins                        | 0                          |           — |
+| Challenge to the seated AI             | Player wins                    | 10,000 on a 5,000 stake    |           1 |
+| Challenge to the seated AI             | AI wins                        | 0                          |           — |
 | Queue spot or challenge left unmatched | —                              | its stake                  |           — |
 
 <!-- /figures:payouts -->
@@ -114,7 +122,7 @@ effect when a player stops picking.
 | A round tied (replayed, no heart lost) | 33.33% |
 | The match won                          | 50.00% |
 
-Against the AI the RTP is 100.000%, whatever cards the player picks: the AI's card is uniform, so every pick wins, loses and ties a round alike.
+Against the AI, at its tables or seated at the others, the RTP is 100.000%, whatever cards the player picks: the AI's card is uniform, so every pick wins, loses and ties a round alike.
 
 A match between players returns 100.000% of the two stakes to the players: the winner takes both, and the house keeps nothing.
 

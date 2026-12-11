@@ -15,6 +15,8 @@ import {
   GAME_ID,
   isAvatar,
   lastGameOf,
+  RESIDENT_AI,
+  seatedPlayers,
   seatOf,
   tickState,
   type Challenge,
@@ -196,6 +198,7 @@ export const rockPaperScissorsGame: GameDef<
               playerId: id,
               name: state.profiles[id]?.name ?? "?",
               avatar: state.profiles[id]?.avatar ?? "circle",
+              ai: id === RESIDENT_AI,
               status: busyWith(state, id) ?? "idle",
               stake: state.queue.find((q) => q.playerId === id)?.stake ?? null,
             }
@@ -246,7 +249,8 @@ export const rockPaperScissorsGame: GameDef<
     };
   },
   seatOf,
-  players: (state) => state.seats.filter((id): id is string => id !== null),
+  // the resident AI is no guest of the service: never stood up, never named
+  players: seatedPlayers,
   deadline: (state) => {
     const ends = state.games.flatMap((g) =>
       g.match.phase === "in_round" ? [g.match.round.deadline] : []

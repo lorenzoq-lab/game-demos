@@ -15,6 +15,7 @@ import {
   amount,
   Art,
   artUrls,
+  balanceAmount,
   gold,
   lettering,
   paleGold,
@@ -31,8 +32,9 @@ import {
   type Send,
 } from "./Challenges";
 import { GuestSignUp } from "./GuestSignUp";
-import { glass, Glass, Plaque, plateButton, Ribbon, Scene } from "./look";
+import { Bevel, glass, Glass, glassPlate, Plaque, Ribbon, Scene } from "./look";
 import { Seats } from "./Seats";
+import { Settings, useMovingBackground } from "./Settings";
 import type { T } from "./shapes";
 
 const PROFILE_KEY = "rock-paper-scissors.profile";
@@ -104,6 +106,7 @@ export function RockPaperScissorsPanel({
     view.kind === "ai" ? view.limits.wagerMin : (view.queue[0]?.stake ?? 0)
   );
   const [remembered, remember] = useRememberedProfile();
+  const [moving, setMoving] = useMovingBackground();
   const art = artUrls(assets);
   const game = view.yourGame;
   const playing = game?.phase === "in_round";
@@ -133,34 +136,45 @@ export function RockPaperScissorsPanel({
   };
 
   return (
-    <Scene art={art} testId="rock-paper-scissors.panel">
+    <Scene art={art} moving={moving} testId="rock-paper-scissors.panel">
       <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-4 p-3 sm:p-5">
-        <header className="grid grid-cols-2 items-start gap-3 lg:grid-cols-[1fr_2.3fr_1fr]">
+        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 lg:grid-cols-[1fr_2.3fr_1fr]">
           {balance !== null ? (
-            <Glass className="flex w-fit max-w-full items-center gap-3 px-3 py-2 sm:px-4 sm:py-3">
-              <Art
-                url={art("coins")}
-                className="h-11 w-auto shrink-0 drop-shadow-[0_3px_4px_var(--game-ink)] sm:h-16"
-              />
-              <div className="flex flex-col leading-tight">
-                <span className={`${paleGold} text-xs sm:text-sm`}>
-                  {t("rock-paper-scissors.balance.label")}
-                </span>
-                <span
-                  className="font-display text-base font-bold whitespace-nowrap text-text [text-shadow:0_2px_2px_var(--game-ink)] sm:text-2xl"
-                  data-testid="rock-paper-scissors.balance"
-                >
-                  {t("rock-paper-scissors.balance", {
-                    amount: amount(balance),
-                  })}
-                </span>
-              </div>
-            </Glass>
+            // Sized by its column, so the longest balance, 999,999,999.00,
+            // fits whole at any width: full size in a column of 315px or
+            // more, and below that the coins, lettering and spacing shrink
+            // together.
+            <div className="@container">
+              <Glass className="flex w-fit max-w-full items-center gap-[min(3.8cqw,0.75rem)] px-[min(5.1cqw,1rem)] py-[min(3.8cqw,0.75rem)]">
+                <Art
+                  url={art("coins")}
+                  className="h-[min(20.3cqw,4rem)] w-auto shrink-0 drop-shadow-[0_3px_4px_var(--game-ink)]"
+                />
+                <div className="flex flex-col leading-tight">
+                  <span
+                    className={`${paleGold} text-[length:clamp(0.625rem,4.4cqw,0.875rem)]`}
+                  >
+                    {t("rock-paper-scissors.balance.label")}
+                  </span>
+                  <span
+                    className="font-display text-[length:min(7.6cqw,1.5rem)] font-bold whitespace-nowrap text-text [text-shadow:0_2px_2px_var(--game-ink)]"
+                    data-testid="rock-paper-scissors.balance"
+                  >
+                    {t("rock-paper-scissors.balance", {
+                      amount: balanceAmount(balance),
+                    })}
+                  </span>
+                </div>
+              </Glass>
+            </div>
           ) : (
             <span />
           )}
           <div className="order-first col-span-2 flex flex-col items-center lg:order-none lg:col-span-1">
-            <Plaque className="@container flex w-full max-w-[54rem] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-[5%] pt-4 pb-9 sm:pt-5">
+            <Plaque
+              art={art}
+              className="@container flex w-full max-w-[54rem] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-[5%] pt-4 pb-9 sm:pt-5"
+            >
               <h1
                 className={`${gold} text-center text-[length:clamp(1.3rem,5.6cqw,3.4rem)] leading-none tracking-wide uppercase`}
                 data-testid="rock-paper-scissors.brand"
@@ -180,7 +194,7 @@ export function RockPaperScissorsPanel({
               </p>
             </Plaque>
             {/* gold lettering paints its own background: never on the ribbon itself */}
-            <Ribbon className="-mt-7 h-9 gap-2 px-10 sm:h-11 sm:gap-3">
+            <Ribbon glass className="-mt-7 h-9 gap-2 px-10 sm:h-11 sm:gap-3">
               <span
                 aria-hidden="true"
                 className="text-xs text-(color:--game-gold) sm:text-sm"
@@ -206,14 +220,17 @@ export function RockPaperScissorsPanel({
             >
               {t(`rock-paper-scissors.table.${view.kind}`)}
             </span>
+            <Settings moving={moving} onMoving={setMoving} t={t} />
             {seated && !playing ? (
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void send({ type: "leave" })}
-                className={plateButton}
+                className={glassPlate}
+                style={glass(false, 74)}
                 data-testid="rock-paper-scissors.leave"
               >
+                <Bevel />
                 {t("rock-paper-scissors.leave")}
               </button>
             ) : null}
@@ -256,6 +273,7 @@ export function RockPaperScissorsPanel({
                 onValue={setBet}
                 busy={busy}
                 send={send}
+                art={art}
                 t={t}
               />
             ) : null}

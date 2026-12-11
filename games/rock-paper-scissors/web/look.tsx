@@ -1,12 +1,18 @@
 "use client";
 // Bato Bato Pick's materials, drawn in CSS after the design so they stay sharp
 // at any size: smoked liquid glass in steel bevels, obsidian plaques cut at
-// the corners with ember cracks and runes, steel ribbons, glossy outcome
-// badges, embossed chips, bronze-ringed domes and the molten Place Bet, over
-// the designer's moonlit village. Every colour is one of the skin's slots
-// (skins/default.ts), read through its --game-<slot> variable; the pictures
-// are the game's files (art.tsx).
-import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
+// the corners with the designer's ember cracks, steel ribbons, glossy outcome
+// badges, embossed chips, bronze-ringed domes and the glow in the Place Bet's
+// onyx, over the designer's moonlit village. Every colour is one of the
+// skin's slots (skins/default.ts), read through its --game-<slot> variable;
+// the pictures are the game's files (art.tsx).
+import {
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactNode,
+} from "react";
 import type { ArtName } from "../assets/files";
 import { Art, type ArtUrl } from "./art";
 
@@ -26,25 +32,94 @@ const GOLD = `linear-gradient(180deg, ${c("gold-light")} 0%, ${c("gold")} 45%, $
 /** Bronze: the domes' rings. */
 const BRONZE = `linear-gradient(180deg, ${c("gold-light")} 0%, ${c("bronze")} 38%, ${c("gold-deep")} 100%)`;
 
-/** Obsidian: the plaques' stone, with a sheen on top and a faint mottling. */
-const OBSIDIAN = [
-  `radial-gradient(120% 70% at 50% -10%, ${mix("shine", 11)}, transparent 55%)`,
-  `radial-gradient(40% 60% at 18% 70%, ${mix("stone-hi", 55)}, transparent 70%)`,
-  `radial-gradient(35% 55% at 82% 35%, ${mix("stone-hi", 45)}, transparent 70%)`,
-  `linear-gradient(180deg, ${c("stone-hi")} 0%, ${c("stone")} 55%, ${c("ink")} 100%)`,
+/**
+ * Obsidian glass's base coat: the obsidian's mottling over a smoked,
+ * see-through dark, under what glows inside the glass. The night shows
+ * faintly through it.
+ */
+const OBSIDIAN_GLASS_BASE = [
+  `radial-gradient(40% 60% at 18% 70%, ${mix("stone-hi", 35)}, transparent 70%)`,
+  `radial-gradient(35% 55% at 82% 35%, ${mix("stone-hi", 28)}, transparent 70%)`,
+  `linear-gradient(180deg, ${mix("stone-hi", 56)} 0%, ${mix("stone", 60)} 55%, ${mix("ink", 66)} 100%)`,
 ].join(", ");
 
-/** Dark stone with a sheen along the top: the bet bar. */
-const SLATE = [
-  `linear-gradient(180deg, ${mix("shine", 9)} 0%, transparent 42%)`,
-  `linear-gradient(180deg, ${c("stone-hi")} 0%, ${c("stone")} 55%, ${c("ink")} 100%)`,
+/**
+ * The obsidian glass's second coat: a dark gradient, darker towards the foot,
+ * laid over what glows inside the glass (the plaque's ember cracks), so it
+ * glows from within. Over the base it is as dark as one coat of the glass
+ * was: 72% at the top, 76% in the middle, 84% at the foot.
+ */
+const OBSIDIAN_GLASS_DARK = `linear-gradient(180deg, ${mix("ink", 36)} 0%, ${mix("ink", 40)} 55%, ${mix("ink", 52)} 100%)`;
+
+/**
+ * A slight reflection on the glass's face, as in the design: a soft glare in
+ * its top left corner, about a fifth of the way across and a third of the way
+ * down, gone by a quarter of the way across and half way down.
+ */
+const GLASS_REFLECTION = `radial-gradient(22% 45% at 6% 5%, ${mix("shine", 24)}, ${mix("shine", 18)} 50%, transparent)`;
+
+/** The ribbon's stone as glass: its sheen over a slightly see-through dark. */
+const RIBBON_GLASS = [
+  `linear-gradient(180deg, ${mix("shine", 14)} 0%, transparent 45%)`,
+  `linear-gradient(180deg, ${mix("stone-hi", 72)}, ${mix("stone", 76)} 60%, ${mix("ink", 84)})`,
 ].join(", ");
 
-/** Molten amber: the Place Bet's core, white-hot in the middle, charred at the edges. */
+/**
+ * The bet bar's stone as glass: its sheen over a slightly see-through dark,
+ * as clear as the ribbon's (72% at the top to 84% at the foot).
+ */
+const SLATE_GLASS = [
+  `linear-gradient(180deg, ${mix("shine", 11)} 0%, transparent 42%)`,
+  `linear-gradient(180deg, ${mix("stone-hi", 72)} 0%, ${mix("stone", 76)} 55%, ${mix("ink", 84)} 100%)`,
+].join(", ");
+
+/** The glass's blur behind a cut shape: light, so the night stays legible. */
+const GLASS_BLUR: CSSProperties = {
+  backdropFilter: "blur(5px) saturate(150%)",
+  WebkitBackdropFilter: "blur(5px) saturate(150%)",
+};
+
+/**
+ * Molten amber, white-hot in the middle and charred at the edges: what the
+ * Place Bet shows until the designer's onyx has loaded.
+ */
 const MOLTEN = [
   `linear-gradient(180deg, ${mix("ember-hot", 38)} 0%, transparent 30%, transparent 78%, ${mix("molten-deep", 60)} 100%)`,
   `radial-gradient(farthest-side at 50% 52%, ${c("ember-hot")} 0%, ${c("ember")} 34%, ${c("molten")} 58%, ${c("ember-deep")} 86%, ${c("molten-deep")} 100%)`,
 ].join(", ");
+
+/**
+ * The light inside the Place Bet's onyx, after the design, laid over the
+ * designer's stone in this order: a golden glow in its upper middle, a fiery
+ * orange low in the middle, and a hot core behind the lettering (these two
+ * make its veins glow), then the charred dark of its ends. Matched to the
+ * design's colours: golden over the lettering, orange under it, dark brown
+ * at the ends.
+ */
+const ONYX_LIGHT: readonly {
+  paint: string;
+  blend: CSSProperties["mixBlendMode"];
+}[] = [
+  {
+    paint: `radial-gradient(48% 60% at 50% 32%, ${c("molten")} 0%, ${mix("molten", 65)} 45%, transparent 80%)`,
+    blend: "screen",
+  },
+  {
+    paint: `radial-gradient(50% 65% at 50% 78%, ${mix("ember", 55)}, transparent 85%)`,
+    blend: "overlay",
+  },
+  {
+    paint: `radial-gradient(46% 62% at 50% 45%, ${mix("ember-hot", 45)}, transparent)`,
+    blend: "overlay",
+  },
+  {
+    paint: `radial-gradient(52% 90% at 50% 45%, transparent 40%, ${mix("ink", 55)} 100%)`,
+    blend: "normal",
+  },
+];
+
+/** The glowing line round the onyx's edge: the frame's lip casting light on it. */
+const ONYX_RIM = `drop-shadow(0 0 1px ${c("ember-hot")}) drop-shadow(0 0 5px ${c("ember")})`;
 
 /**
  * A ring `width` pixels wide painted with `paint`, following the box's
@@ -63,39 +138,50 @@ function ring(paint: string, width: number): CSSProperties {
 }
 
 /**
- * Smoked liquid glass: the night shows through it, blurred, with a sheen
- * across the top and a lens-bright upper edge. Lit, it glows gold from
- * inside, as the design's selected card does.
+ * Clear liquid glass: the night shows through it, lightly smoked and only
+ * softly blurred, with a sheen across the top and soft, light-catching edges
+ * (an inner rim of light rather than a hard outline). Lit, it glows gold from
+ * inside, as the design's selected card does. `opacity` is how smoky the box
+ * is; the tint is a share of it, so boxes that carry text stay darker.
  */
 export function glass(lit = false, opacity = 74): CSSProperties {
+  const tint = Math.round(opacity * 0.62);
   return {
     background: [
-      `linear-gradient(180deg, ${mix("shine", 10)} 0%, ${mix("shine", 3)} 20%, transparent 42%)`,
-      `linear-gradient(180deg, ${mix("glass-hi", opacity - 4)} 0%, ${mix("glass", opacity)} 46%, ${mix("glass", opacity + 10)} 100%)`,
+      `linear-gradient(180deg, ${mix("shine", 12)} 0%, ${mix("shine", 4)} 18%, transparent 40%)`,
+      `linear-gradient(180deg, ${mix("glass-hi", tint - 4)} 0%, ${mix("glass", tint)} 46%, ${mix("glass", tint + 8)} 100%)`,
     ].join(", "),
-    backdropFilter: "blur(14px) saturate(150%)",
-    WebkitBackdropFilter: "blur(14px) saturate(150%)",
+    backdropFilter: "blur(5px) saturate(160%)",
+    WebkitBackdropFilter: "blur(5px) saturate(160%)",
     boxShadow: [
       lit ? `0 0 26px ${mix("gold", 55)}` : null,
-      `0 16px 32px ${mix("ink", 55)}`,
-      `0 0 0 1px ${mix("ink", 85)}`,
-      `inset 1px 1px 0 ${mix("shine", 20)}`,
+      `0 14px 30px ${mix("ink", 45)}`,
+      `inset 0 1px 2px ${mix("shine", 30)}`,
+      `inset 0 -1px 2px ${mix("shine", 10)}`,
+      `inset 0 0 0 1px ${mix("shine", 8)}`,
+      `inset 0 0 12px ${mix("shine", 7)}`,
       lit
         ? `inset 0 0 22px ${mix("gold", 32)}`
-        : `inset 0 0 28px ${mix("ink", 45)}`,
+        : `inset 0 0 24px ${mix("ink", 30)}`,
     ]
       .filter(Boolean)
       .join(", "),
   };
 }
 
-/** The steel (or, lit, gold) bevel round a glass box: an overlay span. */
+/**
+ * The steel (or, lit, gold) bevel round a glass box: an overlay span. The
+ * steel is faint and a touch soft, so the glass's edge reads as glass.
+ */
 export function Bevel({ lit = false }: { lit?: boolean }) {
   return (
     <span
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 rounded-[inherit]"
-      style={ring(lit ? GOLD : STEEL, lit ? 2.5 : 1.5)}
+      style={{
+        ...ring(lit ? GOLD : STEEL, lit ? 2.5 : 1.5),
+        ...(lit ? {} : { opacity: 0.6, filter: "blur(0.4px)" }),
+      }}
     />
   );
 }
@@ -232,125 +318,105 @@ function Layer({
   clip,
   paint,
   className = "",
+  style,
 }: {
   clip: string;
   paint: string;
   className?: string;
+  style?: CSSProperties;
 }) {
   return (
     <span
       aria-hidden="true"
       className={`pointer-events-none absolute inset-0 -z-10 ${className}`}
-      style={{ clipPath: clip, background: paint }}
+      style={{ ...style, clipPath: clip, background: paint }}
     />
   );
 }
 
-/** Glowing cracks in the stone, as at the ends of the design's title plaque. */
-function Cracks({ className }: { className: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 40 100"
-      preserveAspectRatio="none"
-      className={`pointer-events-none absolute -z-10 text-(color:--game-ember) drop-shadow-[0_0_3px_var(--game-ember)] ${className}`}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.4}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <g vectorEffect="non-scaling-stroke">
-        <path
-          vectorEffect="non-scaling-stroke"
-          d="M3 6 L11 15 L8 24 L16 33 L13 42"
-        />
-        <path vectorEffect="non-scaling-stroke" d="M11 15 L21 13 L27 20" />
-        <path vectorEffect="non-scaling-stroke" d="M30 38 L34 48 L29 57" />
-        <path
-          vectorEffect="non-scaling-stroke"
-          d="M8 60 L15 69 L11 78 L19 89"
-        />
-        <path vectorEffect="non-scaling-stroke" d="M15 69 L26 65" />
-      </g>
-    </svg>
-  );
-}
-
-/** Runes: angular glyphs carved and glowing, as round the design's buttons. */
-const RUNE_PATHS = {
-  fehu: "M3 1 V13 M3 4.5 L8 1.5 M3 8 L8 5",
-  raido: "M3 1 V13 M3 1 L7.5 4 L3 7 L8 13",
-  kaunan: "M8 2 L3 7 L8 12",
-  algiz: "M5 2 V13 M5 6.5 L1.5 2 M5 6.5 L8.5 2",
-  gebo: "M1.5 2 L8.5 12 M8.5 2 L1.5 12",
-  tiwaz: "M5 2 V13 M5 2 L1.5 5.5 M5 2 L8.5 5.5",
-  dagaz: "M1.5 2 V12 L8.5 2 V12 Z",
-  naudiz: "M5 1 V13 M2 5 L8 9",
-} as const;
-
-type Rune = keyof typeof RUNE_PATHS;
-
-function Runes({ names, className }: { names: Rune[]; className: string }) {
+/**
+ * A cut shape's rim with its drop shadow on the rim alone: a shadow on the
+ * whole shape is a filter, and a filter would hide the night from the glass
+ * inside it.
+ */
+function ShadowedRim({
+  shadow,
+  children,
+}: {
+  shadow: string;
+  children: ReactNode;
+}) {
   return (
     <span
       aria-hidden="true"
-      className={`pointer-events-none absolute flex gap-[0.2em] text-(color:--game-gold-light) drop-shadow-[0_0_3px_var(--game-ember)] ${className}`}
+      className="pointer-events-none absolute inset-0 -z-10"
+      style={{ filter: `drop-shadow(${shadow} ${c("ink")})` }}
     >
-      {names.map((name, i) => (
-        <svg
-          key={i}
-          viewBox="0 0 10 14"
-          className="h-[1em] w-[0.72em]"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.4}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d={RUNE_PATHS[name]} />
-        </svg>
-      ))}
+      {children}
     </span>
   );
 }
 
 /**
- * The title plaque: obsidian in a steel bevel, its corners cut, with a
- * stepped inner line, ember cracks at both ends and runes in the lower
- * corners.
+ * The designer's ember cracks at the title plaque's two ends
+ * (assets/files.ts): each end is the plaque's full height from its corner, as
+ * the designer laid it over the plaque, and shrinks into its lower corner
+ * where the plaque is narrow, so the cracks never reach the middle.
+ */
+function PlaqueCracks({ art }: { art: ArtUrl }) {
+  const end =
+    "pointer-events-none absolute top-0 -z-10 h-full w-auto max-w-[30%] object-contain select-none";
+  return (
+    <>
+      <Art
+        url={art("plaqueCracksLeft")}
+        className={`${end} left-0`}
+        style={{ objectPosition: "left bottom" }}
+      />
+      <Art
+        url={art("plaqueCracksRight")}
+        className={`${end} right-0`}
+        style={{ objectPosition: "right bottom" }}
+      />
+    </>
+  );
+}
+
+/**
+ * The title plaque: obsidian glass in a steel bevel, its corners cut, with a
+ * stepped inner line and the designer's ember cracks at both ends, each with
+ * its gold glyph (they took the place of the drawn cracks and runes). The
+ * cracks lie inside the glass, between its base and its dark gradient, and a
+ * slight reflection crosses its face. The night shows faintly through it.
  */
 export function Plaque({
+  art,
   children,
   className = "",
   ...rest
-}: HTMLAttributes<HTMLDivElement> & { children: ReactNode }) {
+}: HTMLAttributes<HTMLDivElement> & { art: ArtUrl; children: ReactNode }) {
   const cut = "1.15rem";
+  const face = shape(chamfer(cut, "5px"));
   return (
-    <div
-      className={`relative isolate drop-shadow-[0_10px_14px_var(--game-ink)] ${className}`}
-      {...rest}
-    >
-      <Layer clip={shape(chamfer(cut))} paint={c("ink")} />
-      <Layer
-        clip={band(chamfer(cut, "1.5px"), chamfer(cut, "5px"))}
-        paint={STEEL}
-      />
-      <Layer clip={shape(chamfer(cut, "5px"))} paint={OBSIDIAN} />
+    <div className={`relative isolate ${className}`} {...rest}>
+      <Layer clip={face} paint={OBSIDIAN_GLASS_BASE} style={GLASS_BLUR} />
+      <PlaqueCracks art={art} />
+      <Layer clip={face} paint={OBSIDIAN_GLASS_DARK} />
+      <ShadowedRim shadow="0 10px 14px">
+        <Layer
+          clip={band(chamfer(cut), chamfer(cut, "1.5px"))}
+          paint={c("ink")}
+        />
+        <Layer
+          clip={band(chamfer(cut, "1.5px"), chamfer(cut, "5px"))}
+          paint={STEEL}
+        />
+      </ShadowedRim>
       <Layer
         clip={band(chamfer(cut, "9px"), chamfer(cut, "10px"))}
         paint={mix("steel", 38)}
       />
-      <Cracks className="inset-y-[14%] left-3 w-[clamp(1.4rem,4%,2.6rem)]" />
-      <Cracks className="inset-y-[14%] right-3 w-[clamp(1.4rem,4%,2.6rem)] -scale-x-100" />
-      <Runes
-        names={["naudiz", "kaunan"]}
-        className="bottom-2.5 left-[9%] text-[0.55rem] opacity-80"
-      />
-      <Runes
-        names={["gebo", "tiwaz"]}
-        className="right-[9%] bottom-2.5 text-[0.55rem] opacity-80"
-      />
+      <Layer clip={face} paint={GLASS_REFLECTION} />
       {children}
     </div>
   );
@@ -358,15 +424,46 @@ export function Plaque({
 
 /**
  * A ribbon: a steel-rimmed obsidian banner with pointed ends, for names, the
- * tagline and the round's line. Lit, its rim is gold.
+ * tagline and the round's line. Lit, its rim is gold. As glass, its stone is
+ * slightly see-through, with the night faintly behind it.
  */
 export function Ribbon({
   children,
   className = "",
   lit = false,
+  glass: asGlass = false,
   ...rest
-}: HTMLAttributes<HTMLDivElement> & { children: ReactNode; lit?: boolean }) {
+}: HTMLAttributes<HTMLDivElement> & {
+  children: ReactNode;
+  lit?: boolean;
+  glass?: boolean;
+}) {
   const point = "0.9em";
+  if (asGlass) {
+    return (
+      <div
+        className={`relative isolate flex items-center justify-center px-[1.3em] ${className}`}
+        {...rest}
+      >
+        <Layer
+          clip={shape(pointed(point, "4px"))}
+          paint={RIBBON_GLASS}
+          style={GLASS_BLUR}
+        />
+        <ShadowedRim shadow="0 4px 6px">
+          <Layer
+            clip={band(pointed(point), pointed(point, "1.5px"))}
+            paint={c("ink")}
+          />
+          <Layer
+            clip={band(pointed(point, "1.5px"), pointed(point, "4px"))}
+            paint={lit ? GOLD : STEEL}
+          />
+        </ShadowedRim>
+        {children}
+      </div>
+    );
+  }
   return (
     <div
       className={`relative isolate flex items-center justify-center px-[1.3em] drop-shadow-[0_4px_6px_var(--game-ink)] ${className}`}
@@ -387,31 +484,334 @@ export function Ribbon({
 }
 
 /**
- * The tab over the fighters: dark glass narrowing to the top, its top and
- * slanted sides rimmed in steel. Its bottom edge tucks under what follows.
+ * The timer bar's frame, in its picture's pixels (art/timer-frame.webp, 948
+ * by 183): each end, kept whole while the middle stretches; where its opening
+ * is, in from the ends and from the top and foot (the fill reaches a little
+ * under the stone); how deep the opening's points are. Then, in the same
+ * pixels: where the two clusters of motes sit (art/timer-motes-*.webp), from
+ * the left end and the top (the left as the designer placed it over the full
+ * bar, half as large again, so its sparks show), and the right one's top and
+ * width (it is centred on the burning edge); and the burning edge
+ * (art/timer-edge.webp), scaled so its line is half as tall again as the
+ * fill: its width, where its line is across it, and its top.
  */
-export function Tab({
+const TIMER = {
+  h: 183,
+  cap: 240,
+  fillX: 46,
+  fillY: 33,
+  point: 29,
+  motesLeft: { x: 46.5, y: -32, w: 584 },
+  motesRight: { y: 8.5, w: 525 },
+  edge: { w: 90.8, line: 59.5, y: -19.2 },
+};
+
+/** The timer's fill, in the designer's colours: orange ends, gold middle, a bright top. */
+const FUSE = [
+  `linear-gradient(180deg, ${mix("timer-shine", 85)} 0%, transparent 30%, transparent 72%, ${mix("molten-deep", 30)} 100%)`,
+  `radial-gradient(42% 140% at 50% 50%, ${c("timer-hot")} 0%, transparent 100%)`,
+  `linear-gradient(90deg, ${c("timer")} 0%, ${c("timer-hot")} 50%, ${c("timer")} 100%)`,
+].join(", ");
+
+/**
+ * The groove the fill burns away from: liquid glass, as the boards are, a sheen
+ * over a light smoke, the night showing through it.
+ */
+const GROOVE = [
+  `linear-gradient(180deg, ${mix("shine", 16)} 0%, ${mix("shine", 4)} 30%, transparent 50%)`,
+  `linear-gradient(180deg, ${mix("glass-hi", 42)} 0%, ${mix("glass", 50)} 55%, ${mix("glass", 60)} 100%)`,
+].join(", ");
+
+/**
+ * The motes' slow drift up and their flicker, and the burning edge's flicker.
+ * Still for those who ask for reduced motion.
+ */
+const TIMER_MOTION = `
+@keyframes rps-motes-drift {
+  0% { transform: translate3d(0, 6%, 0); opacity: 0.7; }
+  45% { transform: translate3d(1.5%, -5%, 0); opacity: 1; }
+  100% { transform: translate3d(-1.5%, -16%, 0); opacity: 0.6; }
+}
+@keyframes rps-edge-flicker {
+  0%, 100% { opacity: 1; }
+  30% { opacity: 0.8; }
+  55% { opacity: 0.95; }
+  80% { opacity: 0.75; }
+}
+.rps-drift { animation: rps-motes-drift 3.4s ease-in-out infinite alternate; }
+.rps-drift-slow { animation: rps-motes-drift 4.6s ease-in-out -1.7s infinite alternate; }
+.rps-flicker { animation: rps-edge-flicker 1.3s ease-in-out infinite; }
+@keyframes rps-ember-rise {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
+  10% { opacity: 1; }
+  60% { opacity: 0.85; }
+  100% { transform: translate3d(var(--dx), var(--rise), 0) scale(0.3); opacity: 0; }
+}
+.rps-ember {
+  opacity: 0;
+  animation: rps-ember-rise var(--dur) cubic-bezier(0.2, 0.6, 0.4, 1) var(--delay) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rps-drift, .rps-drift-slow, .rps-flicker { animation: none; }
+  .rps-ember { display: none; }
+}`;
+
+/**
+ * The ember particles: where each starts in its emitter (across and down, 0
+ * to 1), its size, how far it drifts sideways and rises, in the timer's
+ * pixels, how long it flies and when it first sets off (seconds). Fixed, so
+ * every render draws the same embers.
+ */
+interface Ember {
+  x: number;
+  y: number;
+  size: number;
+  dx: number;
+  rise: number;
+  dur: number;
+  delay: number;
+}
+
+/** Off the burning edge: a dense, quick stream. */
+const EDGE_EMBERS: readonly Ember[] = [
+  { x: 0.5, y: 0.2, size: 14, dx: 18, rise: -120, dur: 1.6, delay: 0 },
+  { x: 0.3, y: 0.5, size: 10, dx: -10, rise: -150, dur: 2.1, delay: 0.4 },
+  { x: 0.7, y: 0.8, size: 12, dx: 26, rise: -105, dur: 1.4, delay: 0.9 },
+  { x: 0.4, y: 0.35, size: 8, dx: 6, rise: -170, dur: 2.4, delay: 1.2 },
+  { x: 0.6, y: 0.6, size: 16, dx: -18, rise: -95, dur: 1.3, delay: 0.2 },
+  { x: 0.2, y: 0.9, size: 9, dx: 30, rise: -140, dur: 1.9, delay: 1.6 },
+  { x: 0.8, y: 0.15, size: 11, dx: -4, rise: -130, dur: 1.7, delay: 0.7 },
+  { x: 0.5, y: 0.7, size: 7, dx: 12, rise: -185, dur: 2.6, delay: 2 },
+  { x: 0.35, y: 0.45, size: 13, dx: -22, rise: -110, dur: 1.5, delay: 1.1 },
+  { x: 0.65, y: 0.3, size: 9, dx: 20, rise: -160, dur: 2.2, delay: 2.4 },
+];
+
+/** Off the gold: a sparse, slow drift. */
+const FILL_EMBERS: readonly Ember[] = [
+  { x: 0.08, y: 0.3, size: 9, dx: 10, rise: -110, dur: 3.2, delay: 0.3 },
+  { x: 0.22, y: 0.1, size: 7, dx: -8, rise: -130, dur: 3.8, delay: 1.9 },
+  { x: 0.37, y: 0.4, size: 10, dx: 14, rise: -95, dur: 2.9, delay: 3.1 },
+  { x: 0.51, y: 0.2, size: 6, dx: -12, rise: -140, dur: 4.1, delay: 0.9 },
+  { x: 0.66, y: 0.35, size: 8, dx: 8, rise: -120, dur: 3.4, delay: 2.6 },
+  { x: 0.8, y: 0.15, size: 9, dx: -6, rise: -105, dur: 3.0, delay: 4 },
+  { x: 0.93, y: 0.3, size: 7, dx: 12, rise: -125, dur: 3.6, delay: 1.4 },
+];
+
+/**
+ * A field of ember particles in the timer: each a glowing spark in the
+ * timer's colours that sets off from its place in the field, flies up and
+ * sideways, shrinks and fades, then sets off again. Screened, so it glows.
+ */
+function EmberField({
+  embers,
+  u,
+  style,
+  className = "",
+}: {
+  embers: readonly Ember[];
+  u: (n: number) => string;
+  style: CSSProperties;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute -z-10 mix-blend-screen ${className}`}
+      style={style}
+    >
+      {embers.map((e, i) => (
+        <span
+          key={i}
+          className="rps-ember absolute rounded-full"
+          style={
+            {
+              left: `${e.x * 100}%`,
+              top: `${e.y * 100}%`,
+              width: u(e.size * 1.5),
+              height: u(e.size * 1.5),
+              marginLeft: u(-e.size * 0.75),
+              marginTop: u(-e.size * 0.75),
+              background: `radial-gradient(circle, ${c("timer-shine")} 0%, ${c("timer")} 40%, ${mix("ember", 0)} 70%)`,
+              boxShadow: `0 0 ${u(e.size * 1.2)} ${c("timer")}`,
+              "--dx": u(e.dx),
+              "--rise": u(e.rise),
+              "--dur": `${e.dur}s`,
+              "--delay": `${e.delay}s`,
+            } as CSSProperties
+          }
+        />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * The round's timer, over the fighters, after the designer's bar, as liquid
+ * glass: a see-through gold fill veined with glowing cracks, over a groove of
+ * clear glass, in a stone frame with pointed ends, with motes
+ * floating at both ends. As the time `left` (1 full, 0 none) runs out, the
+ * fill burns down from the right towards its left end, cut straight across
+ * by the designer's burning edge, which flickers; the right-hand motes drift
+ * about the edge as it goes. It stays full when no round is counting down. The
+ * frame's ends keep their shape and its middle stretches, so the bar fits any
+ * width; its height is --bar-h.
+ */
+export function TimerBar({
+  art,
+  left,
   children,
   className = "",
   ...rest
-}: HTMLAttributes<HTMLDivElement> & { children: ReactNode }) {
-  const slant = "1.6em";
-  const outline = (inset: number) => [
-    `calc(${slant} + ${inset}px) ${inset}px`,
-    `calc(100% - ${slant} - ${inset}px) ${inset}px`,
-    `calc(100% - ${inset * 0.6}px) 100%`,
-    `${inset * 0.6}px 100%`,
-  ];
+}: HTMLAttributes<HTMLDivElement> & {
+  art: ArtUrl;
+  left: number;
+  children: ReactNode;
+}) {
+  const u = (n: number) => `calc(var(--bar-h) * ${(n / TIMER.h).toFixed(4)})`;
+  const fraction = Math.min(1, Math.max(0, left));
+  const c0 = u(TIMER.point);
+  const hexagon = `polygon(${c0} 0, calc(100% - ${c0}) 0, 100% 50%, calc(100% - ${c0}) 100%, ${c0} 100%, 0 50%)`;
+  // the fill's width, in the bar's: how far the burnt part reaches in
+  const fillWidth = `(100% - 2 * ${u(TIMER.fillX)})`;
+  const out = fraction <= 0;
+  // the edge shows only while the fill is cut: not full, not gone
+  const burning = fraction > 0 && fraction < 0.995;
+  const frame = art("timerFrame");
+  const cracks = art("timerCracks");
+  const edge = art("timerEdge");
+  const run =
+    "transition-[clip-path,left,right,opacity] duration-300 ease-linear";
+  // screened, so the light shows over the gold as well as the groove
+  const glow = "pointer-events-none absolute -z-10 mix-blend-screen";
   return (
     <div
-      className={`relative isolate flex items-center justify-center px-[2.4em] ${className}`}
+      className={`relative isolate flex h-(--bar-h) items-center justify-center [--bar-h:3.25rem] sm:[--bar-h:3.75rem] ${className}`}
+      style={{ paddingInline: u(TIMER.cap / 2) }}
+      data-left={fraction.toFixed(2)}
       {...rest}
     >
-      <Layer clip={shape(outline(0))} paint={c("ink")} />
-      <Layer clip={band(outline(1.5), outline(4))} paint={STEEL} />
-      <Layer
-        clip={shape(outline(4))}
-        paint={`linear-gradient(180deg, ${mix("shine", 10)} 0%, transparent 40%), linear-gradient(180deg, ${mix("glass-hi", 94)}, ${mix("glass", 97)})`}
+      <style>{TIMER_MOTION}</style>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -z-10"
+        style={{
+          inset: `${u(TIMER.fillY)} ${u(TIMER.fillX)}`,
+          clipPath: hexagon,
+          background: GROOVE,
+          ...GLASS_BLUR,
+        }}
+      >
+        {/* the fill, cut straight across where it has burnt to */}
+        <span
+          className={`absolute inset-0 ${run}`}
+          style={{
+            clipPath: `inset(0 ${((1 - fraction) * 100).toFixed(3)}% 0 0)`,
+            background: FUSE,
+            // gold glass: the night shows faintly through it
+            opacity: out ? 0 : 0.86,
+          }}
+        >
+          {cracks ? (
+            <span
+              className="absolute inset-0"
+              style={{
+                background: `url("${cracks}") center / 100% auto no-repeat`,
+              }}
+            />
+          ) : null}
+        </span>
+      </span>
+      {frame ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10"
+          style={{
+            borderStyle: "solid",
+            borderColor: "transparent",
+            borderWidth: `0 ${u(TIMER.cap)}`,
+            borderImageSource: `url("${frame}")`,
+            borderImageSlice: `0 ${TIMER.cap} fill`,
+            borderImageRepeat: "stretch",
+            // the stone a touch see-through, with the glass
+            opacity: 0.9,
+          }}
+        />
+      ) : (
+        <Layer clip={hexagon} paint={mix("ink", 80)} />
+      )}
+      {edge ? (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute -z-10 ${run}`}
+          style={{
+            left: `calc(${u(TIMER.fillX)} + ${fillWidth} * ${fraction.toFixed(4)} - ${u(TIMER.edge.line)})`,
+            top: u(TIMER.edge.y),
+            width: u(TIMER.edge.w),
+            opacity: burning ? 1 : 0,
+            // a hot halo round the line, as the reference's cut glows
+            filter: `drop-shadow(0 0 3px ${c("timer-hot")}) drop-shadow(0 0 9px ${c("timer")})`,
+          }}
+        >
+          <Art
+            url={edge}
+            className="rps-flicker block h-auto w-full select-none"
+          />
+        </span>
+      ) : null}
+      <span
+        aria-hidden="true"
+        className={`${glow} ${run}`}
+        style={{
+          left: u(TIMER.motesLeft.x),
+          top: u(TIMER.motesLeft.y),
+          width: u(TIMER.motesLeft.w),
+          opacity: out ? 0 : 1,
+        }}
+      >
+        <Art
+          url={art("timerMotesLeft")}
+          className="rps-drift-slow block h-auto w-full select-none"
+        />
+      </span>
+      <span
+        aria-hidden="true"
+        className={`${glow} ${run}`}
+        style={{
+          left: `calc(${u(TIMER.fillX)} + ${fillWidth} * ${fraction.toFixed(4)} - ${u(TIMER.motesRight.w / 2)})`,
+          top: u(TIMER.motesRight.y),
+          width: u(TIMER.motesRight.w),
+          opacity: out ? 0 : 1,
+        }}
+      >
+        <Art
+          url={art("timerMotesRight")}
+          className="rps-drift block h-auto w-full select-none"
+        />
+      </span>
+      {/* embers rising off the gold, and in a stream off the burning edge */}
+      <EmberField
+        embers={FILL_EMBERS}
+        u={u}
+        style={{
+          left: u(TIMER.fillX),
+          top: u(TIMER.fillY),
+          bottom: u(TIMER.fillY),
+          width: `calc(${fillWidth} * ${fraction.toFixed(4)})`,
+          opacity: out ? 0 : 1,
+        }}
+        className={run}
+      />
+      <EmberField
+        embers={EDGE_EMBERS}
+        u={u}
+        style={{
+          left: `calc(${u(TIMER.fillX)} + ${fillWidth} * ${fraction.toFixed(4)} - ${u(12)})`,
+          top: u(TIMER.fillY),
+          bottom: u(TIMER.fillY),
+          width: u(24),
+          opacity: burning ? 1 : 0,
+        }}
+        className={run}
       />
       {children}
     </div>
@@ -438,8 +838,9 @@ export function tile(lit: boolean): CSSProperties {
 }
 
 /**
- * The bet bar: dark stone in a steel bevel, cut at the corners, with the
- * stepped triangles of the design's trim at both ends.
+ * The bet bar: dark stone glass in a steel bevel, cut at the corners, with
+ * the stepped triangles of the design's trim at both ends. Its glass is as
+ * clear as the ribbon's.
  */
 export function StoneBar({
   children,
@@ -469,16 +870,22 @@ export function StoneBar({
     </span>
   );
   return (
-    <div
-      className={`relative isolate drop-shadow-[0_8px_12px_var(--game-ink)] ${className}`}
-      {...rest}
-    >
-      <Layer clip={shape(chamfer(cut))} paint={c("ink")} />
+    <div className={`relative isolate ${className}`} {...rest}>
       <Layer
-        clip={band(chamfer(cut, "1.5px"), chamfer(cut, "4px"))}
-        paint={STEEL}
+        clip={shape(chamfer(cut, "4px"))}
+        paint={SLATE_GLASS}
+        style={GLASS_BLUR}
       />
-      <Layer clip={shape(chamfer(cut, "4px"))} paint={SLATE} />
+      <ShadowedRim shadow="0 8px 12px">
+        <Layer
+          clip={band(chamfer(cut), chamfer(cut, "1.5px"))}
+          paint={c("ink")}
+        />
+        <Layer
+          clip={band(chamfer(cut, "1.5px"), chamfer(cut, "4px"))}
+          paint={STEEL}
+        />
+      </ShadowedRim>
       {trim("left-2")}
       {trim("right-2 -scale-x-100")}
       {children}
@@ -487,75 +894,48 @@ export function StoneBar({
 }
 
 /**
- * The Place Bet's face, inside its button: an obsidian frame with runes in
- * its corners round a gold bezel and a core of molten amber veined with
- * light.
+ * The Place Bet's face, inside its button: the designer's three layers, the
+ * amber onyx, its bronze frame and the frame's gold runes
+ * (assets/files.ts), stacked over the whole button, which keeps their
+ * proportions. Between the onyx and the frame, the stone is lit from within
+ * and its edge glows where the frame meets it; both are masked to the onyx,
+ * so nothing spills past the frame. Until the onyx has loaded, a molten core
+ * stands in.
  */
-export function MoltenFace() {
-  const cut = "1.5rem";
-  const core = "1.05rem";
-  const bezel = "0.95rem";
-  const inner = `calc(${bezel} + 4px)`;
+export function PlaceBetFace({ art }: { art: ArtUrl }) {
+  const onyx = art("placeBetFace");
+  const frame = art("placeBetFrame");
+  if (!onyx)
+    return <Layer clip={shape(chamfer("8cqw", "5cqw"))} paint={MOLTEN} />;
+  const layer =
+    "pointer-events-none absolute inset-0 -z-10 size-full select-none";
+  const onOnyx: CSSProperties = {
+    WebkitMaskImage: `url("${onyx}")`,
+    maskImage: `url("${onyx}")`,
+    WebkitMaskSize: "100% 100%",
+    maskSize: "100% 100%",
+  };
   return (
     <>
-      <Layer clip={shape(chamfer(cut))} paint={c("ink")} />
-      <Layer
-        clip={band(chamfer(cut, "1.5px"), chamfer(cut, "4px"))}
-        paint={STEEL}
-      />
-      <Layer clip={shape(chamfer(cut, "4px"))} paint={OBSIDIAN} />
-      <Layer
-        clip={band(chamfer(core, bezel), chamfer(core, inner))}
-        paint={GOLD}
-      />
-      <Layer clip={shape(chamfer(core, inner))} paint={MOLTEN} />
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 200 60"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute -z-10 text-(color:--game-shine) drop-shadow-[0_0_3px_var(--game-ember-hot)]"
-        style={{
-          inset: inner,
-          width: `calc(100% - 2 * ${inner})`,
-          height: `calc(100% - 2 * ${inner})`,
-          clipPath: shape(chamfer(core)),
-        }}
-        fill="none"
-        stroke="currentColor"
-        strokeOpacity={0.85}
-        strokeWidth={1.4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path
-          vectorEffect="non-scaling-stroke"
-          d="M2 48 L16 40 L24 44 L38 32 L46 35"
+      <Art url={onyx} className={layer} />
+      {ONYX_LIGHT.map(({ paint, blend }) => (
+        <span
+          key={paint}
+          aria-hidden="true"
+          className={layer}
+          style={{ ...onOnyx, background: paint, mixBlendMode: blend }}
         />
-        <path vectorEffect="non-scaling-stroke" d="M24 44 L30 56" />
-        <path
-          vectorEffect="non-scaling-stroke"
-          d="M150 6 L162 15 L158 22 L174 30 L198 26"
+      ))}
+      {/* the frame's lip lights the onyx's edge: its glow, on the onyx alone */}
+      <span aria-hidden="true" className={layer} style={onOnyx}>
+        <Art
+          url={frame}
+          className="absolute inset-0 size-full"
+          style={{ filter: ONYX_RIM }}
         />
-        <path vectorEffect="non-scaling-stroke" d="M162 15 L178 10" />
-        <path vectorEffect="non-scaling-stroke" d="M120 58 L128 49 L140 52" />
-        <path vectorEffect="non-scaling-stroke" d="M58 4 L66 12 L80 9" />
-      </svg>
-      <Runes
-        names={["naudiz", "algiz"]}
-        className="top-[0.55rem] left-[1.1rem] text-[0.7rem]"
-      />
-      <Runes
-        names={["kaunan", "dagaz"]}
-        className="top-[0.55rem] right-[1.1rem] text-[0.7rem]"
-      />
-      <Runes
-        names={["raido", "gebo"]}
-        className="bottom-[0.55rem] left-[1.1rem] text-[0.7rem]"
-      />
-      <Runes
-        names={["gebo", "fehu"]}
-        className="right-[1.1rem] bottom-[0.55rem] text-[0.7rem]"
-      />
+      </span>
+      <Art url={frame} className={layer} />
+      <Art url={art("placeBetRunes")} className={layer} />
     </>
   );
 }
@@ -673,6 +1053,13 @@ export function chip(look: ChipLook, picked = false): CSSProperties {
 export const plateButton =
   "inline-flex min-h-11 items-center justify-center rounded-md px-4 font-display text-sm font-bold tracking-wide text-text uppercase [text-shadow:0_1px_1px_var(--game-ink)] bg-[linear-gradient(180deg,var(--game-stone-hi),var(--game-stone))] shadow-[0_0_0_1px_var(--game-ink),inset_0_0_0_1px_var(--game-steel-low),inset_0_1px_0_var(--game-steel),0_3px_6px_var(--game-ink)] transition enabled:hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-60";
 
+/**
+ * A plate of liquid glass: the stone plate's shape and lettering, in the
+ * boards' glass (with `glass()` and a `Bevel` inside it).
+ */
+export const glassPlate =
+  "relative isolate inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 font-display text-sm font-bold tracking-wide text-text uppercase [text-shadow:0_1px_1px_var(--game-ink)] transition enabled:hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-60";
+
 /** A gold plate: a form's main action. */
 export const goldButton =
   "inline-flex min-h-11 items-center justify-center rounded-md px-4 font-display text-sm font-bold tracking-wide text-(color:--game-gold-deep) uppercase bg-[linear-gradient(180deg,var(--game-gold-light),var(--game-gold)_50%,var(--game-gold-low))] shadow-[0_0_0_1px_var(--game-ink),inset_0_1px_0_var(--game-gold-light),inset_0_-2px_3px_var(--game-gold-deep),0_3px_6px_var(--game-ink)] transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60";
@@ -708,21 +1095,61 @@ const PROPS: readonly { name: ArtName; x: number; y: number; w: number }[] = [
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 
 /**
+ * How far the scene drifts against the cursor, at most, in pixels each way,
+ * and how much it is enlarged so its edges never show while it does.
+ */
+const DRIFT = { x: 14, y: 9, scale: 1.04 };
+
+/**
+ * Drifts the element it is given a little against the cursor while `on`: the
+ * further the cursor is from the window's middle, the further it moves, up
+ * to DRIFT, easing after it. Off, it lies still.
+ */
+function useDrift(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !on) return;
+    let frame = 0;
+    const move = (e: PointerEvent) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const x = (0.5 - e.clientX / window.innerWidth) * 2;
+        const y = (0.5 - e.clientY / window.innerHeight) * 2;
+        el.style.transform = `translate3d(${(x * DRIFT.x).toFixed(1)}px, ${(y * DRIFT.y).toFixed(1)}px, 0) scale(${DRIFT.scale})`;
+      });
+    };
+    el.style.transform = `scale(${DRIFT.scale})`;
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", move);
+      cancelAnimationFrame(frame);
+      el.style.transform = "";
+    };
+  }, [on]);
+  return ref;
+}
+
+/**
  * The scene: the designer's moonlit village, whole, filling the window
  * whatever its shape (cropped at the edges, never stretched), with the
  * mockup's coins and skull on its ground. They are placed on the picture's
  * own grid, so they stay on the same spot of ground at any size. It stays put
- * while the page scrolls, and catches no clicks.
+ * while the page scrolls, and catches no clicks. With `moving`, it drifts a
+ * little against the cursor (the player's setting).
  */
 export function Scene({
   art,
+  moving = false,
   children,
   testId,
 }: {
   art: ArtUrl;
+  moving?: boolean;
   children: ReactNode;
   testId: string;
 }) {
+  const drift = useDrift(moving);
   return (
     <section
       className="relative isolate min-h-dvh w-full font-body text-text"
@@ -733,25 +1160,32 @@ export function Scene({
         className="pointer-events-none fixed inset-0 -z-10 overflow-hidden [container-type:size]"
       >
         <div
-          className="absolute top-1/2 left-1/2 aspect-video w-[max(100cqw,calc(100cqh*16/9))] -translate-x-1/2 -translate-y-1/2"
-          style={{ background: NIGHT }}
+          ref={drift}
+          className="absolute inset-0 transition-transform duration-700 ease-out will-change-transform"
+          data-testid={`${testId}.scene`}
+          data-moving={moving ? "on" : "off"}
         >
-          <Art
-            url={art("scene")}
-            className="absolute inset-0 size-full object-cover select-none"
-          />
-          {PROPS.map(({ name, x, y, w }) => (
+          <div
+            className="absolute top-1/2 left-1/2 aspect-video w-[max(100cqw,calc(100cqh*16/9))] -translate-x-1/2 -translate-y-1/2"
+            style={{ background: NIGHT }}
+          >
             <Art
-              key={name}
-              url={art(name)}
-              className="absolute select-none"
-              style={{
-                left: pct(x, PLATE.w),
-                top: pct(y, PLATE.h),
-                width: pct(w, PLATE.w),
-              }}
+              url={art("scene")}
+              className="absolute inset-0 size-full object-cover select-none"
             />
-          ))}
+            {PROPS.map(({ name, x, y, w }) => (
+              <Art
+                key={name}
+                url={art(name)}
+                className="absolute select-none"
+                style={{
+                  left: pct(x, PLATE.w),
+                  top: pct(y, PLATE.h),
+                  width: pct(w, PLATE.w),
+                }}
+              />
+            ))}
+          </div>
         </div>
       </div>
       {children}

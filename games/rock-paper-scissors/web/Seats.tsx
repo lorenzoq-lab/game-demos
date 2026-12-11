@@ -77,12 +77,14 @@ export function Seats({
           );
         }
         const you = i === yourSeat;
+        // the resident AI goes by the dealer's name, and takes every challenge
+        const name = seat.ai ? t("rock-paper-scissors.ai.name") : seat.name;
         const clickable = !you && onPlayer;
         const content = (
           <>
             <AvatarShape avatar={seat.avatar} size={40} />
             <span className="max-w-full truncate font-display text-sm font-bold text-text [text-shadow:0_1px_2px_var(--game-ink)]">
-              {you ? t("rock-paper-scissors.seat.you") : seat.name}
+              {you ? t("rock-paper-scissors.seat.you") : name}
             </span>
             <span
               className={`text-xs ${
@@ -93,7 +95,9 @@ export function Seats({
             >
               {incomingFrom.includes(i)
                 ? t("rock-paper-scissors.seat.challengedYou")
-                : t(`rock-paper-scissors.status.${seat.status}`)}
+                : seat.ai
+                  ? t("rock-paper-scissors.status.resident")
+                  : t(`rock-paper-scissors.status.${seat.status}`)}
             </span>
           </>
         );
@@ -119,7 +123,7 @@ export function Seats({
                 type="button"
                 onClick={() => onPlayer(i)}
                 aria-label={t("rock-paper-scissors.player.open", {
-                  name: seat.name,
+                  name,
                 })}
                 aria-describedby={
                   seat.stake !== null ? `rps-seat-${i}-stake` : undefined

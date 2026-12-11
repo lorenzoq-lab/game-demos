@@ -1,8 +1,8 @@
 // Bato Bato Pick's look (the rock-paper-scissors game's default skin), sampled
 // from its design: a moonlit forest night, smoked liquid glass in steel bevels,
 // obsidian plaques with ember cracks, gold engraved lettering, red, gold and
-// steel outcome badges, embossed chips and a molten Place Bet. Its colour
-// slots paint everything the panel draws in CSS (web/look.tsx); the pictures
+// steel outcome badges, embossed chips and the glow in the Place Bet's onyx.
+// Its colour slots paint everything the panel draws in CSS (web/look.tsx); the pictures
 // are the game's files (assets/files.ts). It sets every colour, so the game
 // looks the same in the site's light and dark modes. The display face is
 // Cinzel, which the site loads; the body is the system's book serif.
@@ -56,6 +56,9 @@ export const defaultSkin = defineSkin({
     "ember-deep": "#7a2405",
     molten: "#d9822e",
     "molten-deep": "#5f2203",
+    timer: "#ff8a00",
+    "timer-hot": "#ffbb01",
+    "timer-shine": "#feca01",
     win: "#d9b86a",
     "win-deep": "#7e581e",
     lose: "#b3334a",
