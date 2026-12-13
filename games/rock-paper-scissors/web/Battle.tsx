@@ -487,6 +487,7 @@ export function Arena({
         <TimerBar
           art={art}
           left={timeLeft}
+          lit={game?.phase === "in_round"}
           aria-live="polite"
           className={`-mb-1 w-[min(100%,44rem)] text-center ${onFuse}`}
           data-testid="rock-paper-scissors.status"

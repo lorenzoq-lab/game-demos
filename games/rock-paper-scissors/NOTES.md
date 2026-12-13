@@ -117,7 +117,7 @@ Manananggal (papel) and the Aswang (gunting); the rules and the code's names are
   touch so (90%). Ember particles drawn in CSS (glowing sparks in the timer's colours) rise off it and fade as they
   climb: a quick stream off the burning edge while it burns, and a sparse, slow drift off the gold; at the user's
   request, and still for those who ask for reduced motion. (First, at the user's request, it burnt from both ends, with
-  the embers on its edges.) It is full whenever no round is counting down. It replaced the drawn steel tab at the user's request.
+  the embers on its edges.) It is full between a match's rounds. When no match is running (before one, or once it has ended), the gold and all its light fade out over 0.7 seconds, leaving the bar grey liquid glass, and fade back in when a match starts (at the user's request, 2026-12-11). It replaced the drawn steel tab at the user's request.
 - **The lettering** is Cinzel, which the site already loads, for titles, names, buttons and badges, and the system's
   book serif (Palatino) for the rest.
 - **Amounts** are chips, not the mockup's dollars: the repo plays for chips only. The balance shows the amount alone,

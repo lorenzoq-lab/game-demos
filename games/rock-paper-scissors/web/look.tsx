@@ -652,19 +652,24 @@ function EmberField({
  * floating at both ends. As the time `left` (1 full, 0 none) runs out, the
  * fill burns down from the right towards its left end, cut straight across
  * by the designer's burning edge, which flickers; the right-hand motes drift
- * about the edge as it goes. It stays full when no round is counting down. The
- * frame's ends keep their shape and its middle stretches, so the bar fits any
- * width; its height is --bar-h.
+ * about the edge as it goes. It stays full between a match's rounds. Unless
+ * `lit` (a match is running), the gold and all its light fade out, leaving
+ * the bar grey liquid glass, and fade back in when a match starts. The frame's
+ * ends keep their shape and its middle stretches, so the bar fits any width;
+ * its height is --bar-h.
  */
 export function TimerBar({
   art,
   left,
+  lit = true,
   children,
   className = "",
   ...rest
 }: HTMLAttributes<HTMLDivElement> & {
   art: ArtUrl;
   left: number;
+  /** A match is running: the gold shows. */
+  lit?: boolean;
   children: ReactNode;
 }) {
   const u = (n: number) => `calc(var(--bar-h) * ${(n / TIMER.h).toFixed(4)})`;
@@ -673,14 +678,15 @@ export function TimerBar({
   const hexagon = `polygon(${c0} 0, calc(100% - ${c0}) 0, 100% 50%, calc(100% - ${c0}) 100%, ${c0} 100%, 0 50%)`;
   // the fill's width, in the bar's: how far the burnt part reaches in
   const fillWidth = `(100% - 2 * ${u(TIMER.fillX)})`;
-  const out = fraction <= 0;
+  const out = fraction <= 0 || !lit;
   // the edge shows only while the fill is cut: not full, not gone
-  const burning = fraction > 0 && fraction < 0.995;
+  const burning = lit && fraction > 0 && fraction < 0.995;
   const frame = art("timerFrame");
   const cracks = art("timerCracks");
   const edge = art("timerEdge");
   const run =
-    "transition-[clip-path,left,right,opacity] duration-300 ease-linear";
+    // the burn follows the clock; the gold fades in and out more slowly
+    "transition-[clip-path,left,right,opacity] [transition-duration:300ms,300ms,300ms,700ms] ease-linear";
   // screened, so the light shows over the gold as well as the groove
   const glow = "pointer-events-none absolute -z-10 mix-blend-screen";
   return (
@@ -688,6 +694,7 @@ export function TimerBar({
       className={`relative isolate flex h-(--bar-h) items-center justify-center [--bar-h:3.25rem] sm:[--bar-h:3.75rem] ${className}`}
       style={{ paddingInline: u(TIMER.cap / 2) }}
       data-left={fraction.toFixed(2)}
+      data-lit={lit ? "on" : "off"}
       {...rest}
     >
       <style>{TIMER_MOTION}</style>

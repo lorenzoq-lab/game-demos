@@ -453,9 +453,12 @@ describe("a match", () => {
     cleanup();
     renderPanel(view({ yourGame: inRound() }), { now: 500 });
     expect(timer().dataset.left).toBe("1.00");
+    expect(timer().dataset.lit).toBe("on");
     cleanup();
+    // no match running: the gold fades out
     renderPanel(view());
     expect(timer().dataset.left).toBe("1.00");
+    expect(timer().dataset.lit).toBe("off");
   });
 
   it("sends the card a player picks", () => {
