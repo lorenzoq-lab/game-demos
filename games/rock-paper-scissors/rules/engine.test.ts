@@ -17,7 +17,7 @@ import {
   type RpsState,
 } from "./engine";
 import { MATCH_INTRO_MS } from "./match";
-import { CHALLENGE_TTL_MS, kindOf, TABLES } from "./tables";
+import { CHALLENGE_TTL_MS, kindOf, tableFor, TABLES, tierOf } from "./tables";
 import { sequenceRng } from "./test-rng";
 
 const QUICK = "rock-paper-scissors-quick-1";
@@ -103,6 +103,41 @@ describe("tables", () => {
     expect(createState(QUICK).seats).toHaveLength(16);
     expect(createState(LOBBY).seats).toHaveLength(8);
     expect(createState(AI).seats).toHaveLength(1);
+  });
+
+  it("stand in the five tiers, each past the village in its skin", () => {
+    expect(tierOf(QUICK)).toBe("forest");
+    const sea = TABLES.filter(({ id }) => tierOf(id) === "water");
+    expect(sea.map(({ id }) => kindOf(id)).sort()).toEqual([
+      "ai",
+      "lobby",
+      "quick",
+    ]);
+    for (const table of sea) expect(table.skin).toBe("deep-waters");
+    expect(tableFor("water", "lobby")).toBe(
+      "rock-paper-scissors-lobby-water-1"
+    );
+    expect(tableFor("forest", "ai")).toBe("rock-paper-scissors-ai-1");
+    const hexes = TABLES.filter(({ id }) => tierOf(id) === "hex");
+    expect(hexes.map(({ id }) => kindOf(id)).sort()).toEqual([
+      "ai",
+      "lobby",
+      "quick",
+    ]);
+    for (const table of hexes) expect(table.skin).toBe("nightmares-hexes");
+    expect(tableFor("hex", "quick")).toBe("rock-paper-scissors-quick-hex-1");
+    const jungle = TABLES.filter(({ id }) => tierOf(id) === "visayan");
+    expect(jungle).toHaveLength(3);
+    for (const table of jungle) expect(table.skin).toBe("visayan-terrors");
+    expect(tableFor("visayan", "ai")).toBe("rock-paper-scissors-ai-visayan-1");
+    expect(TABLES.filter(({ id }) => tierOf(id) === "pantheon")).toHaveLength(
+      3
+    );
+    expect(tableFor("pantheon", "quick")).toBe(
+      "rock-paper-scissors-quick-pantheon-1"
+    );
+    // the game's page still joins the village's quick match first
+    expect(TABLES[0]!.id).toBe(QUICK);
   });
 });
 

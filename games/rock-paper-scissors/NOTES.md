@@ -136,7 +136,84 @@ Manananggal (papel) and the Aswang (gunting); the rules and the code's names are
   the ground cut from the mockup, which looked patched; those cuts (`scene-*.webp`) stay in the sources, unused.
 - **Before it:** the Elements Duel look (fire, water and grass; its 15 files stay in `assets/src/art/` and
   `assets/src/source/`, unused), and an unfinished casino re-skin that was dropped, kept outside the repo in the
-  prototype's `archive/aswang-bawang-tikbalang`. Every table has the one look; there are no other skins.
+  prototype's `archive/aswang-bawang-tikbalang`.
+
+## The Deep Waters look
+
+- **Deep Waters** (2026-12-14, at the user's request; `skins/deep-waters.ts`): the duel under the sea, after the
+  designer's Deep Waters cards (Karagatan). It is a skin, so the layout and the rules are the village's: the Bakunawa
+  plays bato, the Sirena papel and the Siyokoy gunting, named in the skin's wording (the cards, the hands' notes, the
+  brand's cast and tagline, the payouts' cycle). The glass is deep navy in slate-teal frames, the lettering stays
+  gold, and what burned in the village (the embers, the Place Bet's onyx, the timer's fuse) glows cyan.
+- **Its pictures** (`assets/files.ts`, `DEEP_WATERS`; swapped in for the village's by the skin) are cut by
+  `assets/src/deep-waters/source/cut.cjs.txt` from the designer's two pictures beside it: the underwater background
+  (2830x1440, its middle cropped to 16:9) and the three cards. The cards' paintings are tall and the fighters' strips
+  wide, so each strip keeps a band across its painting sharp on the left and fills the right, under the hand badge,
+  with the painting blurred. The heads are circles cut from the paintings. The card backs, VS, the plaque's cracks,
+  the Place Bet's onyx, the timer's cracks, edge and motes and the candles are the village's, turned from ember to
+  cyan (only their bright, warm, saturated pixels, so bronze and stone stay).
+- **The backgrounds are each tier's, not the skin's** (2026-12-14, at the user's request): the panel draws the
+  village's or the sea's (`scene`, `sceneSea`, both preloaded on every table) by the tier it shows, so Roster Select
+  can show the selected roster's background at any table, fading from one to the other as the player selects, and
+  the table's own once they're in. The village's coins and skull stand only on the village's ground; the sea floor
+  has its own chests and coins. Both backgrounds load at every table (about 530 KB together).
+- **Roster Select** draws each creature by its own 4:5 portrait (`roster-*.webp`) and names it by its own key, so a
+  skin that swaps the fighters leaves the roster alone.
+- **Its tables** (2026-12-14, at the user's request; `rules/tables.ts`): one of each kind, in the skin, with `water`
+  in their ids (`rock-paper-scissors-quick-water-1`, `-lobby-water-1`, `-ai-water-1`). They play exactly as the
+  village's: the stake ranges on Roster Select are still labels. The hub still joins the village's quick match first.
+- **Getting there:** Roster Select knows the tier of the table it is at from its id (`tierOf`), and comes with it
+  selected. Locking that tier in opens its seat page as before; locking the other asks the host to open that tier's
+  table of the same kind (`tableFor`, through `PanelProps.openTable`, a framework change of its own:
+  `framework/panel-open-table`). The table chosen is kept in the tab's session storage over the move, so the player
+  goes straight to its seat page there, once; a reload there starts on the roster again. Where a host can't move the
+  player (no `openTable`, as in VCW until it takes the change), the other tier shows as coming soon.
+
+- **Lock Selection & Enter burns in the selected roster's glow** (2026-12-14, at the user's request): the button is
+  the Place Bet's, so it takes the selected tier's onyx and colours as the background does. Each tier's Place Bet onyx
+  (`placeBetFace`, `placeBetFaceSea`, `placeBetFaceHex`) is drawn by tier, not swapped by its skin, and each tier's
+  glow (ember and molten) is one list, `skins/glows.ts`: its skin sets it as its own slots, and the default skin sets
+  every tier's as `<tier>-ember`, `<tier>-molten` and so on, which the button takes in place of the table's.
+
+## The Nightmares & Hexes look
+
+- **Nightmares & Hexes** (2026-12-14, at the user's request; `skins/nightmares-hexes.ts`): the duel under a blood
+  moon, after the designer's Nightmares & Hexes cards (Kadiliman), made as Deep Waters was. The Sarangay plays bato,
+  the Batibat papel and the Sigbin gunting, named in the skin's wording. The glass is a bruised plum in slate-violet
+  frames, the lettering stays gold, and what burned in the village glows the moon's crimson.
+- **Its pictures** (`NIGHTMARES_HEXES`, swapped in for the village's by the skin; `sceneHex`, its background, drawn by
+  tier) are cut by `assets/src/nightmares-hexes/source/cut.cjs.txt` (Deep Waters' script with this tier's crops
+  and hue) from the designer's background (2000x1125, used whole) and cards. The village's glowing pieces turn from
+  ember orange to crimson.
+- **Its tables:** one of each kind with `hex` in their ids (`rock-paper-scissors-quick-hex-1`, `-lobby-hex-1`,
+  `-ai-hex-1`), in the skin, playing the village's rules; its roster card opens them as Deep Waters' does.
+  `files.ts` now builds each tier's swaps from one list (`inPlaceOfVillage`), and `rules/tables.ts` its tables.
+
+## The Visayan Terrors look
+
+- **Visayan Terrors** (2026-12-14, at the user's request; `skins/visayan-terrors.ts`): the duel in the jungle, after
+  the designer's Visayan Terrors cards (Kabisayaan), made as the other two. The Bungisngis plays bato, the
+  Mangkukulam papel and the Wakwak gunting. The glass is a dark hardwood in bronze-brown frames, as the cards are, the
+  lettering stays gold, and what burned in the village glows emerald (the jungle's fireflies, the Mangkukulam's
+  charms). Its pictures (`VISAYAN_TERRORS`, `sceneVisayan`, `placeBetFaceVisayan`) are cut by
+  `assets/src/visayan-terrors/source/cut.cjs.txt` from the designer's jungle (2000x1125, whole) and cards; its
+  glow is in `skins/glows.ts`; its tables have `visayan` in their ids. Every roster is open now: none is coming
+  soon.
+- **Preloading:** every table now loads all five backgrounds and onyxes, so Roster Select can show any (about
+  1.5 MB of the game's 3.1 MB of art). Loading the other tiers' after the first screen would trim a table's first load.
+
+## The Visayan Pantheon look
+
+- **Visayan Pantheon** (2026-12-14, at the user's request; `skins/visayan-pantheon.ts`): a fifth roster, the gods,
+  after the designer's Visayan Pantheon cards (Kaptan's Court), made as the others. Kaptan plays bato, Magwayen papel
+  and Sidapa gunting. The glass is storm slate in silvered frames, the lettering stays gold, and what burned in the
+  village glows the storm's violet (Sidapa's spirit fires in the background). Its pictures (`VISAYAN_PANTHEON`,
+  `scenePantheon`, `placeBetFacePantheon`) are cut by `assets/src/visayan-pantheon/source/cut.cjs.txt` from the
+  designer's stormy coast (2000x1125, whole) and cards; its tables have `pantheon` in their ids.
+- **On Roster Select** it is framed like the others, in its own slate (`pantheon`, `pantheon-deep`), not the
+  mockup's gold (at the user's word), and labelled "Kaptan's Court · 6,000+": no upper limit
+  (`roster.stakes.over`; `max` is null). Four rosters to a row at most, the short last row centred, so the gods
+  stand alone, centred, under the other four on a wide screen.
 
 ## New at the table
 
@@ -156,10 +233,12 @@ Manananggal (papel) and the Aswang (gunting); the rules and the code's names are
   first on picking the game from the hub, after the designer's roster mockup (eight tables in two rows; the target is
   four, the top row of creatures). Forest & Shadows (Baryo Night) is today's table, with today's trio (Tikbalang
   bato, Manananggal papel, Aswang gunting) and portraits; Deep Waters, Nightmares & Hexes and Visayan Terrors are
-  shown as coming soon, each creature's initial standing in for its portrait (the mockup's pictures are too small to
-  cut). Each table's stake range is the mockup's, in chips, as a label only: the rules don't use it yet. Sort by
-  stakes and the filter (all or open) work; the tabs and the pager show the mockup's, with one page. Lock Selection
-  & Enter opens the seat page of the table the hub joined, and Tables goes back. It lives in the panel, so the hub
+  shown as coming soon, Deep Waters with its trio's portraits (the Deep Waters look), the last two with each
+  creature's initial standing in for its portrait (the mockup's pictures are too small to cut). Each table's stake range is the mockup's, in chips, as a label only: the rules don't use it yet. Sort by
+  stakes and the filter (all or open) work; the tabs and the pager show the mockup's, with one page. Deep Waters has
+  opened since (the Deep Waters look, above). Lock Selection
+  & Enter opens the seat page of the table the hub joined, and Rosters goes back (named Tables until 2026-12-14; the
+  first tab reads All rosters). It lives in the panel, so the hub
   and its routing are unchanged, and it shows again on a reload unless the visitor is seated. Each table's frame
   colour is a skin slot (`forest`, `water`, `hex`, `visayan`, each with `-deep`).
 - **Sounds** (2026-12-14, at the user's request; `web/sound.ts`): made in the browser with the Web Audio API, not
@@ -230,10 +309,49 @@ Manananggal (papel) and the Aswang (gunting); the rules and the code's names are
   won wasn't played (the tests cover its cue), and the Sound switch was tried in the tests only. Not tried on a phone,
   or in Safari.
 
+- With Deep Waters (2026-12-14), on the dev server with `?skin=deep-waters` at 1440 wide and on a phone (375 wide):
+  Roster Select, the seat page, a guest seat at the AI table, a bet placed and a round played to a tie (the Sirena
+  face up, the cyan timer, both heads in Game History). Every picture loaded and no media key was missed. The
+  village's look was checked unchanged. No match was played to its end in it, and no lobby or quick match.
+
+- With Deep Waters' tables (2026-12-14), on the dev server at 1440 wide: from `/rock-paper-scissors` (the
+  village's quick match), Deep Waters locked in went to `rock-paper-scissors-quick-water-1`, straight to its seat page
+  in the sea's look; Tables back showed Deep Waters selected, and Forest & Shadows locked in went back to
+  `rock-paper-scissors-quick-1`'s seat page. The AI table in the sea opened on the roster with Deep Waters selected.
+  No seat was taken there; the rounds were played at the AI table earlier, with `?skin=`. Not tried on a phone.
+
+- With the backgrounds by tier (2026-12-14), on the dev server at 1440 wide, at the village's quick match: Deep Waters
+  selected faded the sea in behind the roster, Forest & Shadows selected faded the village back (seen by the layers'
+  opacity: the pane was hidden, so its screenshots lagged), and the Rosters button and All rosters (4) showed. The
+  fade's motion itself wasn't watched.
+
+- With Nightmares & Hexes (2026-12-14), on the dev server at about 1150 wide: from the village's AI table, its roster
+  card selected faded the blood-moon hamlet in behind the roster, and locking it in went to
+  `rock-paper-scissors-ai-hex-1`'s seat page in its look. In a second tab, a guest seat at
+  `rock-paper-scissors-quick-hex-1`: the arena, the trio's cards, the crimson Place Bet and timer bar's frame, the
+  candles and the payouts' heads drawn; no media key missed, no console errors. No round was played in it.
+
+- With Lock Selection in each roster's glow (2026-12-14), on the dev server at the village's first lobby: Deep Waters
+  selected turned it to the sea's teal onyx in cyan, Nightmares & Hexes to the crimson one; the tests check the village's too. The
+  Place Bet at a table, now told its tier, wasn't looked at again in the browser.
+
+- With Visayan Terrors (2026-12-14), on the dev server at about 1150 wide: from the village's quick match, its
+  roster card selected faded the jungle in and lit Lock Selection emerald, with no roster coming soon; locking it in
+  went to `rock-paper-scissors-quick-visayan-1`, where a guest seat showed the arena, the emerald card backs and VS,
+  the trio's cards and "Duel of the wilds". No media key missed; the seat was left. No round was played in it.
+
+- With Visayan Pantheon (2026-12-14), on the dev server at 1440 wide: Roster Select showed five rosters, the gods
+  centred below, "Kaptan's Court · 6,000+"; selecting it faded the stormy coast in and lit Lock Selection violet;
+  locking it in went to `rock-paper-scissors-ai-pantheon-1`, where a guest seat, a 100-chip bet and Kaptan played
+  a round to a tie (Kaptan face up, the violet timer, both heads in Game History). No media key missed. The match
+  was left to run out by its missed rounds.
+
 ## Left to do
 
-- Roster Select's other three tables: their trios' portraits from the designer, and real stake tables (each its own
-  seats and stake range in the rules, `rules/tables.ts`), then Lock Selection & Enter going to the chosen one.
+- The roster mockup's "x1.5" beside Karagatan is left out: it would be a rule. With it, each tier's own stakes.
+- Real stakes for each tier (each its own stake range in the rules, `rules/tables.ts`). The mockup's multipliers
+  (Karagatan "x1.5", Kadiliman "x2.0", Kabisayaan "x2.5", Kaptan's Court "x5.0") are left out: they would be rules.
+- Load the other tiers' backgrounds and onyxes after the table's first screen, not with it.
 
 - Art: the designer's sources at twice the mockup's size would sharpen the portraits, the card backs and VS, and the
   background is a little soft on screens wider than its 2000 pixels; the avatars are still simple shapes.

@@ -13,7 +13,10 @@ its tests with it. The maths are demo values: the game is a fair contest with no
 
 ## 2. Mechanics
 
-1. **Taking a seat.** A visitor first sees the table's seat page. They click an empty seat and sign up as a guest: "Play as guest" gives them a random name
+1. **Taking a seat.** A visitor first sees Roster Select, the tables' tiers: Forest & Shadows (the village),
+   Deep Waters (the sea), Nightmares & Hexes (a cursed hamlet), Visayan Terrors (the jungle) and Visayan Pantheon (the gods)
+   play the same game in five looks, and locking one in opens its table of the same kind. Then
+   they see the table's seat page. They click an empty seat and sign up as a guest: "Play as guest" gives them a random name
    and avatar (either can be changed), and "Sign up (guest account)" seats them with it. The name and avatar belong
    to the table, kept while the player is seated; nothing is taken to sit. The game opens once they're seated.
 2. **Quick match.** A seated player joins the queue at one of its stakes, putting the stake in at once
@@ -51,7 +54,9 @@ from, which follows the same rule.
 ## 3. Bets, limits and tables
 
 Quick matches are at the queue's stakes and three hearts; challenges are at any stake and hearts within the limits, the
-same for both players; AI matches take any wager within its limits. Every match plays to the same clock.
+same for both players; AI matches take any wager within its limits. Every match plays to the same clock. The other
+four tiers' tables (one of each kind, each in its tier's skin) play exactly as the village's: the stake ranges Roster Select shows
+are labels for now.
 
 <!-- figures:limits -->
 
@@ -72,14 +77,26 @@ same for both players; AI matches take any wager within its limits. Every match 
 | Missed rounds in a row that forfeit | 3                                   | `AFK_AUTO_PICK_LIMIT`                              |
 | The AI picks after                  | 1.2 s                               | `AI_THINK_MS`                                      |
 
-| Table                         | Plays                            | Skin    | Seats |
-| ----------------------------- | -------------------------------- | ------- | ----: |
-| `rock-paper-scissors-quick-1` | quick match (queues, challenges) | default |    16 |
-| `rock-paper-scissors-lobby-1` | lobby (challenges)               | default |     8 |
-| `rock-paper-scissors-lobby-2` | lobby (challenges)               | default |     8 |
-| `rock-paper-scissors-lobby-3` | lobby (challenges)               | default |     8 |
-| `rock-paper-scissors-ai-1`    | against the AI                   | default |     1 |
-| `rock-paper-scissors-ai-2`    | against the AI                   | default |     1 |
+| Table                                  | Plays                            | Skin             | Seats |
+| -------------------------------------- | -------------------------------- | ---------------- | ----: |
+| `rock-paper-scissors-quick-1`          | quick match (queues, challenges) | default          |    16 |
+| `rock-paper-scissors-lobby-1`          | lobby (challenges)               | default          |     8 |
+| `rock-paper-scissors-lobby-2`          | lobby (challenges)               | default          |     8 |
+| `rock-paper-scissors-lobby-3`          | lobby (challenges)               | default          |     8 |
+| `rock-paper-scissors-ai-1`             | against the AI                   | default          |     1 |
+| `rock-paper-scissors-ai-2`             | against the AI                   | default          |     1 |
+| `rock-paper-scissors-quick-water-1`    | quick match (queues, challenges) | deep-waters      |    16 |
+| `rock-paper-scissors-lobby-water-1`    | lobby (challenges)               | deep-waters      |     8 |
+| `rock-paper-scissors-ai-water-1`       | against the AI                   | deep-waters      |     1 |
+| `rock-paper-scissors-quick-hex-1`      | quick match (queues, challenges) | nightmares-hexes |    16 |
+| `rock-paper-scissors-lobby-hex-1`      | lobby (challenges)               | nightmares-hexes |     8 |
+| `rock-paper-scissors-ai-hex-1`         | against the AI                   | nightmares-hexes |     1 |
+| `rock-paper-scissors-quick-visayan-1`  | quick match (queues, challenges) | visayan-terrors  |    16 |
+| `rock-paper-scissors-lobby-visayan-1`  | lobby (challenges)               | visayan-terrors  |     8 |
+| `rock-paper-scissors-ai-visayan-1`     | against the AI                   | visayan-terrors  |     1 |
+| `rock-paper-scissors-quick-pantheon-1` | quick match (queues, challenges) | visayan-pantheon |    16 |
+| `rock-paper-scissors-lobby-pantheon-1` | lobby (challenges)               | visayan-pantheon |     8 |
+| `rock-paper-scissors-ai-pantheon-1`    | against the AI                   | visayan-pantheon |     1 |
 
 <!-- /figures:limits -->
 

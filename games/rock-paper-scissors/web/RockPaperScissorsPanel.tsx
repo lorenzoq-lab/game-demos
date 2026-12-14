@@ -9,9 +9,12 @@
 // through the players' cards. Gets everything from its host (PanelProps),
 // draws the design's pictures by key and the rest in CSS with the skin's
 // colours, and plays the game's sounds (sound.ts) unless they're turned off.
+// Locking in Roster Select's other tier asks the host to open that tier's
+// table (PanelProps.openTable), where the player then goes straight on.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { PanelProps } from "@game-demos/shared/panel";
 import type { Profile } from "../rules/engine";
+import { isTier, tableFor, tierOf, type Tier } from "../rules/tables";
 import type { RockPaperScissorsView } from "../rules/view";
 import {
   amount,
@@ -35,7 +38,7 @@ import {
 } from "./Challenges";
 import { GuestSignUp } from "./GuestSignUp";
 import { Bevel, glass, Glass, glassPlate, Plaque, Ribbon, Scene } from "./look";
-import { RosterSelect } from "./RosterSelect";
+import { RosterSelect, type RosterTable } from "./RosterSelect";
 import { Seats } from "./Seats";
 import { Settings, useMovingBackground, useSound } from "./Settings";
 import { buttonCue, playCue, useGameSounds, type Cue } from "./sound";
@@ -95,6 +98,34 @@ function hintFor(view: RockPaperScissorsView, t: T): string {
   return t("rock-paper-scissors.challenge.hint");
 }
 
+/** Where a player chose to go from Roster Select, kept over the move there. */
+const ARRIVAL_KEY = "rock-paper-scissors.arriving";
+
+function markArrival(tableId: string): void {
+  try {
+    sessionStorage.setItem(ARRIVAL_KEY, tableId);
+  } catch {
+    // Storage off: they choose again there.
+  }
+}
+
+/** The player chose this table from another; they go straight on. */
+function arrivingAt(tableId: string): boolean {
+  try {
+    return sessionStorage.getItem(ARRIVAL_KEY) === tableId;
+  } catch {
+    return false;
+  }
+}
+
+function forgetArrival(): void {
+  try {
+    sessionStorage.removeItem(ARRIVAL_KEY);
+  } catch {
+    // Storage off: nothing kept.
+  }
+}
+
 export function RockPaperScissorsPanel({
   view,
   balance,
@@ -103,6 +134,7 @@ export function RockPaperScissorsPanel({
   serverNow,
   t,
   assets,
+  openTable,
 }: PanelProps<RockPaperScissorsView>) {
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
@@ -133,9 +165,24 @@ export function RockPaperScissorsPanel({
     if (button && !button.disabled) play(buttonCue(button.dataset.sound));
   };
 
-  // Roster Select comes first, unless the visitor is already seated here.
-  const [entered, setEntered] = useState(false);
+  // Roster Select comes first, unless the visitor is already seated here or
+  // has just chosen this table in it, at another.
+  const tier = tierOf(view.id);
+  const [entered, setEntered] = useState(() => arrivingAt(view.id));
+  useEffect(() => forgetArrival(), []);
   const roster = !seated && !entered;
+  // The tier selected on Roster Select, whose background shows while it's open.
+  const [picked, setPicked] = useState<RosterTable["id"]>(tier);
+  const shownTier: Tier = !roster ? tier : isTier(picked) ? picked : "forest";
+  const enter = (chosen: Tier) => {
+    if (chosen === tier || !openTable) {
+      setEntered(true);
+      return;
+    }
+    const next = tableFor(chosen, view.kind);
+    markArrival(next);
+    openTable(next);
+  };
 
   const send: Send = async (action) => {
     setBusy(true);
@@ -158,7 +205,12 @@ export function RockPaperScissorsPanel({
 
   return (
     <div className="contents" onClickCapture={onClickCapture}>
-      <Scene art={art} moving={moving} testId="rock-paper-scissors.panel">
+      <Scene
+        art={art}
+        tier={shownTier}
+        moving={moving}
+        testId="rock-paper-scissors.panel"
+      >
         <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-4 p-3 sm:p-5">
           <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 lg:grid-cols-[1fr_2.3fr_1fr]">
             {balance !== null ? (
@@ -330,6 +382,7 @@ export function RockPaperScissorsPanel({
                   busy={busy}
                   send={send}
                   art={art}
+                  tier={tier}
                   t={t}
                 />
               ) : null}
@@ -373,7 +426,15 @@ export function RockPaperScissorsPanel({
               )}
             </>
           ) : roster ? (
-            <RosterSelect onEnter={() => setEntered(true)} art={art} t={t} />
+            <RosterSelect
+              current={tier}
+              canTravel={openTable !== undefined}
+              selected={picked}
+              onSelect={setPicked}
+              onEnter={enter}
+              art={art}
+              t={t}
+            />
           ) : (
             <SeatPage
               view={view}

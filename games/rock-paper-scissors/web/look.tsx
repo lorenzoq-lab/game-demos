@@ -14,6 +14,8 @@ import {
   type ReactNode,
 } from "react";
 import type { ArtName } from "../assets/files";
+import type { Tier } from "../rules/tables";
+import { GLOW_SLOTS } from "../skins/glows";
 import { Art, type ArtUrl } from "./art";
 
 /** A colour slot's CSS variable. */
@@ -909,8 +911,27 @@ export function StoneBar({
  * so nothing spills past the frame. Until the onyx has loaded, a molten core
  * stands in.
  */
-export function PlaceBetFace({ art }: { art: ArtUrl }) {
-  const onyx = art("placeBetFace");
+/** Each tier's Place Bet onyx (the frame and runes are the same bronze). */
+const ONYX: Readonly<Record<Tier, ArtName>> = {
+  forest: "placeBetFace",
+  water: "placeBetFaceSea",
+  hex: "placeBetFaceHex",
+  visayan: "placeBetFaceVisayan",
+  pantheon: "placeBetFacePantheon",
+};
+
+/**
+ * A tier's glow on an element and what it holds: its ember and molten slots
+ * (skins/glows.ts) in place of the table's own, so a button can burn in
+ * another tier's colours.
+ */
+export const tierGlow = (tier: Tier): CSSProperties =>
+  Object.fromEntries(
+    GLOW_SLOTS.map((slot) => [`--game-${slot}`, c(`${tier}-${slot}`)])
+  ) as CSSProperties;
+
+export function PlaceBetFace({ art, tier }: { art: ArtUrl; tier: Tier }) {
+  const onyx = art(ONYX[tier]);
   const frame = art("placeBetFrame");
   if (!onyx)
     return <Layer clip={shape(chamfer("8cqw", "5cqw"))} paint={MOLTEN} />;
@@ -1099,6 +1120,20 @@ const PROPS: readonly { name: ArtName; x: number; y: number; w: number }[] = [
   { name: "propsRight", x: 1656, y: 736, w: 344 },
 ];
 
+/**
+ * Each tier's background, with what stands on its ground: the village's
+ * coins and skull; the sea floor has its own. Both are the game's own
+ * pictures, not a skin's, so Roster Select can show either at any table.
+ */
+const SCENES: Readonly<Record<Tier, { scene: ArtName; props: typeof PROPS }>> =
+  {
+    forest: { scene: "scene", props: PROPS },
+    water: { scene: "sceneSea", props: [] },
+    hex: { scene: "sceneHex", props: [] },
+    visayan: { scene: "sceneVisayan", props: [] },
+    pantheon: { scene: "scenePantheon", props: [] },
+  };
+
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 
 /**
@@ -1138,20 +1173,24 @@ function useDrift(on: boolean) {
 }
 
 /**
- * The scene: the designer's moonlit village, whole, filling the window
- * whatever its shape (cropped at the edges, never stretched), with the
- * mockup's coins and skull on its ground. They are placed on the picture's
+ * The scene: a tier's background (the designer's moonlit village, the
+ * sea's sunken ruins or the blood-moon hamlet), whole, filling the window whatever its shape (cropped
+ * at the edges, never stretched), with the village's coins and skull on its
+ * ground. Changing `tier` fades one into the other. They are placed on the picture's
  * own grid, so they stay on the same spot of ground at any size. It stays put
  * while the page scrolls, and catches no clicks. With `moving`, it drifts a
  * little against the cursor (the player's setting).
  */
 export function Scene({
   art,
+  tier,
   moving = false,
   children,
   testId,
 }: {
   art: ArtUrl;
+  /** The tier whose background shows. */
+  tier: Tier;
   moving?: boolean;
   children: ReactNode;
   testId: string;
@@ -1176,21 +1215,32 @@ export function Scene({
             className="absolute top-1/2 left-1/2 aspect-video w-[max(100cqw,calc(100cqh*16/9))] -translate-x-1/2 -translate-y-1/2"
             style={{ background: NIGHT }}
           >
-            <Art
-              url={art("scene")}
-              className="absolute inset-0 size-full object-cover select-none"
-            />
-            {PROPS.map(({ name, x, y, w }) => (
-              <Art
+            {(Object.keys(SCENES) as Tier[]).map((name) => (
+              <div
                 key={name}
-                url={art(name)}
-                className="absolute select-none"
-                style={{
-                  left: pct(x, PLATE.w),
-                  top: pct(y, PLATE.h),
-                  width: pct(w, PLATE.w),
-                }}
-              />
+                className={`absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none ${
+                  name === tier ? "opacity-100" : "opacity-0"
+                }`}
+                data-testid={`${testId}.scene.${name}`}
+                data-shown={name === tier ? "yes" : "no"}
+              >
+                <Art
+                  url={art(SCENES[name].scene)}
+                  className="absolute inset-0 size-full object-cover select-none"
+                />
+                {SCENES[name].props.map(({ name: prop, x, y, w }) => (
+                  <Art
+                    key={prop}
+                    url={art(prop)}
+                    className="absolute select-none"
+                    style={{
+                      left: pct(x, PLATE.w),
+                      top: pct(y, PLATE.h),
+                      width: pct(w, PLATE.w),
+                    }}
+                  />
+                ))}
+              </div>
             ))}
           </div>
         </div>

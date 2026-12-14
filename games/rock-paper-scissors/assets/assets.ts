@@ -9,6 +9,7 @@ import { rockPaperScissorsAssetKeys } from "./keys";
 export const rockPaperScissorsAssets: GameAssets = {
   keys: rockPaperScissorsAssetKeys,
   lock,
-  // all of it is on the first screen: the background, the cards and the fighters
+  // all of it is on the first screen: the background, the cards and the
+  // fighters; a skin's pictures (DEEP_WATERS) load in their place, by its swaps
   preload: Object.values(ART),
 };

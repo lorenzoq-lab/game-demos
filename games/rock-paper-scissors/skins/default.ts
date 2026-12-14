@@ -7,6 +7,7 @@
 // looks the same in the site's light and dark modes. The display face is
 // Cinzel, which the site loads; the body is the system's book serif.
 import { defineSkin } from "@game-demos/shared/skin";
+import { GLOWS, tierGlowSlots } from "./glows";
 
 export const defaultSkin = defineSkin({
   id: "default",
@@ -51,11 +52,7 @@ export const defaultSkin = defineSkin({
     "gold-low": "#9c6a35",
     "gold-deep": "#3d2410",
     bronze: "#b88a52",
-    ember: "#ff7a22",
-    "ember-hot": "#ffd38a",
-    "ember-deep": "#7a2405",
-    molten: "#d9822e",
-    "molten-deep": "#5f2203",
+    ...GLOWS.forest,
     timer: "#ff8a00",
     "timer-hot": "#ffbb01",
     "timer-shine": "#feca01",
@@ -76,5 +73,9 @@ export const defaultSkin = defineSkin({
     "hex-deep": "#18122a",
     visayan: "#8a6234",
     "visayan-deep": "#26170b",
+    pantheon: "#56657e",
+    "pantheon-deep": "#131a26",
+    // Each tier's glow, for Roster Select's Lock Selection button (glows.ts).
+    ...tierGlowSlots(),
   },
 });

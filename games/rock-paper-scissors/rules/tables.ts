@@ -5,6 +5,13 @@
 //  - lobbies: eight seats; seated players challenge each other to a match at
 //    a stake and hearts of their choosing;
 //  - against the AI: one seat; the player picks the wager each match.
+// They stand in Roster Select's five tiers: the village (Forest & Shadows,
+// the default look), the sea (Deep Waters, one table of each kind in the
+// deep-waters skin, with "water" in its id), the cursed hamlet (Nightmares &
+// Hexes, the same in the nightmares-hexes skin, with "hex") and the jungle
+// (Visayan Terrors, in the visayan-terrors skin, with "visayan"), and the
+// gods' court (Visayan Pantheon, visayan-pantheon, with "pantheon"). A tier
+// changes only the look: its tables play the same rules and stakes.
 // meta.ts lists these ids; the engine reads each table's kind from its id.
 
 export const GAME_ID = "rock-paper-scissors";
@@ -47,12 +54,52 @@ const tables = (prefix: string, n: number): TableDef[] =>
     id: `${GAME_ID}-${prefix}-${i + 1}`,
   }));
 
-/** Every table: quick match first (the game's page joins the first free one). */
+/** Roster Select's tiers that have tables, the village first. */
+export const TIERS = ["forest", "water", "hex", "visayan", "pantheon"] as const;
+export type Tier = (typeof TIERS)[number];
+
+/** The skin each tier's tables show, past the village (the default). */
+const TIER_SKINS = {
+  water: "deep-waters",
+  hex: "nightmares-hexes",
+  visayan: "visayan-terrors",
+  pantheon: "visayan-pantheon",
+} as const;
+
+/** A tier's tables past the village: one of each kind, in its skin. */
+const tierTables = (tier: keyof typeof TIER_SKINS): TableDef[] =>
+  (["quick", "lobby", "ai"] as const).map((kind) => ({
+    id: `${GAME_ID}-${kind}-${tier}-1`,
+    skin: TIER_SKINS[tier],
+  }));
+
+/**
+ * Every table: the village's, quick match first (the game's page joins the
+ * first free one), then each other tier's.
+ */
 export const TABLES: readonly TableDef[] = [
   ...tables("quick", QUICK_TABLES),
   ...tables("lobby", LOBBY_TABLES),
   ...tables("ai", AI_TABLES),
+  ...tierTables("water"),
+  ...tierTables("hex"),
+  ...tierTables("visayan"),
+  ...tierTables("pantheon"),
 ];
+
+/** The tier a table stands in, from its id. */
+export const tierOf = (tableId: string): Tier =>
+  TIERS.find((tier) => tableId.includes(`-${tier}-`)) ?? "forest";
+
+/** Whether a roster tier has tables. */
+export const isTier = (id: string): id is Tier =>
+  (TIERS as readonly string[]).includes(id);
+
+/** The first table of `tier` playing `kind`: where Roster Select sends a player. */
+export function tableFor(tier: Tier, kind: TableKind): string {
+  return TABLES.find(({ id }) => tierOf(id) === tier && kindOf(id) === kind)!
+    .id;
+}
 
 /** What a table plays, from its id. */
 export function kindOf(tableId: string): TableKind {

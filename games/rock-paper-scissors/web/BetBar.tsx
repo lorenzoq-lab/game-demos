@@ -5,6 +5,7 @@
 // Bet plays a match for the amount; at the quick-match table the chips are
 // the queues' stakes, and Place Bet joins the queue (Stop looking leaves it).
 import type { RockPaperScissorsView } from "../rules/view";
+import type { Tier } from "../rules/tables";
 import { amount, lettering, paleGold, type ArtUrl } from "./art";
 import { chip, CHIP_LOOKS, Dome, PlaceBetFace, StoneBar, well } from "./look";
 import type { Send } from "./Challenges";
@@ -51,6 +52,7 @@ export function BetBar({
   busy,
   send,
   art,
+  tier,
   t,
 }: {
   view: RockPaperScissorsView;
@@ -60,6 +62,8 @@ export function BetBar({
   busy: boolean;
   send: Send;
   art: ArtUrl;
+  /** The table's tier, whose onyx the Place Bet is. */
+  tier: Tier;
   t: T;
 }) {
   const ai = view.kind === "ai";
@@ -175,7 +179,7 @@ export function BetBar({
         data-sound="heavy"
         data-testid={testId}
       >
-        <PlaceBetFace art={art} />
+        <PlaceBetFace art={art} tier={tier} />
         <span className="text-center font-display text-[length:9.4cqw] leading-none font-bold tracking-wide whitespace-nowrap text-(color:--game-gold-light) uppercase [text-shadow:1px_1px_0_var(--game-gold-deep),-1px_1px_0_var(--game-gold-deep),1px_-1px_0_var(--game-gold-deep),-1px_-1px_0_var(--game-gold-deep),0_3px_4px_var(--game-ink),0_0_14px_var(--game-molten-deep)]">
           {place}
         </span>

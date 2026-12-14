@@ -5,6 +5,7 @@
 // (as here) it draws text where the art would be.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ART } from "../assets/files";
 import type { GameView, RockPaperScissorsView, SeatView } from "../rules/view";
 import { RockPaperScissorsPanel } from "./RockPaperScissorsPanel";
 import { randomName } from "./names";
@@ -88,7 +89,7 @@ const t = (key: string, vars?: Readonly<Record<string, string | number>>) =>
   vars ? `${key} ${JSON.stringify(vars)}` : key;
 
 const assets = {
-  file: () => null,
+  file: vi.fn((_key: string): string | null => null),
   url: () => Promise.reject(new Error("no files in tests")),
   bytes: () => Promise.reject(new Error("no files in tests")),
   problem: null,
@@ -101,6 +102,7 @@ function renderPanel(
     act = vi.fn(async () => {}),
     balance = 10_000,
     stayOnRoster = false,
+    openTable = undefined as ((tableId: string) => void) | undefined,
   } = {}
 ) {
   render(
@@ -114,6 +116,7 @@ function renderPanel(
       error={null}
       t={t}
       assets={assets}
+      openTable={openTable}
     />
   );
   // A visitor starts on Roster Select: lock in the open table to go on.
@@ -126,6 +129,7 @@ afterEach(() => {
   cleanup();
   sessionStorage.clear();
   vi.mocked(playCue).mockClear();
+  assets.file.mockClear();
 });
 
 describe("sound", () => {
@@ -230,16 +234,16 @@ describe("roster select", () => {
     expect(screen.queryByTestId("rock-paper-scissors.roster")).toBeNull();
   });
 
-  it("shows four tables, only Forest & Shadows open, with today's trio", () => {
+  it("shows four tables, only this one open where the host can't move players", () => {
     onRoster();
-    for (const id of ["forest", "water", "hex", "visayan"])
+    for (const id of ["forest", "water", "hex", "visayan", "pantheon"])
       expect(
         screen.getByTestId(`rock-paper-scissors.roster.${id}`)
       ).toBeTruthy();
     const forest = screen.getByTestId("rock-paper-scissors.roster.forest");
     expect(forest.getAttribute("aria-pressed")).toBe("true");
     expect(forest.textContent).toContain(
-      "rock-paper-scissors.card.rock > rock-paper-scissors.card.scissors > rock-paper-scissors.card.paper > rock-paper-scissors.card.rock"
+      "rock-paper-scissors.roster.creature.tikbalang > rock-paper-scissors.roster.creature.aswang > rock-paper-scissors.roster.creature.manananggal > rock-paper-scissors.roster.creature.tikbalang"
     );
     expect(
       screen.queryByTestId("rock-paper-scissors.roster.forest.soon")
@@ -258,17 +262,173 @@ describe("roster select", () => {
     }
   });
 
+  it("draws each creature by its own portrait, which no skin swaps", () => {
+    onRoster();
+    const asked = assets.file.mock.calls.map(([key]) => key);
+    for (const name of [
+      "rosterTikbalang",
+      "rosterManananggal",
+      "rosterAswang",
+      "rosterBakunawa",
+      "rosterSirena",
+      "rosterSiyokoy",
+    ] as const)
+      expect(asked).toContain(ART[name]);
+    for (const fighter of [
+      "fighterTikbalang",
+      "fighterManananggal",
+      "fighterAswang",
+    ] as const)
+      expect(asked).not.toContain(ART[fighter]);
+  });
+
   it("sorts by stakes and filters to the open tables", () => {
     onRoster();
     const order = () =>
       [...document.querySelectorAll("button[data-testid]")]
         .map((b) => b.getAttribute("data-testid"))
-        .filter((id) => /roster\.(forest|water|hex|visayan)$/.test(id ?? ""));
+        .filter((id) =>
+          /roster\.(forest|water|hex|visayan|pantheon)$/.test(id ?? "")
+        );
     expect(order()[0]).toBe("rock-paper-scissors.roster.forest");
     fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.sort"));
-    expect(order()[0]).toBe("rock-paper-scissors.roster.visayan");
+    expect(order()[0]).toBe("rock-paper-scissors.roster.pantheon");
     fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.filter"));
     expect(order()).toEqual(["rock-paper-scissors.roster.forest"]);
+  });
+
+  it("opens Deep Waters' table when it's locked in, and goes straight on there", () => {
+    const openTable = vi.fn();
+    renderPanel(visitor, { stayOnRoster: true, openTable });
+    const water = screen.getByTestId("rock-paper-scissors.roster.water");
+    expect((water as HTMLButtonElement).disabled).toBe(false);
+    expect(
+      screen.queryByTestId("rock-paper-scissors.roster.water.soon")
+    ).toBeNull();
+    // every roster has its tables now: none is coming soon
+    expect(document.querySelector("[data-testid$='.soon']")).toBeNull();
+    fireEvent.click(water);
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.enter"));
+    // the twin of this lobby, in the sea
+    expect(openTable).toHaveBeenCalledWith("rock-paper-scissors-lobby-water-1");
+    expect(screen.getByTestId("rock-paper-scissors.roster")).toBeTruthy();
+    cleanup();
+    // there, the seat page at once, and Deep Waters selected back on the roster
+    renderPanel(
+      { ...visitor, id: "rock-paper-scissors-lobby-water-1" },
+      { stayOnRoster: true, openTable }
+    );
+    expect(screen.queryByTestId("rock-paper-scissors.roster")).toBeNull();
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.back"));
+    expect(
+      screen
+        .getByTestId("rock-paper-scissors.roster.water")
+        .getAttribute("aria-pressed")
+    ).toBe("true");
+    // and only once: a reload there starts on the roster again
+    cleanup();
+    renderPanel(
+      { ...visitor, id: "rock-paper-scissors-lobby-water-1" },
+      { stayOnRoster: true, openTable }
+    );
+    expect(screen.getByTestId("rock-paper-scissors.roster")).toBeTruthy();
+  });
+
+  it("shows the selected roster's background, and the table's once entered", () => {
+    const shown = () =>
+      ["forest", "water"].filter(
+        (tier) =>
+          screen.getByTestId(`rock-paper-scissors.panel.scene.${tier}`).dataset
+            .shown === "yes"
+      );
+    renderPanel(visitor, { stayOnRoster: true, openTable: vi.fn() });
+    expect(shown()).toEqual(["forest"]);
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.water"));
+    expect(shown()).toEqual(["water"]);
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.forest"));
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.enter"));
+    expect(shown()).toEqual(["forest"]);
+    cleanup();
+    // at Deep Waters' table, the sea's, and the village's while it's selected
+    renderPanel(
+      { ...visitor, id: "rock-paper-scissors-lobby-water-1" },
+      { stayOnRoster: true, openTable: vi.fn() }
+    );
+    expect(shown()).toEqual(["water"]);
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.forest"));
+    expect(shown()).toEqual(["forest"]);
+  });
+
+  it("opens Nightmares & Hexes' table too, with its background while selected", () => {
+    const openTable = vi.fn();
+    renderPanel(visitor, { stayOnRoster: true, openTable });
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.hex"));
+    expect(
+      screen.getByTestId("rock-paper-scissors.panel.scene.hex").dataset.shown
+    ).toBe("yes");
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.enter"));
+    expect(openTable).toHaveBeenCalledWith("rock-paper-scissors-lobby-hex-1");
+  });
+
+  it("opens Visayan Terrors' table, in its background and glow while selected", () => {
+    const openTable = vi.fn();
+    renderPanel(visitor, { stayOnRoster: true, openTable });
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.visayan"));
+    expect(
+      screen.getByTestId("rock-paper-scissors.panel.scene.visayan").dataset
+        .shown
+    ).toBe("yes");
+    const enter = screen.getByTestId("rock-paper-scissors.roster.enter");
+    expect(enter.dataset.tier).toBe("visayan");
+    fireEvent.click(enter);
+    expect(openTable).toHaveBeenCalledWith(
+      "rock-paper-scissors-lobby-visayan-1"
+    );
+  });
+
+  it("lights Lock Selection in the selected roster's glow and onyx", () => {
+    renderPanel(visitor, { stayOnRoster: true, openTable: vi.fn() });
+    const enter = () => screen.getByTestId("rock-paper-scissors.roster.enter");
+    expect(enter().dataset.tier).toBe("forest");
+    assets.file.mockClear();
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.hex"));
+    expect(enter().dataset.tier).toBe("hex");
+    expect(enter().style.getPropertyValue("--game-molten")).toBe(
+      "var(--game-hex-molten)"
+    );
+    expect(assets.file.mock.calls.map(([key]) => key)).toContain(
+      ART.placeBetFaceHex
+    );
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.water"));
+    expect(enter().dataset.tier).toBe("water");
+  });
+
+  it("opens Visayan Pantheon's table, at 6,000 and up with no limit", () => {
+    const openTable = vi.fn();
+    renderPanel(visitor, { stayOnRoster: true, openTable });
+    const gods = screen.getByTestId("rock-paper-scissors.roster.pantheon");
+    expect(gods.textContent).toContain(
+      'rock-paper-scissors.roster.stakes.over {"place":"rock-paper-scissors.roster.place.pantheon","min":"6,000"}'
+    );
+    fireEvent.click(gods);
+    expect(
+      screen.getByTestId("rock-paper-scissors.panel.scene.pantheon").dataset
+        .shown
+    ).toBe("yes");
+    const enter = screen.getByTestId("rock-paper-scissors.roster.enter");
+    expect(enter.dataset.tier).toBe("pantheon");
+    fireEvent.click(enter);
+    expect(openTable).toHaveBeenCalledWith(
+      "rock-paper-scissors-lobby-pantheon-1"
+    );
+  });
+
+  it("enters this tier's seat page without moving the player", () => {
+    const openTable = vi.fn();
+    renderPanel(visitor, { stayOnRoster: true, openTable });
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.enter"));
+    expect(openTable).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("rock-paper-scissors.roster")).toBeNull();
   });
 
   it("opens the seat page once a table is locked in, and goes back to it", () => {
