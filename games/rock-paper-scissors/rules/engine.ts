@@ -31,16 +31,12 @@ import {
   type ResolvedRound,
 } from "./match";
 import {
-  AI_WAGER_MAX,
-  AI_WAGER_MIN,
-  CHALLENGE_MAX,
-  CHALLENGE_MIN,
   CHALLENGE_TTL_MS,
-  isAiWager,
-  isChallengeStake,
   isName,
   isQueueStake,
+  isStake,
   kindOf,
+  stakesRule,
   SEATS_BY_KIND,
   type TableKind,
 } from "./tables";
@@ -402,7 +398,8 @@ export function applyAction(
     case "queue": {
       if (state.kind !== "quick") return refuse("this table has no queue");
       if (busy) return refuse(BUSY[busy]!);
-      if (!isQueueStake(action.amount)) return refuse("no queue at that stake");
+      if (!isQueueStake(state.id, action.amount))
+        return refuse("no queue at that stake");
       const other = state.queue.find((q) => q.stake === action.amount);
       if (!other)
         return {
@@ -450,10 +447,8 @@ export function applyAction(
       if (target === me) return refuse("you can't challenge yourself");
       if (busyWith(state, target) === "playing")
         return refuse("they are playing a match");
-      if (!isChallengeStake(action.amount))
-        return refuse(
-          `challenges are ${CHALLENGE_MIN} to ${CHALLENGE_MAX} chips, in hundreds`
-        );
+      if (!isStake(state.id, action.amount))
+        return refuse(stakesRule(state.id));
       if (
         !Number.isInteger(action.hearts) ||
         action.hearts < HEARTS_MIN ||
@@ -556,10 +551,8 @@ export function applyAction(
     case "play": {
       if (state.kind !== "ai") return refuse("the AI plays at its own tables");
       if (busy) return refuse(BUSY[busy]!);
-      if (!isAiWager(action.amount))
-        return refuse(
-          `wagers are ${AI_WAGER_MIN} to ${AI_WAGER_MAX} chips, in hundreds`
-        );
+      if (!isStake(state.id, action.amount))
+        return refuse(stakesRule(state.id));
       return {
         ok: true,
         state: startGame(

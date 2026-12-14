@@ -53,29 +53,38 @@ from, which follows the same rule.
 
 ## 3. Bets, limits and tables
 
-Quick matches are at the queue's stakes and three hearts; challenges are at any stake and hearts within the limits, the
-same for both players; AI matches take any wager within its limits. Every match plays to the same clock. The other
-four tiers' tables (one of each kind, each in its tier's skin) play exactly as the village's: the stake ranges Roster Select shows
-are labels for now.
+Each roster's tables take stakes only within the range Roster Select shows for it, the same for every kind of table:
+the village's under 500, Deep Waters' 500 to 1,500, Nightmares & Hexes' 1,500 to 3,000, Visayan Terrors' 3,000 to
+6,000, and Visayan Pantheon's 6,000 and up with no limit but the player's chips (the table below). Quick matches are at
+the roster's queue stakes and three hearts; challenges (to a player or the seated AI) at any stake within the roster's
+range, in its steps, and hearts within the limits, the same for both players; AI matches take any wager within it. A
+stake outside the range is refused, saying what the range is. The other four rosters' tables (one of each kind, each in
+its roster's skin) otherwise play exactly as the village's, and every match plays to the same clock.
 
 <!-- figures:limits -->
 
-| Limit                               | Value                               | In the code                                        |
-| ----------------------------------- | ----------------------------------- | -------------------------------------------------- |
-| Quick-match stakes, each player     | 500, 1,000, 1,500 chips             | `QUEUE_STAKES`, rules/tables.ts                    |
-| Quick-match hearts                  | 3                                   | `QUEUE_HEARTS`, rules/engine.ts                    |
-| Challenge stake, each player        | 100 to 5,000 chips, in steps of 100 | `CHALLENGE_MIN`, `CHALLENGE_MAX`, `CHALLENGE_STEP` |
-| Challenge hearts                    | 3 to 5                              | `HEARTS_MIN`, `HEARTS_MAX`, rules/match.ts         |
-| A challenge stands for              | 30 s                                | `CHALLENGE_TTL_MS`                                 |
-| Wager against the AI                | 100 to 1,000 chips, in steps of 100 | `AI_WAGER_MIN`, `AI_WAGER_MAX`, `AI_WAGER_STEP`    |
-| Hearts against the AI               | 3                                   | `HEARTS_DEFAULT`                                   |
-| Time to pick a card                 | 10 s                                | `ROUND_MS`                                         |
-| Grace past the deadline             | 0.25 s                              | `ROUND_GRACE_MS`                                   |
-| Pause before round 1                | 1.5 s                               | `MATCH_INTRO_MS`                                   |
-| From both picks to the reveal       | 1 s                                 | `ROUND_LOCKED_MS`                                  |
-| Pause after each reveal             | 2 s                                 | `ROUND_REVEAL_MS`                                  |
-| Missed rounds in a row that forfeit | 3                                   | `AFK_AUTO_PICK_LIMIT`                              |
-| The AI picks after                  | 1.2 s                               | `AI_THINK_MS`                                      |
+| Limit                               | Value                       | In the code                                |
+| ----------------------------------- | --------------------------- | ------------------------------------------ |
+| Stakes, each player, any table      | the table's roster's, below | `TIER_STAKES`, rules/tables.ts             |
+| Quick-match hearts                  | 3                           | `QUEUE_HEARTS`, rules/engine.ts            |
+| Challenge hearts                    | 3 to 5                      | `HEARTS_MIN`, `HEARTS_MAX`, rules/match.ts |
+| A challenge stands for              | 30 s                        | `CHALLENGE_TTL_MS`                         |
+| Hearts against the AI               | 3                           | `HEARTS_DEFAULT`                           |
+| Time to pick a card                 | 10 s                        | `ROUND_MS`                                 |
+| Grace past the deadline             | 0.25 s                      | `ROUND_GRACE_MS`                           |
+| Pause before round 1                | 1.5 s                       | `MATCH_INTRO_MS`                           |
+| From both picks to the reveal       | 1 s                         | `ROUND_LOCKED_MS`                          |
+| Pause after each reveal             | 2 s                         | `ROUND_REVEAL_MS`                          |
+| Missed rounds in a row that forfeit | 3                           | `AFK_AUTO_PICK_LIMIT`                      |
+| The AI picks after                  | 1.2 s                       | `AI_THINK_MS`                              |
+
+| Roster             | Wagers and challenge stakes   | In steps of | Quick-match queues         |
+| ------------------ | ----------------------------- | ----------: | -------------------------- |
+| Forest & Shadows   | 100 to 400 chips              |         100 | 100, 200, 400 chips        |
+| Deep Waters        | 500 to 1,500 chips            |         100 | 500, 1,000, 1,500 chips    |
+| Nightmares & Hexes | 1,500 to 3,000 chips          |         100 | 1,500, 2,000, 3,000 chips  |
+| Visayan Terrors    | 3,000 to 6,000 chips          |         500 | 3,000, 4,500, 6,000 chips  |
+| Visayan Pantheon   | 6,000 chips or more, no limit |         500 | 6,000, 8,000, 10,000 chips |
 
 | Table                                  | Plays                            | Skin             | Seats |
 | -------------------------------------- | -------------------------------- | ---------------- | ----: |
@@ -110,13 +119,13 @@ stakes are whole chips and the payouts are whole multiples of them.
 
 | Match                                  | Outcome                        | Gets back (stake included) | Pays (to 1) |
 | -------------------------------------- | ------------------------------ | -------------------------- | ----------: |
-| Quick match                            | Winner                         | 1,000 on a 500 stake       |           1 |
-| Lobby challenge                        | Winner                         | 10,000 on a 5,000 stake    |           1 |
+| Quick match                            | Winner                         | 200 on a 100 stake         |           1 |
+| Lobby challenge                        | Winner                         | 800 on a 400 stake         |           1 |
 | Quick match or challenge               | Loser                          | 0                          |           — |
 | Quick match or challenge               | Both forfeit in the same round | their own stake            |           — |
-| Against the AI                         | Player wins                    | 2,000 on a 1,000 wager     |           1 |
+| Against the AI                         | Player wins                    | 800 on a 400 wager         |           1 |
 | Against the AI                         | AI wins                        | 0                          |           — |
-| Challenge to the seated AI             | Player wins                    | 10,000 on a 5,000 stake    |           1 |
+| Challenge to the seated AI             | Player wins                    | 800 on a 400 stake         |           1 |
 | Challenge to the seated AI             | AI wins                        | 0                          |           — |
 | Queue spot or challenge left unmatched | —                              | its stake                  |           — |
 
@@ -143,7 +152,7 @@ Against the AI, at its tables or seated at the others, the RTP is 100.000%, what
 
 A match between players returns 100.000% of the two stakes to the players: the winner takes both, and the house keeps nothing.
 
-The largest return in one match: 10,000 chips.
+The largest return in one match where the stakes have a limit: 12,000 chips, at Visayan Terrors. Visayan Pantheon has no limit: a win there returns twice whatever is staked, as far as the player's chips go.
 
 <!-- /figures:rtp -->
 

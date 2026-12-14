@@ -383,6 +383,7 @@ export function RockPaperScissorsPanel({
                   send={send}
                   art={art}
                   tier={tier}
+                  balance={balance}
                   t={t}
                 />
               ) : null}
@@ -419,6 +420,7 @@ export function RockPaperScissorsPanel({
                       busy={busy}
                       send={send}
                       onClose={() => setSelected(null)}
+                      balance={balance}
                       t={t}
                     />
                   ) : null}

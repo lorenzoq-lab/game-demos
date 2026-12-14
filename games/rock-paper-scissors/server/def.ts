@@ -30,15 +30,7 @@ import {
   HEARTS_MIN,
   type ResolvedRound,
 } from "../rules/match";
-import {
-  AI_WAGER_MAX,
-  AI_WAGER_MIN,
-  AI_WAGER_STEP,
-  CHALLENGE_MAX,
-  CHALLENGE_MIN,
-  CHALLENGE_STEP,
-  QUEUE_STAKES,
-} from "../rules/tables";
+import { stakesOf } from "../rules/tables";
 import type {
   ChallengeView,
   GameView,
@@ -206,7 +198,7 @@ export const rockPaperScissorsGame: GameDef<
       yourSeat,
       queue:
         state.kind === "quick"
-          ? QUEUE_STAKES.map((stake) => ({
+          ? stakesOf(state.id).queue.map((stake) => ({
               stake,
               waiting: state.queue.filter((q) => q.stake === stake).length,
               you: state.queue.some(
@@ -235,16 +227,17 @@ export const rockPaperScissorsGame: GameDef<
           };
         }),
       aiAvatar: AI_AVATAR,
+      // the table's tier's stakes, for challenges and wagers alike
       limits: {
-        challengeMin: CHALLENGE_MIN,
-        challengeMax: CHALLENGE_MAX,
-        challengeStep: CHALLENGE_STEP,
+        challengeMin: stakesOf(state.id).min,
+        challengeMax: stakesOf(state.id).max,
+        challengeStep: stakesOf(state.id).step,
         heartsMin: HEARTS_MIN,
         heartsMax: HEARTS_MAX,
         heartsDefault: HEARTS_DEFAULT,
-        wagerMin: AI_WAGER_MIN,
-        wagerMax: AI_WAGER_MAX,
-        wagerStep: AI_WAGER_STEP,
+        wagerMin: stakesOf(state.id).min,
+        wagerMax: stakesOf(state.id).max,
+        wagerStep: stakesOf(state.id).step,
       },
     };
   },
@@ -258,20 +251,17 @@ export const rockPaperScissorsGame: GameDef<
     return ends.length > 0 ? Math.min(...ends) : null;
   },
   ref: (state) => `${state.id}#${state.nextNo}`,
-  summary: (state) => ({
-    seats: state.seats.length,
-    seated: state.seats.filter((id) => id !== null).length,
-    minBet:
-      state.kind === "quick"
-        ? QUEUE_STAKES[0]
-        : state.kind === "lobby"
-          ? CHALLENGE_MIN
-          : AI_WAGER_MIN,
-    maxBet:
-      state.kind === "quick"
-        ? QUEUE_STAKES[QUEUE_STAKES.length - 1]!
-        : state.kind === "lobby"
-          ? CHALLENGE_MAX
-          : AI_WAGER_MAX,
-  }),
+  summary: (state) => {
+    const { min, max, queue } = stakesOf(state.id);
+    return {
+      seats: state.seats.length,
+      seated: state.seats.filter((id) => id !== null).length,
+      minBet: state.kind === "quick" ? queue[0]! : min,
+      // no limit (the gods' court) is the most a number holds
+      maxBet:
+        state.kind === "quick"
+          ? queue[queue.length - 1]!
+          : (max ?? Number.MAX_SAFE_INTEGER),
+    };
+  },
 };

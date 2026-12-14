@@ -103,15 +103,16 @@ export interface RockPaperScissorsView extends TableViewBase {
   /** The other matches running at the table. */
   others: MatchSummary[];
   aiAvatar: Avatar;
+  /** The table's stakes (its tier's); a max of null is no limit. */
   limits: {
     challengeMin: number;
-    challengeMax: number;
+    challengeMax: number | null;
     challengeStep: number;
     heartsMin: number;
     heartsMax: number;
     heartsDefault: number;
     wagerMin: number;
-    wagerMax: number;
+    wagerMax: number | null;
     wagerStep: number;
   };
 }

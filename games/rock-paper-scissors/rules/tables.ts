@@ -11,29 +11,20 @@
 // Hexes, the same in the nightmares-hexes skin, with "hex") and the jungle
 // (Visayan Terrors, in the visayan-terrors skin, with "visayan"), and the
 // gods' court (Visayan Pantheon, visayan-pantheon, with "pantheon"). A tier
-// changes only the look: its tables play the same rules and stakes.
+// keeps the rules and changes the look and the stakes: each tier's tables take
+// bets only within the range Roster Select promises for it (TIER_STAKES).
 // meta.ts lists these ids; the engine reads each table's kind from its id.
 
 export const GAME_ID = "rock-paper-scissors";
 
-/** The quick-match stakes, in chips (the prototype's $5, $10 and $15 queues). */
-export const QUEUE_STAKES = [500, 1_000, 1_500] as const;
 export const QUICK_SEATS = 16;
 export const QUICK_TABLES = 1;
 
-/** Lobby challenges: 100 to 5,000 chips (the prototype's $1 to $50). */
-export const CHALLENGE_MIN = 100;
-export const CHALLENGE_MAX = 5_000;
-export const CHALLENGE_STEP = 100;
 /** How long a challenge stands before it lapses and its stake comes back. */
 export const CHALLENGE_TTL_MS = 30_000;
 export const LOBBY_SEATS = 8;
 export const LOBBY_TABLES = 3;
 
-/** Against the AI: 100 to 1,000 chips (the prototype's $1 to $10). */
-export const AI_WAGER_MIN = 100;
-export const AI_WAGER_MAX = 1_000;
-export const AI_WAGER_STEP = 100;
 export const AI_TABLES = 2;
 
 export type TableKind = "quick" | "lobby" | "ai";
@@ -111,20 +102,60 @@ export function kindOf(tableId: string): TableKind {
   throw new RangeError(`${tableId} is not a rock-paper-scissors table`);
 }
 
-const inSteps = (amount: number, min: number, max: number, step: number) =>
-  Number.isInteger(amount) &&
-  amount >= min &&
-  amount <= max &&
-  amount % step === 0;
+/**
+ * A tier's stakes, in chips: every bet or stake at its tables (a wager
+ * against the AI, a challenge's stake, a quick-match queue) is within them.
+ */
+export interface Stakes {
+  /** The least. */
+  min: number;
+  /** The most, or null for no limit but the player's chips. */
+  max: number | null;
+  /** Wagers and challenges go up in steps of this, from `min`. */
+  step: number;
+  /** The quick match's queues. */
+  queue: readonly number[];
+}
 
-export const isAiWager = (amount: number): boolean =>
-  inSteps(amount, AI_WAGER_MIN, AI_WAGER_MAX, AI_WAGER_STEP);
+/**
+ * Each tier's stakes, as Roster Select labels them: the village under 500,
+ * the sea 500 to 1,500, the hamlet 1,500 to 3,000, the jungle 3,000 to 6,000
+ * and the gods' court 6,000 and up, with no limit.
+ */
+export const TIER_STAKES: Readonly<Record<Tier, Stakes>> = {
+  forest: { min: 100, max: 400, step: 100, queue: [100, 200, 400] },
+  water: { min: 500, max: 1_500, step: 100, queue: [500, 1_000, 1_500] },
+  hex: { min: 1_500, max: 3_000, step: 100, queue: [1_500, 2_000, 3_000] },
+  visayan: { min: 3_000, max: 6_000, step: 500, queue: [3_000, 4_500, 6_000] },
+  pantheon: { min: 6_000, max: null, step: 500, queue: [6_000, 8_000, 10_000] },
+};
 
-export const isChallengeStake = (amount: number): boolean =>
-  inSteps(amount, CHALLENGE_MIN, CHALLENGE_MAX, CHALLENGE_STEP);
+/** A table's stakes: its tier's. */
+export const stakesOf = (tableId: string): Stakes =>
+  TIER_STAKES[tierOf(tableId)];
 
-export const isQueueStake = (amount: number): boolean =>
-  (QUEUE_STAKES as readonly number[]).includes(amount);
+/** Whether a wager or challenge stake is within a table's stakes. */
+export function isStake(tableId: string, amount: number): boolean {
+  const { min, max, step } = stakesOf(tableId);
+  return (
+    Number.isInteger(amount) &&
+    amount >= min &&
+    (max === null || amount <= max) &&
+    (amount - min) % step === 0
+  );
+}
+
+/** What a refused stake is told: the table's range. */
+export function stakesRule(tableId: string): string {
+  const { min, max, step } = stakesOf(tableId);
+  return max === null
+    ? `stakes here are ${min} chips or more, in steps of ${step}`
+    : `stakes here are ${min} to ${max} chips, in steps of ${step}`;
+}
+
+/** Whether a quick-match table has a queue at that stake. */
+export const isQueueStake = (tableId: string, amount: number): boolean =>
+  stakesOf(tableId).queue.includes(amount);
 
 // ── Guest profiles ───────────────────────────────────────────────────────
 

@@ -10,6 +10,7 @@ import type { RockPaperScissorsView, SeatView } from "../rules/view";
 import { amount, lettering } from "./art";
 import { Bevel, glass, glassCard, goldButton, plateButton } from "./look";
 import { AvatarShape, type T } from "./shapes";
+import { offeredLimits } from "./stakes";
 
 export type Send = (
   action: Parameters<PanelProps<RockPaperScissorsView>["act"]>[0]
@@ -40,6 +41,7 @@ export function PlayerCard({
   busy,
   send,
   onClose,
+  balance,
   t,
 }: {
   view: RockPaperScissorsView;
@@ -47,9 +49,11 @@ export function PlayerCard({
   busy: boolean;
   send: Send;
   onClose: () => void;
+  /** The player's chips, which bound a table with no limit. */
+  balance: number | null;
   t: T;
 }) {
-  const { limits } = view;
+  const limits = offeredLimits(view.limits, balance);
   const [open, setOpen] = useState(false);
   const them = view.seats[seat];
   // A player waiting in the queue is offered their own stake first.

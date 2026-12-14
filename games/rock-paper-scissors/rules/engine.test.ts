@@ -17,12 +17,24 @@ import {
   type RpsState,
 } from "./engine";
 import { MATCH_INTRO_MS } from "./match";
-import { CHALLENGE_TTL_MS, kindOf, tableFor, TABLES, tierOf } from "./tables";
+import {
+  CHALLENGE_TTL_MS,
+  kindOf,
+  stakesOf,
+  tableFor,
+  TABLES,
+  TIER_STAKES,
+  TIERS,
+  tierOf,
+} from "./tables";
 import { sequenceRng } from "./test-rng";
 
-const QUICK = "rock-paper-scissors-quick-1";
-const LOBBY = "rock-paper-scissors-lobby-1";
-const AI = "rock-paper-scissors-ai-1";
+// The mechanics are played at Deep Waters' tables, whose stakes (500 to
+// 1,500, queues at 500, 1,000 and 1,500) are the prototype's; each roster's
+// own stakes are checked in "each roster's stakes".
+const QUICK = "rock-paper-scissors-quick-water-1";
+const LOBBY = "rock-paper-scissors-lobby-water-1";
+const AI = "rock-paper-scissors-ai-water-1";
 // sequenceRng values: 0 = rock, 1 = paper, 2 = scissors
 const rng = sequenceRng([0]);
 
@@ -106,7 +118,7 @@ describe("tables", () => {
   });
 
   it("stand in the five tiers, each past the village in its skin", () => {
-    expect(tierOf(QUICK)).toBe("forest");
+    expect(tierOf("rock-paper-scissors-quick-1")).toBe("forest");
     const sea = TABLES.filter(({ id }) => tierOf(id) === "water");
     expect(sea.map(({ id }) => kindOf(id)).sort()).toEqual([
       "ai",
@@ -137,7 +149,92 @@ describe("tables", () => {
       "rock-paper-scissors-quick-pantheon-1"
     );
     // the game's page still joins the village's quick match first
-    expect(TABLES[0]!.id).toBe(QUICK);
+    expect(TABLES[0]!.id).toBe("rock-paper-scissors-quick-1");
+  });
+});
+
+describe("each roster's stakes", () => {
+  const play = (tableId: string, amount: number) =>
+    applyAction(
+      seated(tableId, ["me"]),
+      { type: "play", playerId: "me", amount },
+      rng,
+      0
+    ).ok;
+  const dare = (tableId: string, amount: number) =>
+    applyAction(
+      seated(tableId, ["a", "b"]),
+      { type: "challenge", playerId: "a", seat: 1, amount, hearts: 3 },
+      rng,
+      0
+    ).ok;
+
+  it("are what Roster Select promises: under 500, 500 to 1,500 and so on up", () => {
+    expect(TIER_STAKES.forest.max).toBeLessThan(500);
+    expect([TIER_STAKES.water.min, TIER_STAKES.water.max]).toEqual([
+      500, 1_500,
+    ]);
+    expect([TIER_STAKES.hex.min, TIER_STAKES.hex.max]).toEqual([1_500, 3_000]);
+    expect([TIER_STAKES.visayan.min, TIER_STAKES.visayan.max]).toEqual([
+      3_000, 6_000,
+    ]);
+    expect([TIER_STAKES.pantheon.min, TIER_STAKES.pantheon.max]).toEqual([
+      6_000,
+      null,
+    ]);
+    for (const tier of TIERS) {
+      const { min, max, queue } = TIER_STAKES[tier];
+      for (const stake of queue) {
+        expect(stake).toBeGreaterThanOrEqual(min);
+        if (max !== null) expect(stake).toBeLessThanOrEqual(max);
+      }
+    }
+  });
+
+  it("hold every table: wagers and challenges from the least to the most, in steps", () => {
+    for (const tier of TIERS) {
+      const { min, max, step } = TIER_STAKES[tier];
+      const ai = tableFor(tier, "ai");
+      const lobby = tableFor(tier, "lobby");
+      expect(play(ai, min)).toBe(true);
+      expect(play(ai, min - step)).toBe(false);
+      expect(play(ai, min + step / 2)).toBe(false);
+      expect(dare(lobby, min)).toBe(true);
+      expect(dare(lobby, min - step)).toBe(false);
+      if (max !== null) {
+        expect(play(ai, max)).toBe(true);
+        expect(play(ai, max + step)).toBe(false);
+        expect(dare(lobby, max)).toBe(true);
+        expect(dare(lobby, max + step)).toBe(false);
+      }
+    }
+  });
+
+  it("have no limit at Kaptan's Court but the player's chips", () => {
+    expect(play(tableFor("pantheon", "ai"), 100_000)).toBe(true);
+    expect(dare(tableFor("pantheon", "lobby"), 250_000)).toBe(true);
+  });
+
+  it("give each quick match its roster's queues, and only those", () => {
+    for (const tier of TIERS) {
+      const quick = tableFor(tier, "quick");
+      for (const amount of stakesOf(quick).queue)
+        expect(
+          applyAction(
+            seated(quick, ["a"]),
+            { type: "queue", playerId: "a", amount },
+            rng,
+            0
+          ).ok
+        ).toBe(true);
+    }
+    expect(
+      refused(seated(tableFor("forest", "quick"), ["a"]), {
+        type: "queue",
+        playerId: "a",
+        amount: 500,
+      })
+    ).toBe("no queue at that stake");
   });
 });
 
@@ -326,7 +423,7 @@ describe("the resident AI", () => {
 
   it("checks the stake and hearts as for anyone, and never acts itself", () => {
     const s = seated(LOBBY, ["a"]);
-    expect(refused(s, challengeAi("a", s, 50))).toContain("100 to 5000");
+    expect(refused(s, challengeAi("a", s, 450))).toContain("500 to 1500");
     expect(refused(s, challengeAi("a", s, 500, 9))).toContain("hearts");
     expect(refused(s, { type: "leave", playerId: RESIDENT_AI })).toBe(
       "the AI's seat is its own"
@@ -339,7 +436,7 @@ describe("the resident AI", () => {
       type: "challenge",
       playerId: "b",
       seat: 0,
-      amount: 300,
+      amount: 600,
       hearts: 3,
     }).state;
     const sent = act(s, challengeAi("a", s));
@@ -347,26 +444,26 @@ describe("the resident AI", () => {
     expect(sent.events).toContainEqual({
       type: "chipsPaid",
       playerId: "b",
-      amount: 300,
+      amount: 600,
       reason: "refund",
     });
   });
 });
 
 describe("lobby challenges", () => {
-  const challenge = (from: string, seat: number, amount = 300, hearts = 4) =>
+  const challenge = (from: string, seat: number, amount = 600, hearts = 4) =>
     ({ type: "challenge", playerId: from, seat, amount, hearts }) as const;
 
   it("takes the challenger's stake, then the other's on accepting", () => {
     let s = seated(LOBBY, ["a", "b"]);
     const sent = act(s, challenge("a", 1));
     expect(sent.events).toEqual([
-      { type: "chipsCommitted", playerId: "a", amount: 300, reason: "stake" },
+      { type: "chipsCommitted", playerId: "a", amount: 600, reason: "stake" },
     ]);
     s = sent.state;
     const accepted = act(s, { type: "accept", playerId: "b", seat: 0 });
     expect(accepted.events).toEqual([
-      { type: "chipsCommitted", playerId: "b", amount: 300, reason: "stake" },
+      { type: "chipsCommitted", playerId: "b", amount: 600, reason: "stake" },
     ]);
     const game = runningGameOf(accepted.state, "a")!;
     expect(game.players).toEqual(["a", "b"]);
@@ -379,9 +476,9 @@ describe("lobby challenges", () => {
 
   it("checks the stake, hearts and target", () => {
     const s = seated(LOBBY, ["a", "b"]);
-    expect(refused(s, challenge("a", 1, 50))).toContain("100 to 5000");
-    expect(refused(s, challenge("a", 1, 5100))).toContain("100 to 5000");
-    expect(refused(s, challenge("a", 1, 300, 6))).toContain("3 to 5 hearts");
+    expect(refused(s, challenge("a", 1, 450))).toContain("500 to 1500");
+    expect(refused(s, challenge("a", 1, 1600))).toContain("500 to 1500");
+    expect(refused(s, challenge("a", 1, 600, 6))).toContain("3 to 5 hearts");
     expect(refused(s, challenge("a", 0))).toBe("you can't challenge yourself");
     expect(refused(s, challenge("a", 5))).toBe("nobody is sitting there");
     const out = act(s, challenge("a", 1)).state;
@@ -393,7 +490,7 @@ describe("lobby challenges", () => {
   it("gives the stake back on a decline, a cancel or a lapse", () => {
     const s = act(seated(LOBBY, ["a", "b"]), challenge("a", 1), 1_000).state;
     const back = [
-      { type: "chipsPaid", playerId: "a", amount: 300, reason: "refund" },
+      { type: "chipsPaid", playerId: "a", amount: 600, reason: "refund" },
     ];
     expect(act(s, { type: "decline", playerId: "b", seat: 0 }).events).toEqual(
       back
@@ -410,11 +507,11 @@ describe("lobby challenges", () => {
 
   it("drops the other challenges of two players who start a match", () => {
     let s = seated(LOBBY, ["a", "b", "c"]);
-    s = act(s, challenge("a", 1, 200)).state;
+    s = act(s, challenge("a", 1, 800)).state;
     s = act(s, challenge("c", 1, 500)).state;
     const accepted = act(s, { type: "accept", playerId: "b", seat: 0 });
     expect(accepted.events).toEqual([
-      { type: "chipsCommitted", playerId: "b", amount: 200, reason: "stake" },
+      { type: "chipsCommitted", playerId: "b", amount: 800, reason: "stake" },
       { type: "chipsPaid", playerId: "c", amount: 500, reason: "refund" },
     ]);
     expect(refused(accepted.state, challenge("c", 1))).toBe(
@@ -424,9 +521,9 @@ describe("lobby challenges", () => {
 
   it("gives back the challenges a leaving player was in", () => {
     let s = seated(LOBBY, ["a", "b"]);
-    s = act(s, challenge("a", 1, 400)).state;
+    s = act(s, challenge("a", 1, 900)).state;
     expect(act(s, { type: "leave", playerId: "b" }).events).toEqual([
-      { type: "chipsPaid", playerId: "a", amount: 400, reason: "refund" },
+      { type: "chipsPaid", playerId: "a", amount: 900, reason: "refund" },
     ]);
   });
 });
@@ -459,11 +556,11 @@ describe("challenges at the quick-match table", () => {
   it("drops the challenges made to two players the queue pairs", () => {
     let s = seated(QUICK, ["a", "b", "c"]);
     s = act(s, { type: "queue", playerId: "b", amount: 500 }).state;
-    s = act(s, challenge("c", 1, 300)).state;
+    s = act(s, challenge("c", 1, 600)).state;
     const paired = act(s, { type: "queue", playerId: "a", amount: 500 });
     expect(paired.events).toEqual([
       { type: "chipsCommitted", playerId: "a", amount: 500, reason: "stake" },
-      { type: "chipsPaid", playerId: "c", amount: 300, reason: "refund" },
+      { type: "chipsPaid", playerId: "c", amount: 600, reason: "refund" },
     ]);
     expect(paired.state.challenges).toEqual([]);
   });
@@ -481,17 +578,17 @@ describe("vs AI", () => {
 
   it("takes no chips to sit, and the chosen wager to play", () => {
     expect(
-      refused(sat(), { type: "play", playerId: "me", amount: 150 })
-    ).toContain("100 to 1000");
-    const played = act(sat(), { type: "play", playerId: "me", amount: 300 });
+      refused(sat(), { type: "play", playerId: "me", amount: 550 })
+    ).toContain("500 to 1500");
+    const played = act(sat(), { type: "play", playerId: "me", amount: 600 });
     expect(played.events).toEqual([
-      { type: "chipsCommitted", playerId: "me", amount: 300, reason: "stake" },
+      { type: "chipsCommitted", playerId: "me", amount: 600, reason: "stake" },
     ]);
     expect(runningGameOf(played.state, "me")?.players).toEqual(["me", null]);
   });
 
   it("has the AI pick a moment into each round, and never time out", () => {
-    const s = act(sat(), { type: "play", playerId: "me", amount: 100 }).state;
+    const s = act(sat(), { type: "play", playerId: "me", amount: 500 }).state;
     expect(tickState(s, rng, OPEN + AI_THINK_MS - 1)).toBeNull();
     const due = tickState(s, sequenceRng([2]), OPEN + AI_THINK_MS)!;
     const m = runningGameOf(due.state, "me")!.match;
@@ -503,7 +600,7 @@ describe("vs AI", () => {
 
   it("pays twice the wager on a win and nothing on a loss", () => {
     const run = (ai: number) => {
-      let s = act(sat(), { type: "play", playerId: "me", amount: 400 }).state;
+      let s = act(sat(), { type: "play", playerId: "me", amount: 700 }).state;
       let events: ChipEvent[] = [];
       for (let guard = 0; guard < 10; guard++) {
         const m = runningGameOf(s, "me")?.match;
@@ -520,7 +617,7 @@ describe("vs AI", () => {
     };
     const won = run(2);
     expect(won.events).toEqual([
-      { type: "chipsPaid", playerId: "me", amount: 800, reason: "win" },
+      { type: "chipsPaid", playerId: "me", amount: 1400, reason: "win" },
     ]);
     const lost = run(1);
     expect(lost.events).toEqual([]);
@@ -528,14 +625,14 @@ describe("vs AI", () => {
   });
 
   it("keeps only the player's latest result", () => {
-    let s = act(sat(), { type: "play", playerId: "me", amount: 100 }).state;
+    let s = act(sat(), { type: "play", playerId: "me", amount: 500 }).state;
     for (let guard = 0; guard < 20; guard++) {
       const m = runningGameOf(s, "me")?.match;
       if (!m || m.phase !== "in_round") break;
       s = tickState(s, rng, m.round.resolveAt)!.state;
     }
     expect(lastGameOf(s, "me")?.match.phase).toBe("ended");
-    s = act(s, { type: "play", playerId: "me", amount: 100 }).state;
+    s = act(s, { type: "play", playerId: "me", amount: 500 }).state;
     expect(s.games).toHaveLength(1);
   });
 });

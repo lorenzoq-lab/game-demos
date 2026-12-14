@@ -407,9 +407,15 @@ describe("roster select", () => {
     const openTable = vi.fn();
     renderPanel(visitor, { stayOnRoster: true, openTable });
     const gods = screen.getByTestId("rock-paper-scissors.roster.pantheon");
-    expect(gods.textContent).toContain(
-      'rock-paper-scissors.roster.stakes.over {"place":"rock-paper-scissors.roster.place.pantheon","min":"6,000"}'
-    );
+    expect(
+      screen.getByTestId("rock-paper-scissors.roster.pantheon.stakes")
+        .textContent
+    ).toBe('rock-paper-scissors.roster.stakes.over {"min":"6,000.00"}');
+    // in its own glow
+    expect(
+      screen.getByTestId("rock-paper-scissors.roster.pantheon.stakes").style
+        .color
+    ).toBe("var(--game-pantheon-ember-hot)");
     fireEvent.click(gods);
     expect(
       screen.getByTestId("rock-paper-scissors.panel.scene.pantheon").dataset
@@ -858,11 +864,11 @@ describe("against the AI", () => {
 
   it("plays for the bet its chips and plus set", () => {
     const act = renderPanel(ai());
-    fireEvent.click(screen.getByTestId("rock-paper-scissors.chip.500"));
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.chip.600"));
     fireEvent.click(screen.getByTestId("rock-paper-scissors.bet.more"));
     fireEvent.click(screen.getByTestId("rock-paper-scissors.bet.more"));
     fireEvent.click(screen.getByTestId("rock-paper-scissors.play"));
-    expect(act).toHaveBeenCalledWith({ type: "play", amount: 700 });
+    expect(act).toHaveBeenCalledWith({ type: "play", amount: 800 });
   });
 
   it("keeps the bet within the table's limits", () => {

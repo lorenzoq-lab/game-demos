@@ -36,18 +36,16 @@ import {
   ROUND_REVEAL_MS,
 } from "./rules/match";
 import {
-  AI_WAGER_MAX,
-  AI_WAGER_MIN,
-  AI_WAGER_STEP,
-  CHALLENGE_MAX,
-  CHALLENGE_MIN,
-  CHALLENGE_STEP,
   CHALLENGE_TTL_MS,
   kindOf,
-  QUEUE_STAKES,
   SEATS_BY_KIND,
+  tableFor,
+  TIER_STAKES,
+  TIERS,
   type TableKind,
+  type Tier,
 } from "./rules/tables";
+import { en_US } from "./i18n/en_US";
 import { rockPaperScissorsSkins } from "./skins/skins";
 
 const always = (value: number): Rng => ({ int: () => value });
@@ -110,16 +108,20 @@ function playOut(state: RpsState): { a: number; b: number } {
 }
 
 /** A quick match at `stake`: what the winner and loser get back. */
-export function quickMatch(stake: number) {
-  let s = sit(sit(createState("rock-paper-scissors-quick-1"), "a", 0), "b", 1);
+export function quickMatch(stake: number, tier: Tier = "forest") {
+  let s = sit(sit(createState(tableFor(tier, "quick")), "a", 0), "b", 1);
   s = act(s, { type: "queue", playerId: "a", amount: stake }).state;
   s = act(s, { type: "queue", playerId: "b", amount: stake }).state;
   return playOut(s);
 }
 
 /** A lobby challenge at `stake`: what the winner and loser get back. */
-export function challengeMatch(stake: number, hearts = HEARTS_MAX) {
-  let s = sit(sit(createState("rock-paper-scissors-lobby-1"), "a", 0), "b", 1);
+export function challengeMatch(
+  stake: number,
+  hearts = HEARTS_MAX,
+  tier: Tier = "forest"
+) {
+  let s = sit(sit(createState(tableFor(tier, "lobby")), "a", 0), "b", 1);
   s = act(s, {
     type: "challenge",
     playerId: "a",
@@ -135,8 +137,13 @@ export function challengeMatch(stake: number, hearts = HEARTS_MAX) {
  * A challenge to the resident AI in a lobby at `stake`, the player always on
  * `mine`, the AI on `ai`: what it pays the player.
  */
-export function residentMatch(mine: Card, ai: Card, stake: number): number {
-  let s = sit(createState("rock-paper-scissors-lobby-1"), "p", 0);
+export function residentMatch(
+  mine: Card,
+  ai: Card,
+  stake: number,
+  tier: Tier = "forest"
+): number {
+  let s = sit(createState(tableFor(tier, "lobby")), "p", 0);
   s = act(s, {
     type: "challenge",
     playerId: "p",
@@ -158,8 +165,13 @@ export function residentMatch(mine: Card, ai: Card, stake: number): number {
 }
 
 /** An AI match for `wager`, the player always on `mine`, the AI on `ai`: what it pays. */
-export function aiMatch(mine: Card, ai: Card, wager = AI_WAGER_MIN): number {
-  let s = sit(createState("rock-paper-scissors-ai-1"), "p", 0);
+export function aiMatch(
+  mine: Card,
+  ai: Card,
+  wager = TIER_STAKES.forest.min,
+  tier: Tier = "forest"
+): number {
+  let s = sit(createState(tableFor(tier, "ai")), "p", 0);
   s = act(s, { type: "play", playerId: "p", amount: wager }).state;
   let events: ChipEvent[] = [];
   for (let guard = 0; guard < 20; guard++) {
@@ -177,7 +189,11 @@ export function aiMatch(mine: Card, ai: Card, wager = AI_WAGER_MIN): number {
 /** One AI round: whether the player wins, loses or ties it, from the engine. */
 function aiRound(mine: Card, ai: Card): "win" | "loss" | "tie" {
   let s = sit(createState("rock-paper-scissors-ai-1"), "p", 0);
-  s = act(s, { type: "play", playerId: "p", amount: AI_WAGER_MIN }).state;
+  s = act(s, {
+    type: "play",
+    playerId: "p",
+    amount: TIER_STAKES.forest.min,
+  }).state;
   const m = runningGameOf(s, "p")!.match;
   if (m.phase !== "in_round") throw new Error("no round");
   const { opensAt } = m.round;
@@ -219,42 +235,59 @@ const PLAYS: Readonly<Record<TableKind, string>> = {
   ai: "against the AI",
 };
 
+/** A roster's name, as Roster Select shows it. */
+const rosterName = (tier: Tier) =>
+  en_US[`rock-paper-scissors.roster.table.${tier}`] ?? tier;
+
+/** A roster's stakes, as a range. */
+function stakeRange(tier: Tier): string {
+  const { min, max } = TIER_STAKES[tier];
+  return max === null
+    ? `${count(min)} chips or more, no limit`
+    : `${count(min)} to ${count(max)} chips`;
+}
+
 export function figures(): Figures {
-  const won = aiMatch("rock", "scissors", AI_WAGER_MAX);
-  const lost = aiMatch("rock", "paper", AI_WAGER_MAX);
-  const aiPays = won / AI_WAGER_MAX;
-  const quick = quickMatch(QUEUE_STAKES[0]);
-  const challenge = challengeMatch(CHALLENGE_MAX);
-  const resident = residentMatch("rock", "scissors", CHALLENGE_MAX);
-  const residentLost = residentMatch("rock", "paper", CHALLENGE_MAX);
+  // the payouts, worked out at the village's tables at its stakes
+  const village = TIER_STAKES.forest;
+  const most = village.max!;
+  const won = aiMatch("rock", "scissors", most);
+  const lost = aiMatch("rock", "paper", most);
+  const aiPays = won / most;
+  const quick = quickMatch(village.queue[0]!);
+  const challenge = challengeMatch(most);
+  const resident = residentMatch("rock", "scissors", most);
+  const residentLost = residentMatch("rock", "paper", most);
   const odds = aiMatchWinChance();
   const aiRtp = odds.match * aiPays;
-  const pvpRtp = (quick.a + quick.b) / (2 * QUEUE_STAKES[0]);
-  const biggest = Math.max(
-    won,
-    challenge.a,
-    resident,
-    quickMatch(QUEUE_STAKES.at(-1)!).a
+  const pvpRtp = (quick.a + quick.b) / (2 * village.queue[0]!);
+  // the largest return where there is a limit: the highest such roster, at its most
+  const capped = TIERS.filter((tier) => TIER_STAKES[tier].max !== null);
+  const top = capped.reduce((a, b) =>
+    TIER_STAKES[b].max! > TIER_STAKES[a].max! ? b : a
   );
+  const topMost = TIER_STAKES[top].max!;
+  const biggest = Math.max(
+    aiMatch("rock", "scissors", topMost, top),
+    challengeMatch(topMost, HEARTS_MAX, top).a,
+    residentMatch("rock", "scissors", topMost, top),
+    quickMatch(TIER_STAKES[top].queue.at(-1)!, top).a
+  );
+  const unlimited = TIERS.filter((tier) => TIER_STAKES[tier].max === null);
   return {
     limits: [
       mdTable(
         ["Limit", "Value", "In the code"],
         [
           [
-            "Quick-match stakes, each player",
-            `${QUEUE_STAKES.map(count).join(", ")} chips`,
-            "`QUEUE_STAKES`, rules/tables.ts",
+            "Stakes, each player, any table",
+            "the table's roster's, below",
+            "`TIER_STAKES`, rules/tables.ts",
           ],
           [
             "Quick-match hearts",
             QUEUE_HEARTS,
             "`QUEUE_HEARTS`, rules/engine.ts",
-          ],
-          [
-            "Challenge stake, each player",
-            `${count(CHALLENGE_MIN)} to ${count(CHALLENGE_MAX)} chips, in steps of ${count(CHALLENGE_STEP)}`,
-            "`CHALLENGE_MIN`, `CHALLENGE_MAX`, `CHALLENGE_STEP`",
           ],
           [
             "Challenge hearts",
@@ -265,11 +298,6 @@ export function figures(): Figures {
             "A challenge stands for",
             seconds(CHALLENGE_TTL_MS),
             "`CHALLENGE_TTL_MS`",
-          ],
-          [
-            "Wager against the AI",
-            `${count(AI_WAGER_MIN)} to ${count(AI_WAGER_MAX)} chips, in steps of ${count(AI_WAGER_STEP)}`,
-            "`AI_WAGER_MIN`, `AI_WAGER_MAX`, `AI_WAGER_STEP`",
           ],
           ["Hearts against the AI", HEARTS_DEFAULT, "`HEARTS_DEFAULT`"],
           ["Time to pick a card", seconds(ROUND_MS), "`ROUND_MS`"],
@@ -298,6 +326,20 @@ export function figures(): Figures {
         ]
       ),
       mdTable(
+        [
+          "Roster",
+          "Wagers and challenge stakes",
+          "In steps of",
+          "Quick-match queues",
+        ],
+        TIERS.map((tier) => [
+          rosterName(tier),
+          stakeRange(tier),
+          count(TIER_STAKES[tier].step),
+          `${TIER_STAKES[tier].queue.map(count).join(", ")} chips`,
+        ])
+      ),
+      mdTable(
         ["Table", "Plays", "Skin", "Seats"],
         rockPaperScissorsMeta.tables.map((table) => {
           const kind = kindOf(table.id);
@@ -316,14 +358,14 @@ export function figures(): Figures {
         [
           "Quick match",
           "Winner",
-          `${count(quick.a)} on a ${count(QUEUE_STAKES[0])} stake`,
-          quick.a / QUEUE_STAKES[0] - 1,
+          `${count(quick.a)} on a ${count(village.queue[0]!)} stake`,
+          quick.a / village.queue[0]! - 1,
         ],
         [
           "Lobby challenge",
           "Winner",
-          `${count(challenge.a)} on a ${count(CHALLENGE_MAX)} stake`,
-          challenge.a / CHALLENGE_MAX - 1,
+          `${count(challenge.a)} on a ${count(most)} stake`,
+          challenge.a / most - 1,
         ],
         ["Quick match or challenge", "Loser", count(quick.b), "—"],
         [
@@ -335,15 +377,15 @@ export function figures(): Figures {
         [
           "Against the AI",
           "Player wins",
-          `${count(won)} on a ${count(AI_WAGER_MAX)} wager`,
+          `${count(won)} on a ${count(most)} wager`,
           aiPays - 1,
         ],
         ["Against the AI", "AI wins", count(lost), "—"],
         [
           "Challenge to the seated AI",
           "Player wins",
-          `${count(resident)} on a ${count(CHALLENGE_MAX)} stake`,
-          resident / CHALLENGE_MAX - 1,
+          `${count(resident)} on a ${count(most)} stake`,
+          resident / most - 1,
         ],
         ["Challenge to the seated AI", "AI wins", count(residentLost), "—"],
         ["Queue spot or challenge left unmatched", "—", "its stake", "—"],
@@ -364,7 +406,7 @@ export function figures(): Figures {
       ),
       `Against the AI, at its tables or seated at the others, the RTP is ${percent(aiRtp)}, whatever cards the player picks: the AI's card is uniform, so every pick wins, loses and ties a round alike.`,
       `A match between players returns ${percent(pvpRtp)} of the two stakes to the players: the winner takes both, and the house keeps nothing.`,
-      `The largest return in one match: ${count(biggest)} chips.`,
+      `The largest return in one match where the stakes have a limit: ${count(biggest)} chips, at ${rosterName(top)}. ${unlimited.map(rosterName).join(", ")} has no limit: a win there returns twice whatever is staked, as far as the player's chips go.`,
     ].join("\n\n"),
     levers: leversTable([
       [

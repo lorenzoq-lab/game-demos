@@ -202,6 +202,28 @@ Manananggal (papel) and the Aswang (gunting); the rules and the code's names are
 - **Preloading:** every table now loads all five backgrounds and onyxes, so Roster Select can show any (about
   1.5 MB of the game's 3.1 MB of art). Loading the other tiers' after the first screen would trim a table's first load.
 
+- **Each roster's stakes stand out** (2026-12-14, at the user's request): beside its place name, a badge in the
+  roster's own glow (its ember lettering, glowing, on its molten; the `<tier>-*` glow slots every skin carries),
+  in amounts with two decimals: "<500.00", "500.00–1,500.00", up to "6,000.00+". The rules hold every
+  table to them (below).
+
+## Each roster's stakes, held
+
+- **The rosters' stakes are rules now** (2026-12-14, at the user's request; `TIER_STAKES`, rules/tables.ts): every
+  table takes wagers, challenge stakes (to a player or the seated AI) and quick-match queues only within its roster's
+  range, as Roster Select labels it. The village 100 to 400 (under 500), Deep Waters 500 to 1,500, Nightmares & Hexes
+  1,500 to 3,000 (steps of 100), Visayan Terrors 3,000 to 6,000 and Visayan Pantheon 6,000 and up with no limit
+  (steps of 500); each quick match queues at three stakes within its range. A stake outside is refused with the range.
+  Before, every table took the prototype's: quick match 500, 1,000 and 1,500; challenges 100 to 5,000; the AI 100 to
+  1,000; so the village's tables now take far less, and its quick match no longer has the prototype's queues (Deep
+  Waters has them). The payouts and the RTP are unchanged (100%); the largest return where there is a limit is now
+  12,000 chips (Visayan Terrors), and Kaptan's Court has none.
+- **The panel** gets each table's limits in its view, as before. A limit of null (Kaptan's Court) is offered up to the
+  player's chips (`web/stakes.ts`), so the bet bar's More and the challenge slider have an end; the AI tables' chips
+  spread evenly over the range in its steps.
+- The engine's mechanics tests play at Deep Waters' tables, whose stakes are the prototype's; "each roster's stakes"
+  checks every roster's ends.
+
 ## The Visayan Pantheon look
 
 - **Visayan Pantheon** (2026-12-14, at the user's request; `skins/visayan-pantheon.ts`): a fifth roster, the gods,
@@ -346,11 +368,16 @@ Manananggal (papel) and the Aswang (gunting); the rules and the code's names are
   a round to a tie (Kaptan face up, the violet timer, both heads in Game History). No media key missed. The match
   was left to run out by its missed rounds.
 
+- With the rosters' stakes held (2026-12-14), on the dev server at 1440 wide: at the village's AI table the chips were
+  100, 200, 300 and 400 and More stopped at 400; at Kaptan's Court's, with 10,000 chips, the wager opened at 6,000,
+  Less was off, and the chips ran 6,000 to 10,000. No bet was placed; the engine's tests hold every roster's ends,
+  the queues and no limit. The challenge slider wasn't tried in the browser.
+
 ## Left to do
 
 - The roster mockup's "x1.5" beside Karagatan is left out: it would be a rule. With it, each tier's own stakes.
-- Real stakes for each tier (each its own stake range in the rules, `rules/tables.ts`). The mockup's multipliers
-  (Karagatan "x1.5", Kadiliman "x2.0", Kabisayaan "x2.5", Kaptan's Court "x5.0") are left out: they would be rules.
+- The mockup's multipliers (Karagatan "x1.5", Kadiliman "x2.0", Kabisayaan "x2.5", Kaptan's Court "x5.0") are left
+  out: they would change what a win pays.
 - Load the other tiers' backgrounds and onyxes after the table's first screen, not with it.
 
 - Art: the designer's sources at twice the mockup's size would sharpen the portraits, the card backs and VS, and the

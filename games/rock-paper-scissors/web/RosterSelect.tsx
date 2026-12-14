@@ -17,13 +17,13 @@
 // at comes selected, and locking it in opens its seat page; locking the other
 // opens that tier's table (through the host), or, where the host can't move
 // the player between tables, the other shows as coming soon.
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { ArtName } from "../assets/files";
 import { beats, type Card } from "../rules/cards";
 import { isTier, type Tier } from "../rules/tables";
 import {
-  amount,
   Art,
+  balanceAmount,
   FIGHTER,
   gold,
   lettering,
@@ -136,6 +136,25 @@ export function cycleOf(table: RosterTable, t: T): string {
   return [...order, "rock" as Card]
     .map((card) => t(table.trio[card].name))
     .join(" > ");
+}
+
+/**
+ * A roster's stakes as a badge in its own glow (skins/glows.ts, as every
+ * skin carries each roster's): its ember lettering, glowing, on its molten.
+ */
+function stakeBadge(id: Tier): CSSProperties {
+  const glow = (slot: string) => `${id}-${slot}`;
+  return {
+    color: c(glow("ember-hot")),
+    background: `linear-gradient(180deg, ${mix(glow("molten"), 60)}, ${mix(glow("molten-deep"), 92)})`,
+    boxShadow: [
+      `0 0 0 1px ${c("ink")}`,
+      `inset 0 0 0 1px ${mix(glow("ember"), 85)}`,
+      `inset 0 1px 0 ${mix("shine", 22)}`,
+      `0 0 10px ${mix(glow("ember"), 45)}`,
+    ].join(", "),
+    textShadow: `0 0 6px ${mix(glow("ember"), 85)}, 0 1px 1px ${c("ink")}`,
+  };
 }
 
 /** A table's frame: its tier's colour over the glass; selected, lit gold. */
@@ -252,18 +271,15 @@ function TableCard({
   const stakes =
     table.max === null
       ? t("rock-paper-scissors.roster.stakes.over", {
-          place,
-          min: amount(table.min),
+          min: balanceAmount(table.min),
         })
       : table.min === 0
         ? t("rock-paper-scissors.roster.stakes.under", {
-            place,
-            max: amount(table.max),
+            max: balanceAmount(table.max),
           })
         : t("rock-paper-scissors.roster.stakes.range", {
-            place,
-            min: amount(table.min),
-            max: amount(table.max),
+            min: balanceAmount(table.min),
+            max: balanceAmount(table.max),
           });
   return (
     <button
@@ -283,8 +299,17 @@ function TableCard({
         <span className={`${lettering} text-sm leading-tight sm:text-base`}>
           {t(`rock-paper-scissors.roster.table.${table.id}`)}
         </span>
-        <span className="font-body text-[0.7rem] leading-tight text-text [text-shadow:0_1px_1px_var(--game-ink)] sm:text-xs">
-          {stakes}
+        <span className="mt-0.5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
+          <span className="font-body text-[0.7rem] leading-tight text-text [text-shadow:0_1px_1px_var(--game-ink)] sm:text-xs">
+            {place}
+          </span>
+          <span
+            className="rounded-full px-2 py-px font-display text-[0.66rem] leading-tight font-bold tracking-wide whitespace-nowrap sm:text-[0.72rem]"
+            style={stakeBadge(table.id)}
+            data-testid={`rock-paper-scissors.roster.${table.id}.stakes`}
+          >
+            {stakes}
+          </span>
         </span>
       </Ribbon>
       <span

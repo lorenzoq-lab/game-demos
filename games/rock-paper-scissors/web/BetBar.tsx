@@ -10,11 +10,17 @@ import { amount, lettering, paleGold, type ArtUrl } from "./art";
 import { chip, CHIP_LOOKS, Dome, PlaceBetFace, StoneBar, well } from "./look";
 import type { Send } from "./Challenges";
 import type { T } from "./shapes";
+import { offeredLimits, type OfferedLimits } from "./stakes";
 
-/** The AI's tables' chips: five handy wagers within the limits. */
-export function aiChips(limits: RockPaperScissorsView["limits"]): number[] {
+/**
+ * The AI's tables' chips: five handy wagers spread evenly from the least to
+ * the most, in the table's steps (fewer where the range is short).
+ */
+export function aiChips(limits: OfferedLimits): number[] {
   const { wagerMin: min, wagerMax: max, wagerStep: step } = limits;
-  const picks = [min, min * 2, min * 3, Math.round(max / 2 / step) * step, max];
+  const picks = [0, 1, 2, 3, 4].map(
+    (i) => min + Math.round(((max - min) * i) / 4 / step) * step
+  );
   return [...new Set(picks.filter((n) => n >= min && n <= max))];
 }
 
@@ -53,6 +59,7 @@ export function BetBar({
   send,
   art,
   tier,
+  balance,
   t,
 }: {
   view: RockPaperScissorsView;
@@ -64,15 +71,18 @@ export function BetBar({
   art: ArtUrl;
   /** The table's tier, whose onyx the Place Bet is. */
   tier: Tier;
+  /** The player's chips, which bound a table with no limit. */
+  balance: number | null;
   t: T;
 }) {
+  const limits = offeredLimits(view.limits, balance);
   const ai = view.kind === "ai";
   const me = view.seats[view.yourSeat];
   const queued = view.queue.find((q) => q.you);
   const playing =
     me?.status === "playing" || view.yourGame?.phase === "in_round";
-  const chips = ai ? aiChips(view.limits) : view.queue.map((q) => q.stake);
-  const { wagerMin, wagerMax, wagerStep } = view.limits;
+  const chips = ai ? aiChips(limits) : view.queue.map((q) => q.stake);
+  const { wagerMin, wagerMax, wagerStep } = limits;
   const index = chips.indexOf(value);
   const step = (dir: 1 | -1) => {
     if (ai)
