@@ -54,6 +54,7 @@ export function tablePage(
   );
   return {
     tableId,
+    tableIds: game.meta.tables.map((t) => t.id),
     skinId: skin.id,
     // The tokens, then the game's own colours (--game-<slot>).
     skinStyle: { ...tokensToCss(skin.tokens), ...colorsToCss(skin.colors) },

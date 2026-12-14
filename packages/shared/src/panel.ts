@@ -2,7 +2,9 @@
 // played through. The host (game-demos' page, or VCW's rail and panel) polls
 // the table and passes everything in, so the panel knows nothing of routing,
 // sessions or skins: it renders the view, styles itself with tokens only, and
-// asks for changes through `act`.
+// asks for changes through `act`. To move the player to another of its
+// game's tables (another stake, another look) it asks the host by the
+// table's id, through `openTable`, and the host decides how.
 //
 // Styling: the host sets the skin's tokens as --skin-<token> and the game's
 // own colour slots as --game-<slot> on an element around the panel, so a
@@ -28,6 +30,13 @@ export interface PanelProps<V extends TableViewBase = TableViewBase> {
   t: (key: string, vars?: Readonly<Record<string, string | number>>) => string;
   /** The game's files, resolved for this table's skin. */
   assets: PanelAssets;
+  /**
+   * Opens another of the game's tables by its id, in that table's own skin,
+   * in place of this one. The host ignores an id that isn't one of the
+   * game's tables. Absent where the host can't move the player between
+   * tables: a panel then keeps them at this one.
+   */
+  openTable?: (tableId: string) => void;
 }
 
 /**
