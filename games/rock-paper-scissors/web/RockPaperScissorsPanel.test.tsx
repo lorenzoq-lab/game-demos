@@ -8,6 +8,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameView, RockPaperScissorsView, SeatView } from "../rules/view";
 import { RockPaperScissorsPanel } from "./RockPaperScissorsPanel";
 import { randomName } from "./names";
+import { playCue } from "./sound";
+
+// The sounds are the browser's: here, only which cue the panel asks for.
+vi.mock("./sound", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./sound")>()),
+  playCue: vi.fn(),
+}));
 
 const seat = (
   playerId: string,
@@ -89,7 +96,12 @@ const assets = {
 
 function renderPanel(
   v: RockPaperScissorsView,
-  { now = 5_000, act = vi.fn(async () => {}), balance = 10_000 } = {}
+  {
+    now = 5_000,
+    act = vi.fn(async () => {}),
+    balance = 10_000,
+    stayOnRoster = false,
+  } = {}
 ) {
   render(
     <RockPaperScissorsPanel
@@ -104,12 +116,97 @@ function renderPanel(
       assets={assets}
     />
   );
+  // A visitor starts on Roster Select: lock in the open table to go on.
+  if (!stayOnRoster && screen.queryByTestId("rock-paper-scissors.roster"))
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.enter"));
   return act;
 }
 
 afterEach(() => {
   cleanup();
   sessionStorage.clear();
+  vi.mocked(playCue).mockClear();
+});
+
+describe("sound", () => {
+  const cues = () => vi.mocked(playCue).mock.calls.map(([cue]) => cue);
+
+  it("toks for a button, thumps for Lock Selection, swishes for a card", () => {
+    renderPanel(view({ yourSeat: -1 }), { stayOnRoster: true });
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.sort"));
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.enter"));
+    expect(cues()).toEqual(["click", "heavy"]);
+    cleanup();
+    vi.mocked(playCue).mockClear();
+    renderPanel(view({ yourGame: inRound() }));
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.pick.rock"));
+    expect(cues()).toContain("card");
+  });
+
+  it("plays a revealed round, then the match's end", () => {
+    const props = {
+      names: {},
+      playerId: "me",
+      balance: 10_000,
+      serverNow: () => 5_000,
+      act: vi.fn(async () => {}),
+      error: null,
+      t,
+      assets,
+    };
+    const reveal = {
+      round: 1,
+      cards: ["rock", "scissors"] as ["rock", "scissors"],
+      autoPicked: [false, false] as [boolean, boolean],
+      loser: 1,
+    };
+    const { rerender } = render(
+      <RockPaperScissorsPanel {...props} view={view({ yourGame: inRound() })} />
+    );
+    rerender(
+      <RockPaperScissorsPanel
+        {...props}
+        view={view({
+          yourGame: inRound({
+            lastRound: reveal,
+            round: { ...inRound().round!, number: 2, opensAt: 7_000 },
+          }),
+        })}
+      />
+    );
+    expect(cues()).toContain("roundWon");
+    rerender(
+      <RockPaperScissorsPanel
+        {...props}
+        view={view({
+          yourGame: inRound({
+            phase: "ended",
+            round: null,
+            lastRound: { ...reveal, round: 2 },
+            winner: 0,
+            yourPayout: 1_000,
+          }),
+        })}
+      />
+    );
+    expect(cues().at(-1)).toBe("matchWon");
+  });
+
+  it("stays quiet once turned off in its settings", () => {
+    renderPanel(view());
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.settings"));
+    const toggle = screen.getByTestId("rock-paper-scissors.settings.sound");
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    vi.mocked(playCue).mockClear();
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.settings"));
+    expect(cues()).toEqual([]);
+    // on again (the choice holds for the page): it toks to say so
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.settings"));
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.settings.sound"));
+    expect(cues()).toEqual(["click"]);
+  });
 });
 
 describe("random guest names", () => {
@@ -117,6 +214,70 @@ describe("random guest names", () => {
     for (let i = 0; i < 200; i++)
       expect(randomName()).toMatch(/^[A-Za-z0-9_]{3,20}$/);
     expect(randomName(() => 0)).toBe("SwiftOtter00");
+  });
+});
+
+describe("roster select", () => {
+  const visitor = view({ yourSeat: -1, seats: [seat("ada", "Ada"), null] });
+  const onRoster = () => renderPanel(visitor, { stayOnRoster: true });
+
+  it("comes first for a visitor, not for someone already seated", () => {
+    onRoster();
+    expect(screen.getByTestId("rock-paper-scissors.roster")).toBeTruthy();
+    expect(screen.queryByTestId("rock-paper-scissors.seatPage")).toBeNull();
+    cleanup();
+    renderPanel(view(), { stayOnRoster: true });
+    expect(screen.queryByTestId("rock-paper-scissors.roster")).toBeNull();
+  });
+
+  it("shows four tables, only Forest & Shadows open, with today's trio", () => {
+    onRoster();
+    for (const id of ["forest", "water", "hex", "visayan"])
+      expect(
+        screen.getByTestId(`rock-paper-scissors.roster.${id}`)
+      ).toBeTruthy();
+    const forest = screen.getByTestId("rock-paper-scissors.roster.forest");
+    expect(forest.getAttribute("aria-pressed")).toBe("true");
+    expect(forest.textContent).toContain(
+      "rock-paper-scissors.card.rock > rock-paper-scissors.card.scissors > rock-paper-scissors.card.paper > rock-paper-scissors.card.rock"
+    );
+    expect(
+      screen.queryByTestId("rock-paper-scissors.roster.forest.soon")
+    ).toBeNull();
+    for (const id of ["water", "hex", "visayan"]) {
+      expect(
+        (
+          screen.getByTestId(
+            `rock-paper-scissors.roster.${id}`
+          ) as HTMLButtonElement
+        ).disabled
+      ).toBe(true);
+      expect(
+        screen.getByTestId(`rock-paper-scissors.roster.${id}.soon`)
+      ).toBeTruthy();
+    }
+  });
+
+  it("sorts by stakes and filters to the open tables", () => {
+    onRoster();
+    const order = () =>
+      [...document.querySelectorAll("button[data-testid]")]
+        .map((b) => b.getAttribute("data-testid"))
+        .filter((id) => /roster\.(forest|water|hex|visayan)$/.test(id ?? ""));
+    expect(order()[0]).toBe("rock-paper-scissors.roster.forest");
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.sort"));
+    expect(order()[0]).toBe("rock-paper-scissors.roster.visayan");
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.filter"));
+    expect(order()).toEqual(["rock-paper-scissors.roster.forest"]);
+  });
+
+  it("opens the seat page once a table is locked in, and goes back to it", () => {
+    onRoster();
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.enter"));
+    expect(screen.queryByTestId("rock-paper-scissors.roster")).toBeNull();
+    expect(screen.getByTestId("rock-paper-scissors.seatPage")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.roster.back"));
+    expect(screen.getByTestId("rock-paper-scissors.roster")).toBeTruthy();
   });
 });
 

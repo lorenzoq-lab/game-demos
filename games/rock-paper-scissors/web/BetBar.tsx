@@ -172,6 +172,7 @@ export function BetBar({
         // the design's proportions at every size; the lettering is sized by
         // the button, so the longest label (Stop looking) fits its onyx
         className="@container relative isolate flex aspect-[840/297] h-24 shrink-0 items-center justify-center self-center drop-shadow-[0_8px_14px_var(--game-ink)] transition-[translate,filter] enabled:hover:-translate-y-0.5 enabled:hover:brightness-110 enabled:active:translate-y-0.5 disabled:cursor-not-allowed disabled:brightness-[0.6] disabled:saturate-[0.6] sm:h-26 xl:h-28"
+        data-sound="heavy"
         data-testid={testId}
       >
         <PlaceBetFace art={art} />

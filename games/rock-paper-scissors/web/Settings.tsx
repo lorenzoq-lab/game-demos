@@ -1,34 +1,17 @@
 "use client";
 // Bato Bato Pick's settings: a liquid glass plate at the top right, beside
 // Leave seat, that opens a pane of the same glass with the player's choices.
-// For now, one: whether the village behind the table drifts with the cursor.
-// The choice is this browser's (local storage); without storage it holds for
-// the page. Until a player chooses, the background moves, unless their system
-// asks for reduced motion.
+// Two for now: whether the village behind the table drifts with the cursor,
+// and whether the game plays its sounds (sound.ts). Each choice is this
+// browser's (local storage); without storage it holds for the page. Until a
+// player chooses, the background moves, unless their system asks for reduced
+// motion, and the sound is on.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { gold, paleGold } from "./art";
 import { Bevel, c, glass, Glass, glassPlate, mix, Rule } from "./look";
 import type { T } from "./shapes";
 
-const MOTION_KEY = "rock-paper-scissors.movingBackground";
-
-/** The choice made on this page, when storage can't keep it. */
-let chosen: boolean | null = null;
 const listeners = new Set<() => void>();
-
-function readMotion(): boolean {
-  if (chosen !== null) return chosen;
-  try {
-    const stored = window.localStorage.getItem(MOTION_KEY);
-    if (stored !== null) return stored === "on";
-  } catch {
-    // Storage off: the default below.
-  }
-  return !(
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
@@ -40,22 +23,50 @@ function subscribe(listener: () => void): () => void {
 }
 
 /**
- * Whether the background moves with the cursor, and a setter that remembers
- * it. On the server (and so in the first render) it is still.
+ * A player's on/off choice kept under `key`, with `fallback` until they make
+ * one: a hook giving it and a setter that remembers it. On the server (and so
+ * in the first render) it is off.
  */
-export function useMovingBackground(): [boolean, (on: boolean) => void] {
-  const on = useSyncExternalStore(subscribe, readMotion, () => false);
-  const set = (next: boolean) => {
-    chosen = next;
+function storedSwitch(key: string, fallback: () => boolean) {
+  /** The choice made on this page, when storage can't keep it. */
+  let chosen: boolean | null = null;
+  const read = (): boolean => {
+    if (chosen !== null) return chosen;
     try {
-      window.localStorage.setItem(MOTION_KEY, next ? "on" : "off");
+      const stored = window.localStorage.getItem(key);
+      if (stored !== null) return stored === "on";
     } catch {
-      // Storage off: kept for this page only.
+      // Storage off: the default.
     }
-    listeners.forEach((l) => l());
+    return fallback();
   };
-  return [on, set];
+  return function useStoredSwitch(): [boolean, (on: boolean) => void] {
+    const on = useSyncExternalStore(subscribe, read, () => false);
+    const set = (next: boolean) => {
+      chosen = next;
+      try {
+        window.localStorage.setItem(key, next ? "on" : "off");
+      } catch {
+        // Storage off: kept for this page only.
+      }
+      listeners.forEach((l) => l());
+    };
+    return [on, set];
+  };
 }
+
+/** Whether the background moves with the cursor, and a setter that remembers it. */
+export const useMovingBackground = storedSwitch(
+  "rock-paper-scissors.movingBackground",
+  () =>
+    !(
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+);
+
+/** Whether the game plays its sounds, and a setter that remembers it. */
+export const useSound = storedSwitch("rock-paper-scissors.sound", () => true);
 
 /** A gear, for the settings plate. */
 function Gear() {
@@ -126,10 +137,14 @@ function Switch({
 export function Settings({
   moving,
   onMoving,
+  sound,
+  onSound,
   t,
 }: {
   moving: boolean;
   onMoving: (on: boolean) => void;
+  sound: boolean;
+  onSound: (on: boolean) => void;
   t: T;
 }) {
   const [open, setOpen] = useState(false);
@@ -179,22 +194,29 @@ export function Settings({
             {t("rock-paper-scissors.settings")}
           </h2>
           <Rule />
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex flex-col gap-0.5 text-left">
-              <span className={`${paleGold} text-sm`}>
-                {t("rock-paper-scissors.settings.motion")}
-              </span>
-              <span className="text-xs text-text-muted normal-case">
-                {t("rock-paper-scissors.settings.motionNote")}
-              </span>
+          {(
+            [
+              ["motion", moving, onMoving],
+              ["sound", sound, onSound],
+            ] as const
+          ).map(([name, on, onChange]) => (
+            <div key={name} className="flex items-center justify-between gap-4">
+              <div className="flex flex-col gap-0.5 text-left">
+                <span className={`${paleGold} text-sm`}>
+                  {t(`rock-paper-scissors.settings.${name}`)}
+                </span>
+                <span className="text-xs text-text-muted normal-case">
+                  {t(`rock-paper-scissors.settings.${name}Note`)}
+                </span>
+              </div>
+              <Switch
+                on={on}
+                onChange={onChange}
+                label={t(`rock-paper-scissors.settings.${name}`)}
+                testId={`rock-paper-scissors.settings.${name}`}
+              />
             </div>
-            <Switch
-              on={moving}
-              onChange={onMoving}
-              label={t("rock-paper-scissors.settings.motion")}
-              testId="rock-paper-scissors.settings.motion"
-            />
-          </div>
+          ))}
         </Glass>
       ) : null}
     </div>

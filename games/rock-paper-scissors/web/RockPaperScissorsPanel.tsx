@@ -1,12 +1,14 @@
 "use client";
 // Bato Bato Pick's panel (the rock-paper-scissors game): the design's night
-// scene, balance and title plaque over two pages. Before a visitor is
-// seated, the seat page: the table's seats and the guest sign-up. Then the
+// scene, balance and title plaque over three pages. First Roster Select, the
+// tables to choose from (RosterSelect.tsx); once one is locked in and until
+// the visitor is seated, the seat page: the table's seats and the guest
+// sign-up. Then the
 // game: Game History, the arena and Payouts, and what the table plays: the
 // quick-match queues and the AI through the bet bar, the lobby's challenges
 // through the players' cards. Gets everything from its host (PanelProps),
 // draws the design's pictures by key and the rest in CSS with the skin's
-// colours.
+// colours, and plays the game's sounds (sound.ts) unless they're turned off.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { PanelProps } from "@game-demos/shared/panel";
 import type { Profile } from "../rules/engine";
@@ -33,8 +35,10 @@ import {
 } from "./Challenges";
 import { GuestSignUp } from "./GuestSignUp";
 import { Bevel, glass, Glass, glassPlate, Plaque, Ribbon, Scene } from "./look";
+import { RosterSelect } from "./RosterSelect";
 import { Seats } from "./Seats";
-import { Settings, useMovingBackground } from "./Settings";
+import { Settings, useMovingBackground, useSound } from "./Settings";
+import { buttonCue, playCue, useGameSounds, type Cue } from "./sound";
 import type { T } from "./shapes";
 
 const PROFILE_KEY = "rock-paper-scissors.profile";
@@ -107,6 +111,7 @@ export function RockPaperScissorsPanel({
   );
   const [remembered, remember] = useRememberedProfile();
   const [moving, setMoving] = useMovingBackground();
+  const [sound, setSound] = useSound();
   const art = artUrls(assets);
   const game = view.yourGame;
   const playing = game?.phase === "in_round";
@@ -115,6 +120,22 @@ export function RockPaperScissorsPanel({
     playing || view.incoming.length > 0 || view.outgoing !== null
   );
   const seated = view.yourSeat !== -1;
+
+  // Sounds: the match's as it moves on, and every button's on its click
+  // (a tok, unless its data-sound asks for another).
+  const play = (cue: Cue) => {
+    if (sound) playCue(cue);
+  };
+  useGameSounds(game, now, play);
+  const onClickCapture = (e: { target: EventTarget }) => {
+    const button =
+      e.target instanceof Element ? e.target.closest("button") : null;
+    if (button && !button.disabled) play(buttonCue(button.dataset.sound));
+  };
+
+  // Roster Select comes first, unless the visitor is already seated here.
+  const [entered, setEntered] = useState(false);
+  const roster = !seated && !entered;
 
   const send: Send = async (action) => {
     setBusy(true);
@@ -136,238 +157,282 @@ export function RockPaperScissorsPanel({
   };
 
   return (
-    <Scene art={art} moving={moving} testId="rock-paper-scissors.panel">
-      <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-4 p-3 sm:p-5">
-        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 lg:grid-cols-[1fr_2.3fr_1fr]">
-          {balance !== null ? (
-            // Sized by its column, so the longest balance, 999,999,999.00,
-            // fits whole at any width: full size in a column of 315px or
-            // more, and below that the coins, lettering and spacing shrink
-            // together.
-            <div className="@container">
-              <Glass className="flex w-fit max-w-full items-center gap-[min(3.8cqw,0.75rem)] px-[min(5.1cqw,1rem)] py-[min(3.8cqw,0.75rem)]">
-                <Art
-                  url={art("coins")}
-                  className="h-[min(20.3cqw,4rem)] w-auto shrink-0 drop-shadow-[0_3px_4px_var(--game-ink)]"
-                />
-                <div className="flex flex-col leading-tight">
-                  <span
-                    className={`${paleGold} text-[length:clamp(0.625rem,4.4cqw,0.875rem)]`}
-                  >
-                    {t("rock-paper-scissors.balance.label")}
-                  </span>
-                  <span
-                    className="font-display text-[length:min(7.6cqw,1.5rem)] font-bold whitespace-nowrap text-text [text-shadow:0_2px_2px_var(--game-ink)]"
-                    data-testid="rock-paper-scissors.balance"
-                  >
-                    {t("rock-paper-scissors.balance", {
-                      amount: balanceAmount(balance),
-                    })}
-                  </span>
-                </div>
-              </Glass>
+    <div className="contents" onClickCapture={onClickCapture}>
+      <Scene art={art} moving={moving} testId="rock-paper-scissors.panel">
+        <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-4 p-3 sm:p-5">
+          <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 lg:grid-cols-[1fr_2.3fr_1fr]">
+            {balance !== null ? (
+              // Sized by its column, so the longest balance, 999,999,999.00,
+              // fits whole at any width: full size in a column of 315px or
+              // more, and below that the coins, lettering and spacing shrink
+              // together.
+              <div className="@container">
+                <Glass className="flex w-fit max-w-full items-center gap-[min(3.8cqw,0.75rem)] px-[min(5.1cqw,1rem)] py-[min(3.8cqw,0.75rem)]">
+                  <Art
+                    url={art("coins")}
+                    className="h-[min(20.3cqw,4rem)] w-auto shrink-0 drop-shadow-[0_3px_4px_var(--game-ink)]"
+                  />
+                  <div className="flex flex-col leading-tight">
+                    <span
+                      className={`${paleGold} text-[length:clamp(0.625rem,4.4cqw,0.875rem)]`}
+                    >
+                      {t("rock-paper-scissors.balance.label")}
+                    </span>
+                    <span
+                      className="font-display text-[length:min(7.6cqw,1.5rem)] font-bold whitespace-nowrap text-text [text-shadow:0_2px_2px_var(--game-ink)]"
+                      data-testid="rock-paper-scissors.balance"
+                    >
+                      {t("rock-paper-scissors.balance", {
+                        amount: balanceAmount(balance),
+                      })}
+                    </span>
+                  </div>
+                </Glass>
+              </div>
+            ) : (
+              <span />
+            )}
+            <div className="order-first col-span-2 flex flex-col items-center lg:order-none lg:col-span-1">
+              <Plaque
+                art={art}
+                className="@container flex w-full max-w-[54rem] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-[5%] pt-4 pb-9 sm:pt-5"
+              >
+                <h1
+                  className={`${gold} text-center text-[length:clamp(1.3rem,5.6cqw,3.4rem)] leading-none tracking-wide uppercase`}
+                  data-testid="rock-paper-scissors.brand"
+                >
+                  {t("rock-paper-scissors.brand")}
+                </h1>
+                <span
+                  aria-hidden="true"
+                  className={`${gold} hidden text-[length:3.4cqw] leading-none @min-[34rem]:inline`}
+                >
+                  {"•"}
+                </span>
+                <p
+                  className={`${gold} max-w-[14.5em] text-center text-[length:clamp(0.7rem,2.9cqw,1.7rem)] leading-tight tracking-wide uppercase`}
+                >
+                  {t(
+                    roster
+                      ? "rock-paper-scissors.roster.title"
+                      : "rock-paper-scissors.brand.cast"
+                  )}
+                </p>
+              </Plaque>
+              {/* gold lettering paints its own background: never on the ribbon itself */}
+              <Ribbon glass className="-mt-7 h-9 gap-2 px-10 sm:h-11 sm:gap-3">
+                <span
+                  aria-hidden="true"
+                  className="text-xs text-(color:--game-gold) sm:text-sm"
+                >
+                  {"✦"}
+                </span>
+                <span
+                  className={`${gold} tracking-[0.08em] whitespace-nowrap uppercase sm:text-lg xl:text-xl ${roster ? "text-[0.7rem]" : "text-sm"}`}
+                >
+                  {t(
+                    roster
+                      ? "rock-paper-scissors.roster.tagline"
+                      : "rock-paper-scissors.brand.tagline"
+                  )}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="text-xs text-(color:--game-gold) sm:text-sm"
+                >
+                  {"✦"}
+                </span>
+              </Ribbon>
             </div>
-          ) : (
-            <span />
-          )}
-          <div className="order-first col-span-2 flex flex-col items-center lg:order-none lg:col-span-1">
-            <Plaque
-              art={art}
-              className="@container flex w-full max-w-[54rem] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-[5%] pt-4 pb-9 sm:pt-5"
-            >
-              <h1
-                className={`${gold} text-center text-[length:clamp(1.3rem,5.6cqw,3.4rem)] leading-none tracking-wide uppercase`}
-                data-testid="rock-paper-scissors.brand"
-              >
-                {t("rock-paper-scissors.brand")}
-              </h1>
-              <span
-                aria-hidden="true"
-                className={`${gold} hidden text-[length:3.4cqw] leading-none @min-[34rem]:inline`}
-              >
-                {"•"}
-              </span>
-              <p
-                className={`${gold} max-w-[14.5em] text-center text-[length:clamp(0.7rem,2.9cqw,1.7rem)] leading-tight tracking-wide uppercase`}
-              >
-                {t("rock-paper-scissors.brand.cast")}
-              </p>
-            </Plaque>
-            {/* gold lettering paints its own background: never on the ribbon itself */}
-            <Ribbon glass className="-mt-7 h-9 gap-2 px-10 sm:h-11 sm:gap-3">
-              <span
-                aria-hidden="true"
-                className="text-xs text-(color:--game-gold) sm:text-sm"
-              >
-                {"✦"}
-              </span>
-              <span
-                className={`${gold} text-sm tracking-[0.08em] uppercase sm:text-lg xl:text-xl`}
-              >
-                {t("rock-paper-scissors.brand.tagline")}
-              </span>
-              <span
-                aria-hidden="true"
-                className="text-xs text-(color:--game-gold) sm:text-sm"
-              >
-                {"✦"}
-              </span>
-            </Ribbon>
-          </div>
-          <div className="flex flex-col items-end gap-2 pt-1">
-            <span
-              className={`${paleGoldOnScene} text-right text-sm sm:text-base`}
-            >
-              {t(`rock-paper-scissors.table.${view.kind}`)}
-            </span>
-            <Settings moving={moving} onMoving={setMoving} t={t} />
-            {seated && !playing ? (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void send({ type: "leave" })}
-                className={glassPlate}
-                style={glass(false, 74)}
-                data-testid="rock-paper-scissors.leave"
-              >
-                <Bevel />
-                {t("rock-paper-scissors.leave")}
-              </button>
-            ) : null}
-          </div>
-        </header>
+            <div className="flex flex-col items-end gap-2 pt-1">
+              {roster ? null : (
+                <span
+                  className={`${paleGoldOnScene} text-right text-sm sm:text-base`}
+                >
+                  {t(`rock-paper-scissors.table.${view.kind}`)}
+                </span>
+              )}
+              <Settings
+                moving={moving}
+                onMoving={setMoving}
+                sound={sound}
+                onSound={(on) => {
+                  setSound(on);
+                  if (on) playCue("click");
+                }}
+                t={t}
+              />
+              {!seated && entered ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelected(null);
+                    setEntered(false);
+                  }}
+                  className={glassPlate}
+                  style={glass(false, 74)}
+                  data-testid="rock-paper-scissors.roster.back"
+                >
+                  <Bevel />
+                  {t("rock-paper-scissors.roster.back")}
+                </button>
+              ) : null}
+              {seated && !playing ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void send({ type: "leave" })}
+                  className={glassPlate}
+                  style={glass(false, 74)}
+                  data-testid="rock-paper-scissors.leave"
+                >
+                  <Bevel />
+                  {t("rock-paper-scissors.leave")}
+                </button>
+              ) : null}
+            </div>
+          </header>
 
-        {seated ? (
-          <>
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_2.3fr_1fr]">
-              <div className="order-2 lg:order-none">
-                <HistoryBoard game={game} art={art} t={t} />
+          {seated ? (
+            <>
+              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_2.3fr_1fr]">
+                <div className="order-2 lg:order-none">
+                  <HistoryBoard game={game} art={art} t={t} />
+                </div>
+
+                <div className="order-1 flex flex-col gap-4 lg:order-none">
+                  <Arena
+                    game={game}
+                    opponent={
+                      view.kind === "ai"
+                        ? t("rock-paper-scissors.ai.name")
+                        : t("rock-paper-scissors.opponent")
+                    }
+                    hint={hintFor(view, t)}
+                    now={now}
+                    busy={busy}
+                    onPick={(c) => void send({ type: "pick", spot: c })}
+                    art={art}
+                    t={t}
+                  />
+                </div>
+
+                <div className="order-3 lg:order-none">
+                  <PayoutsBoard view={view} art={art} t={t} />
+                </div>
               </div>
 
-              <div className="order-1 flex flex-col gap-4 lg:order-none">
-                <Arena
-                  game={game}
-                  opponent={
-                    view.kind === "ai"
-                      ? t("rock-paper-scissors.ai.name")
-                      : t("rock-paper-scissors.opponent")
-                  }
-                  hint={hintFor(view, t)}
-                  now={now}
+              {view.kind !== "lobby" ? (
+                <BetBar
+                  view={view}
+                  value={bet}
+                  onValue={setBet}
                   busy={busy}
-                  onPick={(c) => void send({ type: "pick", spot: c })}
+                  send={send}
                   art={art}
                   t={t}
                 />
-              </div>
+              ) : null}
 
-              <div className="order-3 lg:order-none">
-                <PayoutsBoard view={view} art={art} t={t} />
-              </div>
-            </div>
+              {playing || view.kind === "ai" ? null : (
+                <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+                  <Glass className="p-3">
+                    <Seats
+                      seats={view.seats}
+                      yourSeat={view.yourSeat}
+                      selected={selected}
+                      onEmpty={null}
+                      onPlayer={setSelected}
+                      incomingFrom={view.incoming.map((c) => c.seat)}
+                      t={t}
+                    />
+                  </Glass>
 
-            {view.kind !== "lobby" ? (
-              <BetBar
-                view={view}
-                value={bet}
-                onValue={setBet}
-                busy={busy}
-                send={send}
-                art={art}
-                t={t}
-              />
-            ) : null}
-
-            {playing || view.kind === "ai" ? null : (
-              <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-                <Glass className="p-3">
-                  <Seats
-                    seats={view.seats}
-                    yourSeat={view.yourSeat}
-                    selected={selected}
-                    onEmpty={null}
-                    onPlayer={setSelected}
-                    incomingFrom={view.incoming.map((c) => c.seat)}
-                    t={t}
-                  />
-                </Glass>
-
-                <OutgoingChallenge
-                  view={view}
-                  now={now}
-                  busy={busy}
-                  send={send}
-                  t={t}
-                />
-
-                {selected !== null &&
-                selected !== view.yourSeat &&
-                view.seats[selected] ? (
-                  <PlayerCard
-                    key={view.seats[selected]!.playerId}
+                  <OutgoingChallenge
                     view={view}
-                    seat={selected}
+                    now={now}
                     busy={busy}
                     send={send}
-                    onClose={() => setSelected(null)}
                     t={t}
                   />
-                ) : null}
-              </div>
-            )}
-          </>
-        ) : (
-          <SeatPage
+
+                  {selected !== null &&
+                  selected !== view.yourSeat &&
+                  view.seats[selected] ? (
+                    <PlayerCard
+                      key={view.seats[selected]!.playerId}
+                      view={view}
+                      seat={selected}
+                      busy={busy}
+                      send={send}
+                      onClose={() => setSelected(null)}
+                      t={t}
+                    />
+                  ) : null}
+                </div>
+              )}
+            </>
+          ) : roster ? (
+            <RosterSelect onEnter={() => setEntered(true)} art={art} t={t} />
+          ) : (
+            <SeatPage
+              view={view}
+              selected={selected}
+              onSelect={setSelected}
+              remembered={remembered}
+              busy={busy}
+              onSignUp={(seat, p) => void signUp(seat, p)}
+              art={art}
+              t={t}
+            />
+          )}
+
+          {view.others.length > 0 ? (
+            <Glass className="flex flex-col gap-1 self-center px-5 py-3 text-sm">
+              <h2 className={`${gold} tracking-wide uppercase`}>
+                {t("rock-paper-scissors.others")}
+              </h2>
+              <ul
+                className="text-text [text-shadow:0_1px_2px_var(--game-ink)]"
+                data-testid="rock-paper-scissors.others"
+              >
+                {view.others.map((m) => (
+                  <li key={m.no}>
+                    {t("rock-paper-scissors.others.match", {
+                      a: m.names[0],
+                      b: m.names[1],
+                      ha: m.hearts[0],
+                      hb: m.hearts[1],
+                    })}
+                  </li>
+                ))}
+              </ul>
+            </Glass>
+          ) : null}
+
+          {error ? (
+            <p
+              role="alert"
+              className="self-center rounded-full px-5 py-2 font-bold text-danger"
+              style={glass(false, 88)}
+              data-testid="rock-paper-scissors.error"
+            >
+              {error}
+            </p>
+          ) : null}
+        </div>
+
+        {seated && !playing ? (
+          <ChallengePrompt
             view={view}
-            selected={selected}
-            onSelect={setSelected}
-            remembered={remembered}
+            now={now}
             busy={busy}
-            onSignUp={(seat, p) => void signUp(seat, p)}
-            art={art}
+            send={send}
             t={t}
           />
-        )}
-
-        {view.others.length > 0 ? (
-          <Glass className="flex flex-col gap-1 self-center px-5 py-3 text-sm">
-            <h2 className={`${gold} tracking-wide uppercase`}>
-              {t("rock-paper-scissors.others")}
-            </h2>
-            <ul
-              className="text-text [text-shadow:0_1px_2px_var(--game-ink)]"
-              data-testid="rock-paper-scissors.others"
-            >
-              {view.others.map((m) => (
-                <li key={m.no}>
-                  {t("rock-paper-scissors.others.match", {
-                    a: m.names[0],
-                    b: m.names[1],
-                    ha: m.hearts[0],
-                    hb: m.hearts[1],
-                  })}
-                </li>
-              ))}
-            </ul>
-          </Glass>
         ) : null}
-
-        {error ? (
-          <p
-            role="alert"
-            className="self-center rounded-full px-5 py-2 font-bold text-danger"
-            style={glass(false, 88)}
-            data-testid="rock-paper-scissors.error"
-          >
-            {error}
-          </p>
-        ) : null}
-      </div>
-
-      {seated && !playing ? (
-        <ChallengePrompt view={view} now={now} busy={busy} send={send} t={t} />
-      ) : null}
-    </Scene>
+      </Scene>
+    </div>
   );
 }
 

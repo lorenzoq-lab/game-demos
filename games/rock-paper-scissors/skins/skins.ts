@@ -48,5 +48,13 @@ export const rockPaperScissorsSkins: GameSkins = {
     "tie-deep",
     "jade",
     "jade-deep",
+    "forest",
+    "forest-deep",
+    "water",
+    "water-deep",
+    "hex",
+    "hex-deep",
+    "visayan",
+    "visayan-deep",
   ],
 };

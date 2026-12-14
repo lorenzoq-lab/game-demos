@@ -67,5 +67,14 @@ export const defaultSkin = defineSkin({
     "tie-deep": "#2a333a",
     jade: "#2f6e4c",
     "jade-deep": "#10261b",
+    // Roster Select's tables: each tier's frame, after the roster mockup.
+    forest: "#3d6a45",
+    "forest-deep": "#0f1f15",
+    water: "#2f6a8a",
+    "water-deep": "#0b1d2a",
+    hex: "#5e4a86",
+    "hex-deep": "#18122a",
+    visayan: "#8a6234",
+    "visayan-deep": "#26170b",
   },
 });

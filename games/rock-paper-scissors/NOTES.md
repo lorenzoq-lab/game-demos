@@ -150,8 +150,26 @@ Manananggal (papel) and the Aswang (gunting); the rules and the code's names are
 - **Challenges at the quick-match table** (not in the prototype): any seated player can be challenged there,
   including one waiting in the queue, whose stake shows on hovering their seat; accepting leaves the queue. The
   seats sit below the bet bar, so the stakes come first.
-- **The seat page:** a visitor first sees a page to take a seat (the table's seats, the guest sign-up, and the
-  payouts beside them); the game opens once they're seated.
+- **The seat page:** after Roster Select, a visitor sees a page to take a seat (the table's seats, the guest
+  sign-up, and the payouts beside them); the game opens once they're seated.
+- **Roster Select** (2026-12-13, at the user's request, interface first; `web/RosterSelect.tsx`): what a visitor sees
+  first on picking the game from the hub, after the designer's roster mockup (eight tables in two rows; the target is
+  four, the top row of creatures). Forest & Shadows (Baryo Night) is today's table, with today's trio (Tikbalang
+  bato, Manananggal papel, Aswang gunting) and portraits; Deep Waters, Nightmares & Hexes and Visayan Terrors are
+  shown as coming soon, each creature's initial standing in for its portrait (the mockup's pictures are too small to
+  cut). Each table's stake range is the mockup's, in chips, as a label only: the rules don't use it yet. Sort by
+  stakes and the filter (all or open) work; the tabs and the pager show the mockup's, with one page. Lock Selection
+  & Enter opens the seat page of the table the hub joined, and Tables goes back. It lives in the panel, so the hub
+  and its routing are unchanged, and it shows again on a reload unless the visitor is seated. Each table's frame
+  colour is a skin slot (`forest`, `water`, `hex`, `visayan`, each with `-deep`).
+- **Sounds** (2026-12-14, at the user's request; `web/sound.ts`): made in the browser with the Web Audio API, not
+  played from files, as the game has no sound files yet. Every button toks like wood; Place Bet, Lock Selection & Enter
+  and the sign-up's confirm thump like stone with a bronze ring; a card played swishes. The round's timer ticks each
+  whole second while it runs and tocks, deeper, in its last three. A revealed round rings bronze bells, rising when it's
+  won, falling with a thud when it's lost, level on a tie. A match won plays a kulintang run with coins, a match lost a
+  low agung gong, a refund two level bells; the match's end plays alone, over its last round's. Nothing plays for
+  what stood when the page opened, or for a match only watched. Settings has a Sound switch (on until the player
+  turns it off, kept in this browser). Designer files could replace any cue later as asset keys.
 
 ## Left out
 
@@ -203,8 +221,19 @@ Manananggal (papel) and the Aswang (gunting); the rules and the code's names are
   and no media key was missed. Not seen on a phone, and the AI wasn't tried in a lobby (the tests cover it).
 - With the timer burning from the right (2026-12-11), at 1301 wide: rounds at the AI table, the cut seen at 60%, 52%
   and 47%, its edge glowing and the motes drifting. Not seen on a phone.
+- With Roster Select (2026-12-13), on the dev server at 1600 wide and on a phone (375 wide): reached from
+  `/rock-paper-scissors`; the four tables, the portraits loaded, Lock Selection & Enter to the seat page and Tables
+  back. Sort and filter are covered by the panel's tests. No seat was taken and no match played with it.
+- With the sounds (2026-12-14), on the dev server at the AI table, by counting the notes the page started (not heard):
+  Lock Selection, Play as guest and the sign-up, Place bet, a card picked, the timer's ticks a second apart and its
+  last three tocks, a round's bells at each reveal, and a match lost by forfeit ending on the agung gong alone. A match
+  won wasn't played (the tests cover its cue), and the Sound switch was tried in the tests only. Not tried on a phone,
+  or in Safari.
 
 ## Left to do
+
+- Roster Select's other three tables: their trios' portraits from the designer, and real stake tables (each its own
+  seats and stake range in the rules, `rules/tables.ts`), then Lock Selection & Enter going to the chosen one.
 
 - Art: the designer's sources at twice the mockup's size would sharpen the portraits, the card backs and VS, and the
   background is a little soft on screens wider than its 2000 pixels; the avatars are still simple shapes.

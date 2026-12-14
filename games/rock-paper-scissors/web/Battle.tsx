@@ -245,6 +245,7 @@ function Fighter({
         ready || picked ? "" : "brightness-[0.85] saturate-[0.85]"
       }`}
       style={glass(picked, 88)}
+      data-sound="card"
       data-testid={`rock-paper-scissors.pick.${card}`}
     >
       <span

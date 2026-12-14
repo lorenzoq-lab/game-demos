@@ -99,6 +99,7 @@ export function GuestSignUp({
             disabled={busy}
             onClick={() => onSignUp(profile)}
             className={goldButton}
+            data-sound="heavy"
             data-testid="rock-paper-scissors.signup.confirm"
           >
             {t("rock-paper-scissors.signup.confirm")}
