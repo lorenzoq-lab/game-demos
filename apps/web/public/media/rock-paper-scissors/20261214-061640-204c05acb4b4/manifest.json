@@ -1,0 +1,602 @@
+{
+  "format": 1,
+  "game": "rock-paper-scissors",
+  "version": "20261214-061640-204c05acb4b4",
+  "files": {
+    "bato-bato-pick/art/back-diamond.webp": {
+      "length": 22180,
+      "type": "image/webp",
+      "sha256": "4572f2c1c4f56859b4a86210dffb222714838386b4fba45aae17cf846b6779f5"
+    },
+    "bato-bato-pick/art/back-sun.webp": {
+      "length": 21926,
+      "type": "image/webp",
+      "sha256": "a3431764560d9694d56f5eb1e3663c23200d3e8bda75dc4cc1615209ee873122"
+    },
+    "bato-bato-pick/art/candle-left.webp": {
+      "length": 1802,
+      "type": "image/webp",
+      "sha256": "f6ab28ff78db50dd3a2807f34602a765b5d1a6a341d55bc048602e92c352af47"
+    },
+    "bato-bato-pick/art/candles-right.webp": {
+      "length": 3006,
+      "type": "image/webp",
+      "sha256": "6ea5c30d9f5c49f13c115991106ebc68b369b552d240ff8267e811d1537e3852"
+    },
+    "bato-bato-pick/art/coins.webp": {
+      "length": 3766,
+      "type": "image/webp",
+      "sha256": "705457a6d11f08e15431eedc8a6848017e84ee652801e2b0fd3be05a78b86cba"
+    },
+    "bato-bato-pick/art/fighter-aswang.webp": {
+      "length": 10612,
+      "type": "image/webp",
+      "sha256": "d64a1bca21ebbc1ffb561bfc5703239ca1db720d2ed0c16c35f0781d2ad66b17"
+    },
+    "bato-bato-pick/art/fighter-manananggal.webp": {
+      "length": 9990,
+      "type": "image/webp",
+      "sha256": "3d9e32bff268c10c85c92aa94b30991248fa58ce2f22433cac7f943d718020e2"
+    },
+    "bato-bato-pick/art/fighter-tikbalang.webp": {
+      "length": 9622,
+      "type": "image/webp",
+      "sha256": "e2565887c0a3e8781d948275992afc6007f1c3998395e5e96fd08c6c248e7067"
+    },
+    "bato-bato-pick/art/hand-bato.webp": {
+      "length": 1264,
+      "type": "image/webp",
+      "sha256": "c19ff41a0eb59cb34e8ca85c4b93a7c8935b833a428468c30eb4d94d82731bb3"
+    },
+    "bato-bato-pick/art/hand-gunting.webp": {
+      "length": 1260,
+      "type": "image/webp",
+      "sha256": "3089e4fd8e65855fa08771006af93f4c75e045363974d2e54eaef489a81acc75"
+    },
+    "bato-bato-pick/art/hand-papel.webp": {
+      "length": 1090,
+      "type": "image/webp",
+      "sha256": "924d8be306e0aca61fb8aa0d20246b48c0c151a6fab23fa951975b0dff67169b"
+    },
+    "bato-bato-pick/art/head-aswang.webp": {
+      "length": 1820,
+      "type": "image/webp",
+      "sha256": "2d121a64808f07de4b9343cb1dc4c5183f22761588675fb741fbc257d40044f9"
+    },
+    "bato-bato-pick/art/head-manananggal.webp": {
+      "length": 2204,
+      "type": "image/webp",
+      "sha256": "77037ef5733694009551085d1a50c823696b0b99c44cae0c7896a381351e3d77"
+    },
+    "bato-bato-pick/art/head-tikbalang.webp": {
+      "length": 1660,
+      "type": "image/webp",
+      "sha256": "55b956ab6151f091a3b3ec301cf2871f81f1b57a6bb0ef4ef6f2c6a779676549"
+    },
+    "bato-bato-pick/art/place-bet-face.webp": {
+      "length": 81018,
+      "type": "image/webp",
+      "sha256": "6668ce496634ea367a96f44fc905f6ca0f59b1a252c5760c5c468c4b2c866f3f"
+    },
+    "bato-bato-pick/art/place-bet-frame.webp": {
+      "length": 15144,
+      "type": "image/webp",
+      "sha256": "a96bc4dd89fc9c1745a42a995ed3231ade7c4220fe0a927ba017d86ff134b11b"
+    },
+    "bato-bato-pick/art/place-bet-runes.webp": {
+      "length": 12154,
+      "type": "image/webp",
+      "sha256": "3055ce8882b15e0afc5e7ab65a13db33632d27d884ef3a163de74ffc4427ea52"
+    },
+    "bato-bato-pick/art/plaque-cracks-left.webp": {
+      "length": 19128,
+      "type": "image/webp",
+      "sha256": "acc7f556f9690b4d93e3482448c7908fd174b88305c1ac7389916ab1c7b7c017"
+    },
+    "bato-bato-pick/art/plaque-cracks-right.webp": {
+      "length": 21290,
+      "type": "image/webp",
+      "sha256": "6cfef3a80bc9cda4c17d59f67d43539426ed0bde7b54c61f330e877c647470bc"
+    },
+    "bato-bato-pick/art/props-left.webp": {
+      "length": 11690,
+      "type": "image/webp",
+      "sha256": "8f604e2144f0e1b8bc8689c4f5e0d1121488cf53b3baca3b481a5d023a6266ed"
+    },
+    "bato-bato-pick/art/props-right.webp": {
+      "length": 14286,
+      "type": "image/webp",
+      "sha256": "c5751ea28d080d5e038d39ac4a65ae9b14c421664de3cc35f9e1faa1aa7bf608"
+    },
+    "bato-bato-pick/art/roster-aswang.webp": {
+      "length": 2810,
+      "type": "image/webp",
+      "sha256": "5400220a6c3ecb046bcf58ff5f9810ee6b6f665a1d20c0e0fe9eb66da1159449"
+    },
+    "bato-bato-pick/art/roster-manananggal.webp": {
+      "length": 3180,
+      "type": "image/webp",
+      "sha256": "e034e828916a2418edaba7cbf290fbc16ab9effb6b9f2f7f7758d0361d81529a"
+    },
+    "bato-bato-pick/art/roster-tikbalang.webp": {
+      "length": 3060,
+      "type": "image/webp",
+      "sha256": "a58c3f2324a21134301d1019243a79b6a5f463375d2a995120a6e1d0987b9bed"
+    },
+    "bato-bato-pick/art/scene.webp": {
+      "length": 362848,
+      "type": "image/webp",
+      "sha256": "51937944c1af2c9a9c635dcca36c1d033b7483f773153dabc11d8e1cdb433de1"
+    },
+    "bato-bato-pick/art/timer-cracks.webp": {
+      "length": 74266,
+      "type": "image/webp",
+      "sha256": "7e3e5ba2528ed5867c96a1576523e0a4619c0ab67e502e0a3c92a71800d0d1c2"
+    },
+    "bato-bato-pick/art/timer-edge.webp": {
+      "length": 42124,
+      "type": "image/webp",
+      "sha256": "4a4f510322d6ad79cb9d021eadf17def73ac3ea440f7af9829e8e42f09774d89"
+    },
+    "bato-bato-pick/art/timer-frame.webp": {
+      "length": 20206,
+      "type": "image/webp",
+      "sha256": "ec8a08aa5dc4e55138556fa9da5ceea94bffed643367974779992d232a4dd875"
+    },
+    "bato-bato-pick/art/timer-motes-left.webp": {
+      "length": 25790,
+      "type": "image/webp",
+      "sha256": "c4790f7d4dc8901e52dd659686ec7d621b5038ab3f7d2ba9bc149b97914183cf"
+    },
+    "bato-bato-pick/art/timer-motes-right.webp": {
+      "length": 23130,
+      "type": "image/webp",
+      "sha256": "d0ca1825dcbb6d791b4ef1b501c93f27a9eccbdce236f6354bf49e8e1ceb90b2"
+    },
+    "bato-bato-pick/art/vs.webp": {
+      "length": 6026,
+      "type": "image/webp",
+      "sha256": "eb37bbe9bfc0098d0b7a3bc6009ab3d84276019c409183ae81af7815c060ba93"
+    },
+    "deep-waters/art/back-diamond.webp": {
+      "length": 17848,
+      "type": "image/webp",
+      "sha256": "6ef9d0b4dff3abc1506daa0d84719dcfa3738cf4baf1b37925b8bd56abd7187d"
+    },
+    "deep-waters/art/back-sun.webp": {
+      "length": 17860,
+      "type": "image/webp",
+      "sha256": "4587f244605107370ab188964fb0c37a98d00710865e6aad31dfccdabafaaff0"
+    },
+    "deep-waters/art/candle-left.webp": {
+      "length": 1608,
+      "type": "image/webp",
+      "sha256": "04184bec9502c58e4e32ae48bfce14f9a4b0100f5a1d7789358ffba4e47297f2"
+    },
+    "deep-waters/art/candles-right.webp": {
+      "length": 2766,
+      "type": "image/webp",
+      "sha256": "6a62e87a9772ebb1ecea4ce623fa3bc3093d0a3560a13eb44dead9d058c7831b"
+    },
+    "deep-waters/art/fighter-bakunawa.webp": {
+      "length": 22088,
+      "type": "image/webp",
+      "sha256": "64662270c81814424ac652dcfb5ceda4a3a25e568ecac8e88d6d2ec1c56766b9"
+    },
+    "deep-waters/art/fighter-sirena.webp": {
+      "length": 18466,
+      "type": "image/webp",
+      "sha256": "b43881240506d81fd4faeaaec2b5a5484bb1dd106894badc44053b43f8a9cfdd"
+    },
+    "deep-waters/art/fighter-siyokoy.webp": {
+      "length": 19886,
+      "type": "image/webp",
+      "sha256": "a35b54f910c69f6cd62ab313a25a006df7b8f4404538a9884959845e1c7dc0d1"
+    },
+    "deep-waters/art/head-bakunawa.webp": {
+      "length": 6280,
+      "type": "image/webp",
+      "sha256": "635fe0a5cbffcad9c57f4d02e6742426436e63bacf656df8897c051cfdda75fe"
+    },
+    "deep-waters/art/head-sirena.webp": {
+      "length": 4998,
+      "type": "image/webp",
+      "sha256": "c678178a9e95bb8964467fc0c524c678dcb6f157c2539ab2839e3b3f5290a54d"
+    },
+    "deep-waters/art/head-siyokoy.webp": {
+      "length": 6372,
+      "type": "image/webp",
+      "sha256": "e47ba5eb68d7788e3ceb8bc196532548aaf9c917e757649b818e62fe82a2a917"
+    },
+    "deep-waters/art/place-bet-face.webp": {
+      "length": 69188,
+      "type": "image/webp",
+      "sha256": "89580a642f6ac27ce6c32020296ad0ed9a6dbd1bf8185bff2896ae09714919f3"
+    },
+    "deep-waters/art/plaque-cracks-left.webp": {
+      "length": 17078,
+      "type": "image/webp",
+      "sha256": "1e4a7bac729b643de48c9d37af15f58c818549c95ee25aa21e0bb95be0a5775e"
+    },
+    "deep-waters/art/plaque-cracks-right.webp": {
+      "length": 19278,
+      "type": "image/webp",
+      "sha256": "39629765de6e7eeeb63201dee58053834bf80731a73e93fd31eb9717bb5dd014"
+    },
+    "deep-waters/art/roster-bakunawa.webp": {
+      "length": 17218,
+      "type": "image/webp",
+      "sha256": "5e6ab6610d7cb1e4c0d2fa1846302393bc9bc7c8c697a1cbaa197bea3926c550"
+    },
+    "deep-waters/art/roster-sirena.webp": {
+      "length": 13694,
+      "type": "image/webp",
+      "sha256": "394220e04361536f2cc1afe275b6e2d7eda61809b8db8386f428c223c9a1c371"
+    },
+    "deep-waters/art/roster-siyokoy.webp": {
+      "length": 14236,
+      "type": "image/webp",
+      "sha256": "3c87116c17a63f11eb53da6846be63e8117e38926913fba730adae924032736a"
+    },
+    "deep-waters/art/scene.webp": {
+      "length": 165882,
+      "type": "image/webp",
+      "sha256": "af4b8de03171e1975b6d2ecd91867da8b3f07bdb6a835afe1fa85666a8312527"
+    },
+    "deep-waters/art/timer-cracks.webp": {
+      "length": 80920,
+      "type": "image/webp",
+      "sha256": "15cf73d19d318bfcb71eb35240bfe50532bd0470bfad7f83cc1cae34532933d9"
+    },
+    "deep-waters/art/timer-edge.webp": {
+      "length": 35340,
+      "type": "image/webp",
+      "sha256": "2c9b1283846341ce509980e77c032b68a67eb196f433bfbca8f44dcf96f77a15"
+    },
+    "deep-waters/art/timer-motes-left.webp": {
+      "length": 21244,
+      "type": "image/webp",
+      "sha256": "b9400753c18ba65b5654cd3cfacc4d3b847c77d2631e4d6315f241a44b513f3d"
+    },
+    "deep-waters/art/timer-motes-right.webp": {
+      "length": 19320,
+      "type": "image/webp",
+      "sha256": "de679348105f1cd76f5e6eeee3c73082348d279f9f4a13b3d9e1572c93e43f31"
+    },
+    "deep-waters/art/vs.webp": {
+      "length": 5420,
+      "type": "image/webp",
+      "sha256": "0ba1a9f91b1359b0b29579ed6ab89a3ad60a641de9dec7fc81e36a5bea544465"
+    },
+    "nightmares-hexes/art/back-diamond.webp": {
+      "length": 17160,
+      "type": "image/webp",
+      "sha256": "2c966fbdc8214119c79e318980d160d41b1cee3be71906a88615bd3d85647d8f"
+    },
+    "nightmares-hexes/art/back-sun.webp": {
+      "length": 17282,
+      "type": "image/webp",
+      "sha256": "063eea537f11407ace71be2c8b9c445ee73d1ebb72958dd79b8c73b781a3bf20"
+    },
+    "nightmares-hexes/art/candle-left.webp": {
+      "length": 1532,
+      "type": "image/webp",
+      "sha256": "ada6e520671f8cedcd4b295dcc89b35666c2338246a0f5119efb69b349955217"
+    },
+    "nightmares-hexes/art/candles-right.webp": {
+      "length": 2624,
+      "type": "image/webp",
+      "sha256": "38efd75a0e5b99739df90324423aeae65c3ce5004b3286ecb23f2609b8cc45da"
+    },
+    "nightmares-hexes/art/fighter-batibat.webp": {
+      "length": 13104,
+      "type": "image/webp",
+      "sha256": "6eaaa56e95fbb5353e5227221890334b0ea80631a5197d0648f946e755d02d0f"
+    },
+    "nightmares-hexes/art/fighter-sarangay.webp": {
+      "length": 16388,
+      "type": "image/webp",
+      "sha256": "e15ff3e52a6a1f9c30241a7c8a134dfcbc9a7671132096aed9c5b720dc16ba90"
+    },
+    "nightmares-hexes/art/fighter-sigbin.webp": {
+      "length": 14058,
+      "type": "image/webp",
+      "sha256": "0e214ac458e982b794f00e3c2ad5f3601e73f97a2ed806eaa94bc5a63bbf1328"
+    },
+    "nightmares-hexes/art/head-batibat.webp": {
+      "length": 4236,
+      "type": "image/webp",
+      "sha256": "ba178e29984e75d66624f9a84b3d29090e7cf5d342a37b6811cb49c5b00fadf2"
+    },
+    "nightmares-hexes/art/head-sarangay.webp": {
+      "length": 5214,
+      "type": "image/webp",
+      "sha256": "da32273bbf94e3c5132780060daec6b07c0cfcddc38fcc52fea3bdc74598c868"
+    },
+    "nightmares-hexes/art/head-sigbin.webp": {
+      "length": 5134,
+      "type": "image/webp",
+      "sha256": "6a58ee9878ce4bbcdc4fd203559faf5826a1a604479036f98984709f89d54c1e"
+    },
+    "nightmares-hexes/art/place-bet-face.webp": {
+      "length": 49774,
+      "type": "image/webp",
+      "sha256": "2b70fea46e739a241ee33da41f689bc048091933db89ab606ddd6b1bc86a3299"
+    },
+    "nightmares-hexes/art/plaque-cracks-left.webp": {
+      "length": 15672,
+      "type": "image/webp",
+      "sha256": "0b16c76fdf279451b131e1af94bb702c7792497ffa7bca77685c9e4d6f4776e8"
+    },
+    "nightmares-hexes/art/plaque-cracks-right.webp": {
+      "length": 17640,
+      "type": "image/webp",
+      "sha256": "6cca91ae8d4c40de79d59b6ececfa4b482df59d8a9de1e73c81eb95595f018fa"
+    },
+    "nightmares-hexes/art/roster-batibat.webp": {
+      "length": 9228,
+      "type": "image/webp",
+      "sha256": "963920fa796c4148f61c22bc41a09587e2f3a818604ffea0938a5018e712f68d"
+    },
+    "nightmares-hexes/art/roster-sarangay.webp": {
+      "length": 12000,
+      "type": "image/webp",
+      "sha256": "ece8fa80b5cea023f8398a9cde8feee1ff9f9033b43933008a1836b293624838"
+    },
+    "nightmares-hexes/art/roster-sigbin.webp": {
+      "length": 10234,
+      "type": "image/webp",
+      "sha256": "d0667f2e56af380ce1a0c115631da7caf92d723d407515e52153cf19ab85e6cf"
+    },
+    "nightmares-hexes/art/scene.webp": {
+      "length": 134850,
+      "type": "image/webp",
+      "sha256": "8ffb0c6ee80761359a2d2f2a7c720a42f8d8e1eff8c1e042c44e9e023cb56d54"
+    },
+    "nightmares-hexes/art/timer-cracks.webp": {
+      "length": 78126,
+      "type": "image/webp",
+      "sha256": "660c8ab28c6670ad614efac7cffc7bbbd72b5af7e226386e37ac5d57580bb3ff"
+    },
+    "nightmares-hexes/art/timer-edge.webp": {
+      "length": 34638,
+      "type": "image/webp",
+      "sha256": "90fba4ce171a7e27dadd4b1bdf029d0704f55f8e7fe02a3f85aac1e845c778ca"
+    },
+    "nightmares-hexes/art/timer-motes-left.webp": {
+      "length": 20388,
+      "type": "image/webp",
+      "sha256": "693c24dcd6844d99f3ff6771d686ee2279be4c3b7cf4830aad5f20dfc9c843e8"
+    },
+    "nightmares-hexes/art/timer-motes-right.webp": {
+      "length": 18618,
+      "type": "image/webp",
+      "sha256": "453c41818717d56b342b234eca2dd0e80a8c5489c28528c58334d29fac70da18"
+    },
+    "nightmares-hexes/art/vs.webp": {
+      "length": 5022,
+      "type": "image/webp",
+      "sha256": "5dbfb001fdec3cbf430b6731f3895ff982fb8a0290da14068781c35ef8a5a43e"
+    },
+    "visayan-pantheon/art/back-diamond.webp": {
+      "length": 17454,
+      "type": "image/webp",
+      "sha256": "af591912d38a6f8d124d87513c37f99099fecdd7aa20c2ca1ecee37e907bb3f1"
+    },
+    "visayan-pantheon/art/back-sun.webp": {
+      "length": 17450,
+      "type": "image/webp",
+      "sha256": "bba7d480ece8d7dcd5d5959558abc9d75f93e0d86d6a673756a4e3f82f2b0635"
+    },
+    "visayan-pantheon/art/candle-left.webp": {
+      "length": 1572,
+      "type": "image/webp",
+      "sha256": "ba30cbb9e82411b5707d0ddabb66311697bb4365cd2560b4a060cdf246bcbc86"
+    },
+    "visayan-pantheon/art/candles-right.webp": {
+      "length": 2688,
+      "type": "image/webp",
+      "sha256": "8319a0b7b83e3014dfff88aa158f3ae0bea67828eeb0b851bbc86887bceab759"
+    },
+    "visayan-pantheon/art/fighter-kaptan.webp": {
+      "length": 23146,
+      "type": "image/webp",
+      "sha256": "0e96c2678d9b96611dcc06ef41bcfcf1dc184f0cc4a6b030a3db60a9fa0d5b8d"
+    },
+    "visayan-pantheon/art/fighter-magwayen.webp": {
+      "length": 21548,
+      "type": "image/webp",
+      "sha256": "bbed25d7c737a2fd489252a6f35bd0a78be41ad90276495020753f5bb61b3017"
+    },
+    "visayan-pantheon/art/fighter-sidapa.webp": {
+      "length": 18122,
+      "type": "image/webp",
+      "sha256": "bedc6551bef6a26f7a4c528c22eba130bc98610c2d8cf48f0aa8b45f07fed024"
+    },
+    "visayan-pantheon/art/head-kaptan.webp": {
+      "length": 6100,
+      "type": "image/webp",
+      "sha256": "7caa41f8a7dcb8b6b47a9696c73d95d0ddadf1060180951d912bb01997fc20ac"
+    },
+    "visayan-pantheon/art/head-magwayen.webp": {
+      "length": 5422,
+      "type": "image/webp",
+      "sha256": "f163c974bbd17aea12425a744ee8c1ebbe0e1cd9de96ee61c22cfe7919d678cc"
+    },
+    "visayan-pantheon/art/head-sidapa.webp": {
+      "length": 3922,
+      "type": "image/webp",
+      "sha256": "eca49d72f78c266fb9e4838952f219ce622485528daba9315b00ef9be4e4293d"
+    },
+    "visayan-pantheon/art/place-bet-face.webp": {
+      "length": 50128,
+      "type": "image/webp",
+      "sha256": "e10011598683147ae1bf02b6616f91566ff998ec2e0f913722be2b29a9b07767"
+    },
+    "visayan-pantheon/art/plaque-cracks-left.webp": {
+      "length": 15738,
+      "type": "image/webp",
+      "sha256": "379ff7cfa116082ca22835f9d8a5a15d11fabef83061e3a718ada61021eaaa8e"
+    },
+    "visayan-pantheon/art/plaque-cracks-right.webp": {
+      "length": 17636,
+      "type": "image/webp",
+      "sha256": "ba9504618c6b768860cc090c2ab3b1492336e41e6ae8527004ebc58e8869f805"
+    },
+    "visayan-pantheon/art/roster-kaptan.webp": {
+      "length": 18032,
+      "type": "image/webp",
+      "sha256": "3e1786519e3a42d437de09b97ce8e2391320ff4dcea35faab1ee99fbfc8f1dc7"
+    },
+    "visayan-pantheon/art/roster-magwayen.webp": {
+      "length": 16666,
+      "type": "image/webp",
+      "sha256": "e747eb458f1942576b388f33bdc48967104a5bf52c3691f0706a671097ade1cd"
+    },
+    "visayan-pantheon/art/roster-sidapa.webp": {
+      "length": 13214,
+      "type": "image/webp",
+      "sha256": "98059bb4a7f59febc7d0298bcd7801850adee656392fabb7d46641fe20e70705"
+    },
+    "visayan-pantheon/art/scene.webp": {
+      "length": 160842,
+      "type": "image/webp",
+      "sha256": "b5ea2740429a096d264c7315a83e86a20da3f4866d259cb7a21005d7df56ad2c"
+    },
+    "visayan-pantheon/art/timer-cracks.webp": {
+      "length": 77848,
+      "type": "image/webp",
+      "sha256": "5ff13cbebd62d31667db40783505668b19df4b4265408ff58e91ae4dcf79b19c"
+    },
+    "visayan-pantheon/art/timer-edge.webp": {
+      "length": 34700,
+      "type": "image/webp",
+      "sha256": "4b141839eca959e26249e60417006ccb962cfed788767210eaabeca5afb253a3"
+    },
+    "visayan-pantheon/art/timer-motes-left.webp": {
+      "length": 20406,
+      "type": "image/webp",
+      "sha256": "64b7e3d8a6f448edef4819b3dcad811eed4afa8f73f9058fb6231006b9726c61"
+    },
+    "visayan-pantheon/art/timer-motes-right.webp": {
+      "length": 18654,
+      "type": "image/webp",
+      "sha256": "4f615a4d8b33e2bb4d038d4023886ee7947f7118ced7427e91fd60edac611def"
+    },
+    "visayan-pantheon/art/vs.webp": {
+      "length": 5178,
+      "type": "image/webp",
+      "sha256": "df7a706ee9cd0e0559b8b197dc8ea50f3dd3cc58fe980791570caa0c8a080d1f"
+    },
+    "visayan-terrors/art/back-diamond.webp": {
+      "length": 17576,
+      "type": "image/webp",
+      "sha256": "a41d5507003d78515c67b39073f987aa3a68d2aa7cc759778e00331b5b7a94ab"
+    },
+    "visayan-terrors/art/back-sun.webp": {
+      "length": 17806,
+      "type": "image/webp",
+      "sha256": "f49aaa7ccdc8e752dd079d8b3355c6b0c2b79ac423f223cc89c46a2ae94f1bd2"
+    },
+    "visayan-terrors/art/candle-left.webp": {
+      "length": 1558,
+      "type": "image/webp",
+      "sha256": "9e04f50e27607fa3eac44aa85a45618bd03d4747cf113c5167d348ab0291ce3f"
+    },
+    "visayan-terrors/art/candles-right.webp": {
+      "length": 2630,
+      "type": "image/webp",
+      "sha256": "29f06f52300f4ab848875beca30dff5ac81bea31bf7bb76f8092714f0f43c77b"
+    },
+    "visayan-terrors/art/fighter-bungisngis.webp": {
+      "length": 17852,
+      "type": "image/webp",
+      "sha256": "49841fb8766cef7b28bb3872fcf0a2e5d556f8f44caed5c39ab08ebcd824a4b8"
+    },
+    "visayan-terrors/art/fighter-mangkukulam.webp": {
+      "length": 18424,
+      "type": "image/webp",
+      "sha256": "511ae04ecb2532ccfdc471f4a06ed90fafbc7c977876903b4ad4bed9f0c10aa6"
+    },
+    "visayan-terrors/art/fighter-wakwak.webp": {
+      "length": 16202,
+      "type": "image/webp",
+      "sha256": "3c3ebe58ca9f5e167309c6a25c90f082d0a97698ec8b48c8a9495c9047ff68ac"
+    },
+    "visayan-terrors/art/head-bungisngis.webp": {
+      "length": 5556,
+      "type": "image/webp",
+      "sha256": "803f298c733da2ac283cf002fae1fc9c99e26ab24dfcb43355e15b38abd47bc0"
+    },
+    "visayan-terrors/art/head-mangkukulam.webp": {
+      "length": 4704,
+      "type": "image/webp",
+      "sha256": "cf56b659d8ce03713cf76131e776fcb8effa4227df525c0a96f67fdd303f3574"
+    },
+    "visayan-terrors/art/head-wakwak.webp": {
+      "length": 5002,
+      "type": "image/webp",
+      "sha256": "d64674e71ec79626024f12ad255472d69cd6bf3e327b3d773ca8691548fbfbca"
+    },
+    "visayan-terrors/art/place-bet-face.webp": {
+      "length": 67122,
+      "type": "image/webp",
+      "sha256": "24576dd8a17d79de1b8db65c72079317c85a8f17c23045b1084aed65fedd32ae"
+    },
+    "visayan-terrors/art/plaque-cracks-left.webp": {
+      "length": 16966,
+      "type": "image/webp",
+      "sha256": "0911a6d2ebdac3e7885ebba764beaf92152cda6e02f12c7a80a95cec4404a237"
+    },
+    "visayan-terrors/art/plaque-cracks-right.webp": {
+      "length": 19200,
+      "type": "image/webp",
+      "sha256": "2bda6ab11d3d8c7d85e8f67a61408f5b5d3993269cf3f1e9e6bb4b5d8bdf358a"
+    },
+    "visayan-terrors/art/roster-bungisngis.webp": {
+      "length": 13122,
+      "type": "image/webp",
+      "sha256": "cf55e0e3b9c3f49d6a4f26fd7d3f22642927f1f023f4007c3f96c57a8f31f1b1"
+    },
+    "visayan-terrors/art/roster-mangkukulam.webp": {
+      "length": 13954,
+      "type": "image/webp",
+      "sha256": "fda9d3a188934f081a0b967b82063f29ca2ac18f78c140d7d517bc7141d4c64b"
+    },
+    "visayan-terrors/art/roster-wakwak.webp": {
+      "length": 12052,
+      "type": "image/webp",
+      "sha256": "8a21d4d9f7ef4115162c955a89e7451915c5deecd478b87e3f27281ded84a5a0"
+    },
+    "visayan-terrors/art/scene.webp": {
+      "length": 313936,
+      "type": "image/webp",
+      "sha256": "42e4f6f47bc6fbc5903f666b6a945949e31ec2cc2695e1ceb288828501b13529"
+    },
+    "visayan-terrors/art/timer-cracks.webp": {
+      "length": 79564,
+      "type": "image/webp",
+      "sha256": "eff1924689a3733e01749ad4fd24a4921b6aabd2bab74e8c52d867312424e8a7"
+    },
+    "visayan-terrors/art/timer-edge.webp": {
+      "length": 34842,
+      "type": "image/webp",
+      "sha256": "8e0d9586362ada74af8f2f5b0f6427e6daf70418d88dd95e886f35692216d007"
+    },
+    "visayan-terrors/art/timer-motes-left.webp": {
+      "length": 21190,
+      "type": "image/webp",
+      "sha256": "88dbc034c6dcc71fa2f7a5680132b61af3761c365a930bb9c494fbc7c2cb4f9c"
+    },
+    "visayan-terrors/art/timer-motes-right.webp": {
+      "length": 19044,
+      "type": "image/webp",
+      "sha256": "2592e04b6a108d05fd95c892a4f62674065ad884c1ed90359d65ae70e0e4dbfd"
+    },
+    "visayan-terrors/art/vs.webp": {
+      "length": 5214,
+      "type": "image/webp",
+      "sha256": "30061a00f69877054d7733496b99d6febd784d4e51ad69ddacd8ace90a97f86e"
+    }
+  }
+}
