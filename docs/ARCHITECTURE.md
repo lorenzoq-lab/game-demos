@@ -158,7 +158,10 @@ export const thumbnails = { "live-roulette": liveRouletteThumbnail };
   no game. It checks the whole catalog (slugs, table ids, skins, wording keys, asset pins) and `GAME_SKINS` before
   listening, and refuses to start on any problem.
 - **Panel props** (`@game-demos/shared/panel`, proposed to VCW): the view, names, player id, balance, the server's clock, `act`, the
-  last refused action's message, `t`, and the game's files (`assets`: preloaded files by key, after the skin's swaps; others streamed or read by key).
+  last refused action's message, `t`, and the game's files (`assets`: preloaded files by key, after the skin's swaps; others streamed or read by key),
+  and `openTable(tableId)` (optional), with which a panel asks the host to open another of its game's tables in that
+  table's own skin: here the host goes to its page (`src/panel-host/open-table.ts`), only for the game's own table ids.
+  The panel still knows nothing of routing.
 - **SDK copy:** `packages/sdk/SOURCE.md` records the VCW commit it was copied from and lists each addition with its
   reason. Copied files are never edited in place, and Prettier and ESLint skip `packages/sdk/src`; additions go in
   `packages/shared` (the panel contract in `src/panel.ts`), linted as usual. `npm run sdk:diff` compares the copy with VCW's committed

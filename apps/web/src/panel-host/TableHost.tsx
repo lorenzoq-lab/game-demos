@@ -5,7 +5,8 @@
 // it is: no bar or frame of the site's around it. Only a problem (the server
 // out of reach, the table gone, files that won't load) shows a notice, over
 // the game so it doesn't move it. The same panel mounts in VCW's rail, where
-// VCW is the host.
+// VCW is the host. A panel may ask to open another of its game's tables
+// (openTable, from the page).
 import {
   useCallback,
   useEffect,
@@ -33,6 +34,8 @@ export interface HostedTable {
   dictionary: Record<string, string>;
   /** The game's files for this skin; null for a game with no asset keys. */
   media: HostedMedia | null;
+  /** All the game's table ids, the ones a panel may open. */
+  tableIds: string[];
 }
 
 export function TableHost<V extends TableViewBase>({
@@ -42,7 +45,12 @@ export function TableHost<V extends TableViewBase>({
   dictionary,
   media,
   Panel,
-}: HostedTable & { Panel: ComponentType<PanelProps<V>> }) {
+  openTable,
+}: Omit<HostedTable, "tableIds"> & {
+  Panel: ComponentType<PanelProps<V>>;
+  /** Opens another of the game's tables (PanelProps.openTable). */
+  openTable?: (tableId: string) => void;
+}) {
   const t = useMemo(() => translator(dictionary), [dictionary]);
   const assets = useAssets(media);
   const [response, setResponse] = useState<TableResponse<V> | null>(null);
@@ -159,6 +167,7 @@ export function TableHost<V extends TableViewBase>({
           error={error}
           t={t}
           assets={assets}
+          openTable={openTable}
         />
       ) : problem === null ? (
         <p className="mx-auto max-w-3xl px-4 py-8 text-text-muted">

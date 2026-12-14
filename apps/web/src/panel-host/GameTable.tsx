@@ -2,9 +2,12 @@
 // A table's page: the game's panel, from the catalog's loaders, in the panel
 // host. The panel's chunk starts loading as soon as the page does, beside the
 // host's first poll; the host draws the panel only once that poll answers.
-import { lazy, Suspense, type ComponentType } from "react";
+// A panel that opens another of the game's tables goes to that table's page.
+import { lazy, Suspense, useMemo, type ComponentType } from "react";
+import { useRouter } from "next/navigation";
 import { panels } from "@game-demos/catalog/panels";
 import type { PanelProps } from "@game-demos/shared/panel";
+import { tableOpener } from "./open-table";
 import { TableHost, type HostedTable } from "./TableHost";
 
 type Panel = ComponentType<PanelProps<never>>;
@@ -30,6 +33,16 @@ function panelOf(slug: string): Panel {
   return GamePanel;
 }
 
-export function GameTable({ slug, ...table }: HostedTable & { slug: string }) {
-  return <TableHost {...table} Panel={panelOf(slug)} />;
+export function GameTable({
+  slug,
+  tableIds,
+  ...table
+}: HostedTable & { slug: string }) {
+  const router = useRouter();
+  const openTable = useMemo(
+    () =>
+      tableOpener(slug, tableIds, table.tableId, (path) => router.push(path)),
+    [slug, tableIds, table.tableId, router]
+  );
+  return <TableHost {...table} Panel={panelOf(slug)} openTable={openTable} />;
 }
