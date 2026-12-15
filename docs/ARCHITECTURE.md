@@ -368,7 +368,10 @@ How the skeleton is put together (phase 2):
 - **Web:** server components resolve the game, its table and its skin; one client host (`src/panel-host/TableHost`)
   polls and acts. The site skin's tokens are rendered from `@game-demos/shared/site` into the root layout, light and
   dark. Fonts come from `next/font` (Geist, Geist Mono, and Cinzel, not preloaded, for skins that set it as their
-  display font), which fetches them at build time.
+  display font), which fetches them at build time. On a host that runs several instances of the app, each with its
+  own memory, a request can reach one that never saw the player's session, and the player loses their seat or match;
+  so where Vercel sets `VERCEL`, the root layout shows a small notice saying so (`src/app/HostNotice.tsx`), once per
+  browser, on the first visit, for 15 seconds (or until the player closes it).
 
 ## 11. Testing
 

@@ -9,6 +9,9 @@ export const en_US: Readonly<Record<string, string>> = {
   "site.hub.single": "Single player",
   "site.hub.multi": "Shared table",
   "site.hub.play": "Play",
+  "site.hostNotice.vercel":
+    "Due to Vercel backend issues, games may restart, kick you out or crash. This doesn't happen on localhost.",
+  "site.hostNotice.close": "Close this notice",
   "site.host.back": "All games",
   "site.host.joining": "Finding a table…",
   "site.host.full": "Every table is full. Try again in a moment.",

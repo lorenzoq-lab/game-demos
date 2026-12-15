@@ -10,6 +10,9 @@ export const env = createEnv({
   server: {
     GAMES_ENABLED: z.string().min(1).default("*"),
     GAME_SKINS: z.string().default(""),
+    // Set by Vercel itself ("1"), never in .env: the pages then say that a game
+    // may drop there (app/HostNotice.tsx).
+    VERCEL: z.string().optional(),
   },
   clientPrefix: "NEXT_PUBLIC_",
   client: {
@@ -22,6 +25,7 @@ export const env = createEnv({
   runtimeEnv: {
     GAMES_ENABLED: process.env.GAMES_ENABLED,
     GAME_SKINS: process.env.GAME_SKINS,
+    VERCEL: process.env.VERCEL,
     NEXT_PUBLIC_MEDIA_URL: process.env.NEXT_PUBLIC_MEDIA_URL,
   },
   emptyStringAsUndefined: true,
