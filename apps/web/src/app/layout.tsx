@@ -1,9 +1,12 @@
-// The root layout: fonts, the site skin's tokens, and the page shell.
+// The root layout: fonts, the site skin's tokens, the page shell, and on a
+// host with several instances (Vercel) a notice that games may drop.
 import type { Metadata } from "next";
 import { Cinzel, Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
+import { env } from "@/env";
 import { en_US } from "@/i18n/en_US";
 import { siteCss } from "@/skin/site-css";
+import { HostNotice } from "./HostNotice";
 import "./globals.css";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-sans" });
@@ -35,6 +38,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="min-h-dvh bg-bg font-body text-text antialiased">
         {children}
+        {env.VERCEL ? <HostNotice /> : null}
       </body>
     </html>
   );
