@@ -159,3 +159,9 @@ export const NIGHTMARES_HEXES = inPlaceOfVillage(HEX, [
   "batibat",
   "sigbin",
 ]);
+
+/** The background music, in the order it plays (web/music.ts): music/ holds the songs. */
+export const MUSIC = {
+  velvetTide: "music/beneath-the-velvet-tide.mp3",
+  finalHand: "music/after-the-final-hand.mp3",
+} as const;

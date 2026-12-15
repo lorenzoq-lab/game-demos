@@ -270,7 +270,17 @@ Manananggal (papel) and the Aswang (gunting); the rules and the code's names are
   won, falling with a thud when it's lost, level on a tie. A match won plays a kulintang run with coins, a match lost a
   low agung gong, a refund two level bells; the match's end plays alone, over its last round's. Nothing plays for
   what stood when the page opened, or for a match only watched. Settings has a Sound switch (on until the player
-  turns it off, kept in this browser). Designer files could replace any cue later as asset keys.
+  turns it off, kept in this browser; named Sound effects since the music came). Designer files could replace any cue
+  later as asset keys.
+- **Music** (2026-12-15, at the user's request; `web/music.ts`): the user's two songs, "Beneath the Velvet Tide"
+  (`music/beneath-the-velvet-tide.mp3`, 4.1 MB, 2 min 58 s) then "After the Final Hand" (`music/after-the-final-hand.mp3`,
+  4.1 MB), play one after the other, round again, while the table is open. The playlist (`MUSIC` in
+  `assets/files.ts`) plays its songs in order, round again after the last, so another song is one more line there and
+  its file under `assets/src/music/`. A song streams from its key (`assets.url`, not preloaded) through an `<audio>`
+  element routed through Web Audio, so its volume can be set on iOS too; it starts on the page's first click or key
+  press, as browsers require. Settings has a Music bar (0 to 100, half until the player sets it, heard as even steps),
+  and a mute button beside the Settings plate silences the music and the sound effects; both are kept in this browser.
+  Opening another roster's table starts the song again from its beginning (the panel opens afresh).
 
 ## Left out
 
@@ -330,6 +340,11 @@ Manananggal (papel) and the Aswang (gunting); the rules and the code's names are
   last three tocks, a round's bells at each reveal, and a match lost by forfeit ending on the agung gong alone. A match
   won wasn't played (the tests cover its cue), and the Sound switch was tried in the tests only. Not tried on a phone,
   or in Safari.
+- With the music (2026-12-15), on the dev server: the song streamed from its key (206) and played, 4.8 s in after Lock
+  Selection & Enter opened Deep Waters' table; the mute button and the Settings pane's Music bar shown; no media key
+  missed and no console errors. Not heard (the level was not measured), and muting and the bar were tried in the tests
+  only. Not tried on a phone, in Safari, or on the Vercel prototype. The second song, added the same day, was checked by its key and the tests (it
+  plays once the first ends, about 3 minutes in), not by listening through.
 
 - With Deep Waters (2026-12-14), on the dev server with `?skin=deep-waters` at 1440 wide and on a phone (375 wide):
   Roster Select, the seat page, a guest seat at the AI table, a bet placed and a round played to a tie (the Sirena

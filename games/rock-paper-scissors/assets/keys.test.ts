@@ -1,5 +1,6 @@
-// The asset keys against what uses them: every piece of art has a valid key,
-// listed once; the game preloads the art it draws, and each tier's skin swaps
+// The asset keys against what uses them: every piece of art and every song
+// has a valid key, listed once; the game preloads the art it draws (the
+// songs stream), and each tier's skin swaps
 // only preloaded keys for listed ones, every one of its tier's pictures.
 import { describe, expect, it } from "vitest";
 import { keyProblem } from "@game-demos/shared/assets";
@@ -8,6 +9,7 @@ import { rockPaperScissorsAssets } from "./assets";
 import {
   ART,
   DEEP_WATERS,
+  MUSIC,
   NIGHTMARES_HEXES,
   VISAYAN_PANTHEON,
   VISAYAN_TERRORS,
@@ -31,10 +33,12 @@ describe("rock-paper-scissors asset keys", () => {
     expect(keys.size).toBe(rockPaperScissorsAssetKeys.length);
   });
 
-  it("are exactly the art's files and the tiers', the art preloaded", () => {
+  it("are exactly the art's files, the tiers' and the songs, the art preloaded", () => {
     const tiers = Object.values(TIER_FILES).flatMap((f) => Object.values(f));
     expect([...keys].sort()).toEqual(
-      [...new Set([...Object.values(ART), ...tiers])].sort()
+      [
+        ...new Set([...Object.values(ART), ...tiers, ...Object.values(MUSIC)]),
+      ].sort()
     );
     expect([...rockPaperScissorsAssets.preload].sort()).toEqual(
       [...Object.values(ART)].sort()

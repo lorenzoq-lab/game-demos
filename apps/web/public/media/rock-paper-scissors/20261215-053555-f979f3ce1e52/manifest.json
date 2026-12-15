@@ -1,7 +1,7 @@
 {
   "format": 1,
   "game": "rock-paper-scissors",
-  "version": "20261214-061640-204c05acb4b4",
+  "version": "20261215-053555-f979f3ce1e52",
   "files": {
     "bato-bato-pick/art/back-diamond.webp": {
       "length": 22180,
@@ -267,6 +267,16 @@
       "length": 5420,
       "type": "image/webp",
       "sha256": "0ba1a9f91b1359b0b29579ed6ab89a3ad60a641de9dec7fc81e36a5bea544465"
+    },
+    "music/after-the-final-hand.mp3": {
+      "length": 4314613,
+      "type": "audio/mpeg",
+      "sha256": "b8b02c1641c1af9b7d354d723635a53d8f35ece8fb079a4905a6bd90ac80d742"
+    },
+    "music/beneath-the-velvet-tide.mp3": {
+      "length": 4283893,
+      "type": "audio/mpeg",
+      "sha256": "c14852323307056a4fdad2ac50996576952f42c2b5cc0d067f30c86a66118b55"
     },
     "nightmares-hexes/art/back-diamond.webp": {
       "length": 17160,

@@ -64,9 +64,13 @@ export const en_US: Readonly<Record<string, string>> = {
   "rock-paper-scissors.settings.motion": "Moving background",
   "rock-paper-scissors.settings.motionNote":
     "The village drifts a little as your cursor moves.",
-  "rock-paper-scissors.settings.sound": "Sound",
+  "rock-paper-scissors.settings.sound": "Sound effects",
   "rock-paper-scissors.settings.soundNote":
     "Buttons, the round's timer, wins and losses.",
+  "rock-paper-scissors.settings.music": "Music",
+  "rock-paper-scissors.settings.musicNote": "The background music's volume.",
+  "rock-paper-scissors.mute": "Mute",
+  "rock-paper-scissors.unmute": "Unmute",
   "rock-paper-scissors.table.quick": "Quick match",
   "rock-paper-scissors.table.lobby": "Lobby",
   "rock-paper-scissors.table.ai": "Against the AI",

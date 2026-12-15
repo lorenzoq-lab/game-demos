@@ -8,7 +8,8 @@
 // quick-match queues and the AI through the bet bar, the lobby's challenges
 // through the players' cards. Gets everything from its host (PanelProps),
 // draws the design's pictures by key and the rest in CSS with the skin's
-// colours, and plays the game's sounds (sound.ts) unless they're turned off.
+// colours, and plays the game's sounds (sound.ts) unless they're turned off,
+// and its background music (music.ts) unless it's muted.
 // Locking in Roster Select's other tier asks the host to open that tier's
 // table (PanelProps.openTable), where the player then goes straight on.
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -40,7 +41,15 @@ import { GuestSignUp } from "./GuestSignUp";
 import { Bevel, glass, Glass, glassPlate, Plaque, Ribbon, Scene } from "./look";
 import { RosterSelect, type RosterTable } from "./RosterSelect";
 import { Seats } from "./Seats";
-import { Settings, useMovingBackground, useSound } from "./Settings";
+import { musicLevel, useMusic } from "./music";
+import {
+  MuteButton,
+  Settings,
+  useMovingBackground,
+  useMusicVolume,
+  useMuted,
+  useSound,
+} from "./Settings";
 import { buttonCue, playCue, useGameSounds, type Cue } from "./sound";
 import type { T } from "./shapes";
 
@@ -144,6 +153,8 @@ export function RockPaperScissorsPanel({
   const [remembered, remember] = useRememberedProfile();
   const [moving, setMoving] = useMovingBackground();
   const [sound, setSound] = useSound();
+  const [muted, setMuted] = useMuted();
+  const [musicVolume, setMusicVolume] = useMusicVolume();
   const art = artUrls(assets);
   const game = view.yourGame;
   const playing = game?.phase === "in_round";
@@ -156,8 +167,10 @@ export function RockPaperScissorsPanel({
   // Sounds: the match's as it moves on, and every button's on its click
   // (a tok, unless its data-sound asks for another).
   const play = (cue: Cue) => {
-    if (sound) playCue(cue);
+    if (sound && !muted) playCue(cue);
   };
+  // The background music, at the player's volume, silent while muted.
+  useMusic(assets, musicLevel(musicVolume, muted));
   useGameSounds(game, now, play);
   const onClickCapture = (e: { target: EventTarget }) => {
     const button =
@@ -304,16 +317,21 @@ export function RockPaperScissorsPanel({
                   {t(`rock-paper-scissors.table.${view.kind}`)}
                 </span>
               )}
-              <Settings
-                moving={moving}
-                onMoving={setMoving}
-                sound={sound}
-                onSound={(on) => {
-                  setSound(on);
-                  if (on) playCue("click");
-                }}
-                t={t}
-              />
+              <div className="flex items-start gap-2">
+                <MuteButton muted={muted} onMuted={setMuted} t={t} />
+                <Settings
+                  moving={moving}
+                  onMoving={setMoving}
+                  sound={sound}
+                  onSound={(on) => {
+                    setSound(on);
+                    if (on && !muted) playCue("click");
+                  }}
+                  music={musicVolume}
+                  onMusic={setMusicVolume}
+                  t={t}
+                />
+              </div>
               {!seated && entered ? (
                 <button
                   type="button"

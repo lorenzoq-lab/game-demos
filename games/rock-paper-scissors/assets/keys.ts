@@ -12,11 +12,13 @@
 // holds the Deep Waters skin's pictures, cut from the designer's pictures in
 // deep-waters/source/ (not delivered); nightmares-hexes/art/ the same for
 // the Nightmares & Hexes skin, and visayan-terrors/art/ for Visayan Terrors.
+// music/ holds the background music's songs (MUSIC), streamed, not preloaded.
 // Pure data, so tools and tests can import it. The build takes the one exported list of strings as the
 // keys; the art's names are in files.ts.
 import {
   ART,
   DEEP_WATERS,
+  MUSIC,
   NIGHTMARES_HEXES,
   VISAYAN_PANTHEON,
   VISAYAN_TERRORS,
@@ -29,5 +31,6 @@ export const rockPaperScissorsAssetKeys: readonly string[] = [
     ...Object.values(NIGHTMARES_HEXES),
     ...Object.values(VISAYAN_TERRORS),
     ...Object.values(VISAYAN_PANTHEON),
+    ...Object.values(MUSIC),
   ]),
 ];

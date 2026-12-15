@@ -211,6 +211,32 @@ describe("sound", () => {
     fireEvent.click(screen.getByTestId("rock-paper-scissors.settings.sound"));
     expect(cues()).toEqual(["click"]);
   });
+
+  it("goes silent with the mute button beside the settings, and back", () => {
+    renderPanel(view());
+    const mute = screen.getByTestId("rock-paper-scissors.mute");
+    expect(mute.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(mute);
+    expect(mute.getAttribute("aria-pressed")).toBe("true");
+    vi.mocked(playCue).mockClear();
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.settings"));
+    expect(cues()).toEqual([]);
+    fireEvent.click(mute);
+    expect(mute.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.settings"));
+    expect(cues().at(-1)).toBe("click");
+  });
+
+  it("sets the music's volume on a bar in its settings", () => {
+    renderPanel(view());
+    fireEvent.click(screen.getByTestId("rock-paper-scissors.settings"));
+    const bar = screen.getByTestId<HTMLInputElement>(
+      "rock-paper-scissors.settings.music"
+    );
+    expect(bar.value).toBe("50");
+    fireEvent.change(bar, { target: { value: "20" } });
+    expect(bar.value).toBe("20");
+  });
 });
 
 describe("random guest names", () => {
